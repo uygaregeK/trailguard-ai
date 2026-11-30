@@ -36,15 +36,32 @@ python src/chunker.py                   # 10,012 section chunks
 - `include_catalog=False` in code, or `--no-catalog` on the command line, gives the Week 3 corpus, so Week 3 numbers stay reproducible.
 - Embedding 10,000 chunks takes minutes on a laptop, so `src/retriever.py` saves the embeddings in `data/cache/` (not committed) and reuses them while the chunk texts are unchanged.
 - `eval/eval_retrieval.py` now searches public documents only by default, like the answer chain (`--include-internal` to add the internal SOPs).
+- `src/retriever.py` tokenizer keeps Turkish letters and drops single letters (see Results).
 
-## First measurement (BM25, 50-question retrieval set, section chunks)
+## Results: 50-question retrieval set, section chunks, public documents
 
-| Corpus | hit@5 | hit@5 Turkish | MRR |
+Two changes, measured one at a time: a **tokenizer fix** (below) and the **catalog**. All rows use the same test set (`data/w3_retrieval_test.jsonl`, 50 questions, 14 Turkish) and the same models.
+
+| Mode | Week 3 (172 chunks, old tokenizer) | 172 chunks, fixed tokenizer | **10,012 chunks, fixed tokenizer** |
 | :--- | :---: | :---: | :---: |
-| 172 chunks (Week 3) | 0.64 | 0.29 | 0.550 |
-| 10,012 chunks | 0.62 | 0.21 | 0.556 |
+| BM25 | 0.64 / 0.550 | 0.66 / 0.572 | 0.66 / 0.550 |
+| Dense | 0.90 / 0.683 | 0.90 / 0.683 | 0.70 / 0.589 |
+| Hybrid | 0.82 / 0.638 | 0.88 / 0.706 | 0.86 / 0.654 |
+| **Hybrid + reranker** | **0.92 / 0.791** | **0.92 / 0.757** | **0.86 / 0.758** |
+| Hybrid + reranker, Turkish hit@5 | 0.86 | 0.86 | 0.71 |
 
-Reproduce: `python eval/eval_retrieval.py --test-set data/w3_retrieval_test.jsonl --strategy section` (add `--no-catalog` for the first row). The dense, hybrid and reranker modes need the local models and are measured with `--mode all`.
+Cells are hit@5 / MRR. Week 3 numbers from `reports/w3_retrieval.json`; the others from `reports/w4_retrieval_172.json` and `reports/w4_retrieval_10k.json`:
+
+```bash
+python eval/eval_retrieval.py --test-set data/w3_retrieval_test.jsonl --mode all --out reports/w4_retrieval_10k.json
+python eval/eval_retrieval.py --test-set data/w3_retrieval_test.jsonl --mode all --no-catalog --out reports/w4_retrieval_172.json
+```
+
+**Tokenizer fix.** BM25 split words at every letter outside a–z, so Turkish words broke apart ("mısınız" became m, s, n, z) and single letters matched unrelated chunks. With the catalog this got worse: its sizes ("S/M") and units ("g") made Turkish questions retrieve catalog pages. The tokenizer now keeps Turkish letters and drops single letters. A Turkish question now shares no words with our English documents, so BM25 adds nothing instead of adding wrong chunks, and fusion no longer hurts Turkish: hybrid on 172 chunks goes from 0.71 to 0.93 in Turkish. This was the Week 3 finding “equal-weight fusion costs Turkish”; most of it was this bug, not the weighting.
+
+**Effect of 10,000 chunks.** With the final mode, hybrid + reranker, hit@5 falls from 0.92 to 0.86 (3 of 50 questions) and MRR stays the same (0.757 vs 0.758). Turkish loses 2 of 14 questions (0.86 to 0.71). Dense search alone suffers most, 0.90 to 0.70: catalog clauses about returns, warranty and use are close in meaning to our policies, so they push policy clauses out of the top 5. Hybrid search with the reranker absorbs most of this. With n = 50, a 3-question drop is small; we have not tested it for significance.
+
+Questions hybrid + reranker misses at 10,000 chunks: W3-R22 and W3R-D06 (shipping to Germany: the domestic page wins, as in Week 3), W3-R26 (sole separation: warranty vs returns), W3R-D02, D05, D07 (Turkish) and W3R-D08 (damage report deadline).
 
 ## Limits
 

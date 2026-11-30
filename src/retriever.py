@@ -34,9 +34,11 @@ sys.path.insert(0, str(ROOT_DIR / "src"))
 
 from chunker import build_chunks
 
-# Keeps IDs such as ord-2026-8841 or sku-sal-spdc6-42 as one token,
-# so BM25 can match them exactly.
-TOKEN = re.compile(r"[a-z0-9§]+(?:-[a-z0-9]+)*")
+# Keeps IDs such as ord-2026-8841 or sku-sal-spdc6-42 as one token, so BM25
+# can match them exactly. [^\W_] is any letter or digit, including Turkish
+# letters (ş, ğ, ı, ü, ö, ç): before Week 4 the pattern was [a-z0-9], which cut
+# "koşu" into "ko" + "u" and made single letters match unrelated chunks.
+TOKEN = re.compile(r"(?:[^\W_]|§)+(?:-[^\W_]+)*")
 RRF_K = 60  # standard constant in Reciprocal Rank Fusion
 
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -46,7 +48,9 @@ EMBEDDING_CACHE_DIR = ROOT_DIR / "data" / "cache"  # not committed (.gitignore)
 
 
 def tokenize(text):
-    return TOKEN.findall(text.lower())
+    """Lowercase word tokens; single letters (such as the "s" of S/M or "g" for grams) are dropped."""
+    text = text.replace("İ", "i").lower()  # Turkish dotted capital I lowercases to "i", not "i" + combining dot
+    return [t for t in TOKEN.findall(text) if len(t) > 1 or t.isdigit()]
 
 
 class BM25:
