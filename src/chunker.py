@@ -12,8 +12,14 @@ Every chunk carries the document's metadata (doc_id, title, category,
 access_level, version) and the clause(s) it covers, so a retrieval test can
 check hits at the document or the clause level.
 
+Sources: the 32 hand-written documents in data/corpus/ and, since Week 4, the
+synthetic product catalog in data/corpus_catalog/ (src/generate_catalog.py),
+which together give over 10,000 section chunks. --no-catalog reproduces the
+Week 3 corpus (172 section chunks).
+
     python3 src/chunker.py                      # both strategies, print stats
     python3 src/chunker.py --strategy section   # one strategy
+    python3 src/chunker.py --no-catalog         # hand-written documents only (Week 3)
 Writes data/chunks_<strategy>.jsonl
 """
 
@@ -25,6 +31,7 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 CORPUS_DIR = ROOT_DIR / "data" / "corpus"
+CATALOG_DIR = ROOT_DIR / "data" / "corpus_catalog"
 
 FRONTMATTER = re.compile(r"^---\n(.*?)\n---\n(.*)$", re.S)
 SECTION_HEADING = re.compile(r"^## (§\d+)\s+(.*)$", re.M)
@@ -106,9 +113,17 @@ def chunk_by_window(meta, body, size=WINDOW_WORDS, overlap=WINDOW_OVERLAP):
 STRATEGIES = {"section": chunk_by_section, "window": chunk_by_window}
 
 
-def build_chunks(strategy, corpus_dir=CORPUS_DIR):
+def corpus_files(include_catalog=True):
+    """The hand-written documents first, then the catalog pages (if generated)."""
+    files = sorted(CORPUS_DIR.glob("*.md"))
+    if include_catalog:
+        files += sorted(CATALOG_DIR.glob("*.md"))
+    return files
+
+
+def build_chunks(strategy, include_catalog=True):
     chunks = []
-    for path in sorted(corpus_dir.glob("*.md")):
+    for path in corpus_files(include_catalog):
         meta, body = parse_document(path)
         chunks.extend(STRATEGIES[strategy](meta, body))
     return chunks
@@ -117,11 +132,15 @@ def build_chunks(strategy, corpus_dir=CORPUS_DIR):
 def main():
     parser = argparse.ArgumentParser(description="Chunk the corpus (W3.2)")
     parser.add_argument("--strategy", choices=[*STRATEGIES, "both"], default="both")
+    parser.add_argument("--no-catalog", action="store_true", help="Hand-written documents only (Week 3 corpus)")
     args = parser.parse_args()
+
+    n_docs = len(corpus_files(not args.no_catalog))
+    print(f"Documents: {n_docs}" + ("" if args.no_catalog else f" ({len(corpus_files(False))} hand-written + catalog)"))
 
     strategies = list(STRATEGIES) if args.strategy == "both" else [args.strategy]
     for strategy in strategies:
-        chunks = build_chunks(strategy)
+        chunks = build_chunks(strategy, include_catalog=not args.no_catalog)
         out = ROOT_DIR / "data" / f"chunks_{strategy}.jsonl"
         out.write_text("".join(json.dumps(c, ensure_ascii=False) + "\n" for c in chunks), encoding="utf-8")
         sizes = [len(c["text"].split()) for c in chunks]

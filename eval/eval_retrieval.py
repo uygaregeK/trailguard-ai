@@ -19,6 +19,9 @@ Two kinds of test set are read:
     python3 eval/eval_retrieval.py --mode all             # bm25, dense, hybrid, hybrid_rerank
     python3 eval/eval_retrieval.py --test-set data/w3_retrieval_test.jsonl --mode all
     python3 eval/eval_retrieval.py --mode all --out reports/w3_retrieval.json
+    python3 eval/eval_retrieval.py --no-catalog           # Week 3 corpus (32 documents) instead of 10,000+ chunks
+
+Searches public documents only by default, like the answer chain (--include-internal to add SOPs).
 """
 
 import argparse
@@ -99,10 +102,10 @@ def summarize(ranks):
     return summary
 
 
-def evaluate(retriever, questions):
+def evaluate(retriever, questions, allowed_access=("public",)):
     per_question, ranks = [], []
     for q in questions:
-        chunks = retriever.search(q["query"], k=MAX_K)
+        chunks = retriever.search(q["query"], k=MAX_K, allowed_access=allowed_access)
         rank = first_hit_rank(chunks, q)
         ranks.append(rank)
         per_question.append({
@@ -127,7 +130,13 @@ def main():
                         help="Retriever arm; 'all' runs the four ablation arms")
     parser.add_argument("--out", type=Path, help="Write the full results as JSON")
     parser.add_argument("--show-misses", action="store_true", help="List questions with no hit in the top 5")
+    parser.add_argument("--no-catalog", action="store_true",
+                        help="Hand-written documents only (the Week 3 corpus, 172 section chunks)")
+    parser.add_argument("--include-internal", action="store_true",
+                        help="Also search internal documents (the answer chain searches public ones only)")
     args = parser.parse_args()
+    include_catalog = not args.no_catalog
+    access = ("public", "internal") if args.include_internal else ("public",)
 
     questions = load_questions(args.test_set)
     strategies = ["section", "window"] if args.strategy == "both" else [args.strategy]
@@ -141,15 +150,18 @@ def main():
     header = f"{'mode':14s} {'strategy':9s} {'n':>3s} " + " ".join(f"{'hit@' + str(k):>6s}" for k in CUTOFFS) + f" {'MRR':>6s}"
     print(header)
 
-    results = {"test_set": args.test_set.name, "runs": {}}
+    results = {"test_set": args.test_set.name, "catalog": include_catalog, "allowed_access": list(access), "runs": {}}
     if dense is not None:
         results["embedding_model"] = dense.model_name
     if reranker is not None:
         results["reranker_model"] = reranker.model_name
     for mode in modes:
         for strategy in strategies:
-            retriever = HybridRetriever.from_mode(mode, strategy=strategy, dense=dense, reranker=reranker)
-            result = evaluate(retriever, questions)
+            retriever = HybridRetriever.from_mode(mode, strategy=strategy, dense=dense, reranker=reranker,
+                                                  include_catalog=include_catalog)
+            if mode == modes[0]:
+                print(f"{'':14s} {strategy:9s} chunks searched: {len(retriever.chunks):,} ({', '.join(access)})")
+            result = evaluate(retriever, questions, allowed_access=access)
             results["runs"][f"{mode}/{strategy}"] = result
             rows = [(strategy, result["overall"])] + [(f"  {lang}", s) for lang, s in result["by_language"].items()]
             for label, s in rows:

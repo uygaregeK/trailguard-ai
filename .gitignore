@@ -31,3 +31,6 @@ data/w3_cache/embeddings_*
 data/chunks_*.jsonl
 .w3_model
 .w3_judge_model
+
+# Embedding cache for the 10,000-chunk corpus (src/retriever.py)
+data/cache/

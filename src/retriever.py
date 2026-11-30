@@ -22,6 +22,7 @@ the baseline arm of the retrieval ablation.
 """
 
 import argparse
+import hashlib
 import math
 import re
 import sys
@@ -41,6 +42,7 @@ RRF_K = 60  # standard constant in Reciprocal Rank Fusion
 DEFAULT_EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 DEFAULT_RERANKER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 MODES = ("bm25", "dense", "hybrid", "hybrid_rerank")
+EMBEDDING_CACHE_DIR = ROOT_DIR / "data" / "cache"  # not committed (.gitignore)
 
 
 def tokenize(text):
@@ -97,15 +99,37 @@ class DenseRetriever:
     which embeds that retriever's chunks and returns a searchable index.
     """
 
-    def __init__(self, model_name=DEFAULT_EMBEDDING_MODEL, model=None):
+    def __init__(self, model_name=DEFAULT_EMBEDDING_MODEL, model=None, cache_dir=EMBEDDING_CACHE_DIR):
         self.model_name = model_name
         self.model = model or _load_sentence_transformers().SentenceTransformer(model_name)
+        self.cache_dir = cache_dir
 
-    def embed(self, texts):
-        return self.model.encode(list(texts), normalize_embeddings=True, convert_to_numpy=True)
+    def embed(self, texts, show_progress=False):
+        return self.model.encode(list(texts), normalize_embeddings=True, convert_to_numpy=True,
+                                 show_progress_bar=show_progress)
 
     def index(self, chunks):
-        return DenseIndex(self, self.embed(c["text"] for c in chunks))
+        """Embed the chunks, or load the embeddings saved by an earlier run.
+
+        With the catalog (10,000+ chunks) embedding takes minutes on a laptop, so
+        the result is saved under data/cache/, keyed by the model name and the
+        exact chunk texts: any change to a document gives a new key.
+        """
+        texts = [c["text"] for c in chunks]
+        key = hashlib.sha256("\n\x1e".join([self.model_name, *texts]).encode("utf-8")).hexdigest()[:16]
+        path = self.cache_dir / f"embeddings_{key}.npy" if self.cache_dir else None
+        if path is not None and path.exists():
+            import numpy as np
+            return DenseIndex(self, np.load(path))
+        if len(texts) > 1000:
+            print(f"Embedding {len(texts):,} chunks with {self.model_name} (first run only, saved to data/cache/)...",
+                  file=sys.stderr)
+        embeddings = self.embed(texts, show_progress=len(texts) > 1000)
+        if path is not None:
+            import numpy as np
+            path.parent.mkdir(parents=True, exist_ok=True)
+            np.save(path, embeddings)
+        return DenseIndex(self, embeddings)
 
 
 class DenseIndex:
@@ -116,8 +140,10 @@ class DenseIndex:
     def search(self, query, candidates, k):
         """Rank the candidate chunk indexes by cosine similarity; returns [(index, score)]."""
         query_vector = self.dense.embed([query])[0]
-        scored = [(i, float(self.embeddings[i] @ query_vector)) for i in candidates]
-        return sorted(scored, key=lambda s: -s[1])[:k]
+        candidates = list(candidates)
+        scores = self.embeddings[candidates] @ query_vector  # one matrix product, fast for 10,000 chunks
+        top = sorted(range(len(candidates)), key=lambda j: -scores[j])[:k]
+        return [(candidates[j], float(scores[j])) for j in top]
 
 
 class Reranker:
@@ -150,9 +176,11 @@ def reciprocal_rank_fusion(rankings, k=RRF_K):
 
 
 class HybridRetriever:
-    def __init__(self, strategy="section", dense=None, reranker=None, candidates=20, use_bm25=True):
+    def __init__(self, strategy="section", dense=None, reranker=None, candidates=20, use_bm25=True,
+                 include_catalog=True):
         self.strategy = strategy
-        self.chunks = build_chunks(strategy)
+        self.include_catalog = include_catalog
+        self.chunks = build_chunks(strategy, include_catalog=include_catalog)
         self.bm25 = BM25(self.chunks) if use_bm25 else None
         self.dense_index = dense.index(self.chunks) if dense is not None else None
         self.reranker = reranker
@@ -161,7 +189,7 @@ class HybridRetriever:
             raise ValueError("Need BM25, a dense retriever, or both")
 
     @classmethod
-    def from_mode(cls, mode, strategy="section", candidates=20, dense=None, reranker=None):
+    def from_mode(cls, mode, strategy="section", candidates=20, dense=None, reranker=None, include_catalog=True):
         """Build one arm of the ablation: bm25, dense, hybrid or hybrid_rerank.
 
         Pass already-loaded dense/reranker objects to avoid loading the models
@@ -169,14 +197,15 @@ class HybridRetriever:
         """
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
+        common = dict(candidates=candidates, include_catalog=include_catalog)
         if mode == "bm25":
-            return cls(strategy, candidates=candidates)
+            return cls(strategy, **common)
         dense = dense or DenseRetriever()
         if mode == "dense":
-            return cls(strategy, dense=dense, candidates=candidates, use_bm25=False)
+            return cls(strategy, dense=dense, use_bm25=False, **common)
         if mode == "hybrid":
-            return cls(strategy, dense=dense, candidates=candidates)
-        return cls(strategy, dense=dense, reranker=reranker or Reranker(), candidates=candidates)
+            return cls(strategy, dense=dense, **common)
+        return cls(strategy, dense=dense, reranker=reranker or Reranker(), **common)
 
     @property
     def mode(self):
@@ -216,11 +245,12 @@ def main():
     parser.add_argument("--strategy", choices=["section", "window"], default="section")
     parser.add_argument("--mode", choices=MODES, default="bm25")
     parser.add_argument("--public-only", action="store_true", help="Exclude internal documents")
+    parser.add_argument("--no-catalog", action="store_true", help="Hand-written documents only (Week 3 corpus)")
     args = parser.parse_args()
 
     access = ("public",) if args.public_only else ("public", "internal")
-    retriever = HybridRetriever.from_mode(args.mode, strategy=args.strategy)
-    print(f"Mode: {retriever.mode} | strategy: {args.strategy}\n")
+    retriever = HybridRetriever.from_mode(args.mode, strategy=args.strategy, include_catalog=not args.no_catalog)
+    print(f"Mode: {retriever.mode} | strategy: {args.strategy} | chunks: {len(retriever.chunks):,}\n")
     for rank, chunk in enumerate(retriever.search(args.query, k=args.k, allowed_access=access), start=1):
         first_line = chunk["text"].splitlines()[0]
         print(f"{rank}. [{chunk['chunk_id']}] ({chunk['access_level']}) score={chunk['score']:.3f}  {first_line}")
