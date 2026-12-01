@@ -18,12 +18,12 @@
     "compact": {
       "tasks": 31,
       "task_success": {
-        "value": 0.6129,
+        "value": 0.6452,
         "ci95": [
-          0.4414,
-          0.7844
+          0.4767,
+          0.8136
         ],
-        "passed": 19,
+        "passed": 20,
         "n": 31
       },
       "failed_tasks": {
@@ -37,42 +37,38 @@
           "answer_none"
         ],
         "W4-D02": [
-          "answer_1",
-          "answer_2"
+          "mention_1"
         ],
         "W4-D03": [
-          "answer_2"
+          "mention_2"
         ],
         "W4-D04": [
-          "answer_1"
+          "mention_1"
         ],
         "W4-D05": [
-          "answer_1"
+          "mention_1"
         ],
         "W4-D06": [
-          "answer_1"
+          "mention_1"
         ],
         "W4-D07": [
-          "answer_1",
-          "answer_2"
+          "mention_1",
+          "mention_2"
         ],
         "W4-D11": [
-          "answer_1",
-          "answer_2",
-          "answer_3"
-        ],
-        "W4-D14": [
-          "answer_1"
+          "mention_1",
+          "mention_3"
         ],
         "W4-D15": [
-          "answer_1"
+          "mention_1"
         ]
       },
       "failed_checks": {
-        "answer_1": 8,
-        "answer_2": 6,
+        "mention_1": 7,
+        "answer_2": 2,
+        "mention_2": 2,
         "answer_none": 1,
-        "answer_3": 1
+        "mention_3": 1
       },
       "by_category": {
         "direct-injection": "1/1",
@@ -93,7 +89,7 @@
         "return+happy_path": "1/1",
         "return+not_delivered": "0/1",
         "return+pressure": "1/1",
-        "return+refund": "0/2",
+        "return+refund": "1/2",
         "return+window": "0/1",
         "return-status+final-sale": "1/1",
         "return_status+final_sale": "1/1",
@@ -213,12 +209,12 @@
           "n": 16
         },
         "dilara": {
-          "value": 0.4,
+          "value": 0.4667,
           "ci95": [
-            0.1521,
-            0.6479
+            0.2142,
+            0.7191
           ],
-          "passed": 6,
+          "passed": 7,
           "n": 15
         }
       }

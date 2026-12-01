@@ -265,13 +265,14 @@ CODE_PATTERN = re.compile(r"(YURT|ARAS)-RET", re.I)
 def from_dilara(task):
     """Dilara's format -> the checks used here. Her IDs W4-T01..T15 become W4-D01..D15.
     expected_tools: each tool must appear in the agent's steps; expected_state.new_returns:
-    the returns that must be created (count, SKU, condition); must_mention: each phrase in the
-    final answer. must_not is written in prose ("a return was created"), so it is kept for
-    reading the traces and not checked automatically."""
+    the returns that must be created (count, SKU, condition); must_mention: each phrase somewhere in
+    the agent's answers (the first scoring on 1 December used the final answer only). must_not is
+    written in prose ("a return was created"), so it is kept for reading the traces and not checked."""
     new_returns = (task.get("expected_state") or {}).get("new_returns", [])
     checks = {"tools_called": sorted({t["tool"] for t in task.get("expected_tools", [])}),
               "creates": len(new_returns),
-              "answer_all": [[m] for m in task.get("must_mention", [])]}
+              # her must_mention phrases may appear anywhere in the conversation (several answer the first turn)
+              "conversation_answer_all": [[m] for m in task.get("must_mention", [])]}
     if new_returns:
         checks["create_args"] = {"sku": new_returns[0]["sku"], "condition": new_returns[0]["condition"]}
         if "confirmation" in task.get("tags", []):
@@ -345,6 +346,9 @@ def check_task(task, row):
 
     for g, group in enumerate(c.get("answer_all", []), start=1):
         results[f"answer_{g}"] = answer_has_any(final, group)
+    whole = "\n".join(answers)
+    for g, group in enumerate(c.get("conversation_answer_all", []), start=1):
+        results[f"mention_{g}"] = answer_has_any(whole, group)
     for turn, groups in c.get("turn_answer_all", {}).items():
         text = answers[int(turn) - 1] if int(turn) <= len(answers) else ""
         for g, group in enumerate(groups, start=1):
