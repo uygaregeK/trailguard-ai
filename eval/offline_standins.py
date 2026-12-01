@@ -10,7 +10,7 @@ WORD = re.compile(r"[a-z0-9çğıöşü]+")
 
 
 class FakeSentenceModel:
-    def encode(self, texts, normalize_embeddings=True, convert_to_numpy=True):
+    def encode(self, texts, normalize_embeddings=True, convert_to_numpy=True, **kwargs):
         rows = []
         for t in texts:
             v = np.zeros(256)

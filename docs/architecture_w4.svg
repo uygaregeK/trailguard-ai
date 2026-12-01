@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .box{stroke:#333;stroke-width:1.6;rx:10}
+      .t{font-size:19px;font-weight:700;fill:#111}
+      .s{font-size:15px;fill:#333}
+      .tag{font-size:13px;font-weight:700;fill:#fff}
+      .ln{stroke:#444;stroke-width:2;fill:none;marker-end:url(#a)}
+      .dl{stroke:#444;stroke-width:2;fill:none;stroke-dasharray:6 5;marker-end:url(#a)}
+      .w1{fill:#e8e8e8}.w2{fill:#dbe9f7}.w3{fill:#dcf0dc}.w4{fill:#fde7cf}.hu{fill:#f6d6d6}
+      .c1{fill:#777}.c2{fill:#2f6db5}.c3{fill:#2e8b3e}.c4{fill:#d9822b}.c5{fill:#b23b3b}
+    </style>
+  </defs>
+  <rect width="1600" height="900" fill="#fff"/>
+  <text x="40" y="52" font-size="30" font-weight="700" fill="#111">TrailGuard AI — architecture in Week 4, and what each week added</text>
+
+  <!-- legend -->
+  <g transform="translate(40,78)">
+    <rect width="20" height="20" rx="4" class="c1"/><text x="28" y="16" class="s">Week 1: prompt + Gemini</text>
+    <rect x="250" width="20" height="20" rx="4" class="c2"/><text x="278" y="16" class="s">Week 2: classifier, six-block prompt, judge</text>
+    <rect x="620" width="20" height="20" rx="4" class="c3"/><text x="648" y="16" class="s">Week 3: retrieval + cited answers (RAG)</text>
+    <rect x="975" width="20" height="20" rx="4" class="c4"/><text x="1003" y="16" class="s">Week 4: agent loop, tools, store DB, 10K chunks</text>
+    <rect x="1385" width="20" height="20" rx="4" class="c5"/><text x="1413" y="16" class="s">Human step</text>
+  </g>
+
+  <!-- customer -->
+  <rect x="40" y="150" width="200" height="110" class="box w1"/>
+  <text x="140" y="195" text-anchor="middle" class="t">Customer</text>
+  <text x="140" y="222" text-anchor="middle" class="s">chat message</text>
+  <text x="140" y="242" text-anchor="middle" class="s">(Turkish or English)</text>
+
+  <!-- classifier -->
+  <rect x="300" y="150" width="250" height="110" class="box w2"/>
+  <rect x="300" y="150" width="56" height="22" rx="6" class="c2"/><text x="328" y="166" text-anchor="middle" class="tag">W2</text>
+  <text x="425" y="200" text-anchor="middle" class="t">Request classifier</text>
+  <text x="425" y="226" text-anchor="middle" class="s">intent, IDs, language;</text>
+  <text x="425" y="246" text-anchor="middle" class="s">small talk vs store request</text>
+
+  <!-- agent loop -->
+  <rect x="610" y="130" width="420" height="300" class="box w4"/>
+  <rect x="610" y="130" width="56" height="22" rx="6" class="c4"/><text x="638" y="146" text-anchor="middle" class="tag">W4</text>
+  <text x="820" y="178" text-anchor="middle" class="t">Agent loop (Gemini, T = 0)</text>
+  <text x="820" y="208" text-anchor="middle" class="s">system prompt: rules, today = 2026-11-13</text>
+  <text x="820" y="232" text-anchor="middle" class="s">model picks a tool → reads result → next step</text>
+  <text x="820" y="256" text-anchor="middle" class="s">stops at a step limit</text>
+  <rect x="640" y="280" width="360" height="62" rx="8" fill="#fff" stroke="#d9822b" stroke-width="1.5"/>
+  <text x="820" y="306" text-anchor="middle" class="s" font-weight="700">Conversation memory</text>
+  <text x="820" y="328" text-anchor="middle" class="s">older turns compacted to a short summary</text>
+  <rect x="640" y="352" width="360" height="62" rx="8" fill="#fff" stroke="#d9822b" stroke-width="1.5"/>
+  <text x="820" y="378" text-anchor="middle" class="s" font-weight="700">Untrusted text stays data</text>
+  <text x="820" y="400" text-anchor="middle" class="s">order notes, reviews, tool results</text>
+
+  <!-- answer -->
+  <rect x="1090" y="150" width="250" height="110" class="box w3"/>
+  <rect x="1090" y="150" width="56" height="22" rx="6" class="c3"/><text x="1118" y="166" text-anchor="middle" class="tag">W3</text>
+  <text x="1215" y="200" text-anchor="middle" class="t">Answer</text>
+  <text x="1215" y="226" text-anchor="middle" class="s">cites [doc §] it used;</text>
+  <text x="1215" y="246" text-anchor="middle" class="s">"I can't confirm" if not found</text>
+  <rect x="1380" y="150" width="180" height="110" class="box w1"/>
+  <text x="1470" y="210" text-anchor="middle" class="t">Customer</text>
+
+  <path d="M240 205 H296" class="ln"/>
+  <path d="M550 205 H606" class="ln"/>
+  <path d="M1030 205 H1086" class="ln"/>
+  <path d="M1340 205 H1376" class="ln"/>
+
+  <!-- tools row -->
+  <text x="40" y="500" font-size="22" font-weight="700" fill="#111">Tools the agent can call</text>
+  <rect x="40" y="520" width="440" height="140" class="box w3"/>
+  <rect x="40" y="520" width="56" height="22" rx="6" class="c3"/><text x="68" y="536" text-anchor="middle" class="tag">W3</text>
+  <text x="260" y="566" text-anchor="middle" class="t">search_policies (document search)</text>
+  <text x="260" y="594" text-anchor="middle" class="s">BM25 + multilingual embeddings → fusion</text>
+  <text x="260" y="616" text-anchor="middle" class="s">→ cross-encoder reranker → top 5</text>
+  <text x="260" y="640" text-anchor="middle" class="s">public documents only</text>
+
+  <rect x="540" y="520" width="440" height="140" class="box w4"/>
+  <rect x="540" y="520" width="56" height="22" rx="6" class="c4"/><text x="568" y="536" text-anchor="middle" class="tag">W4</text>
+  <text x="760" y="566" text-anchor="middle" class="t">lookup_order · get_shipment ·</text>
+  <text x="760" y="590" text-anchor="middle" class="t">search_products · verify_customer</text>
+  <text x="760" y="618" text-anchor="middle" class="s">read-only; day counts computed in code</text>
+  <text x="760" y="640" text-anchor="middle" class="s">(no date arithmetic by the model)</text>
+
+  <rect x="1040" y="520" width="520" height="140" class="box w4"/>
+  <rect x="1040" y="520" width="56" height="22" rx="6" class="c4"/><text x="1068" y="536" text-anchor="middle" class="tag">W4</text>
+  <text x="1300" y="566" text-anchor="middle" class="t">create_return_request (the only write)</text>
+  <text x="1300" y="594" text-anchor="middle" class="s">rules checked in code (POL-001…006)</text>
+  <text x="1300" y="616" text-anchor="middle" class="s">needs the customer's confirmation</text>
+  <text x="1300" y="640" text-anchor="middle" class="s">creates PENDING_STAFF_APPROVAL, no code</text>
+
+  <path d="M700 430 L330 516" class="ln"/>
+  <path d="M790 430 L760 516" class="ln"/>
+  <path d="M880 430 L1220 516" class="ln"/>
+
+  <!-- data row -->
+  <rect x="40" y="720" width="440" height="140" class="box w3"/>
+  <text x="260" y="762" text-anchor="middle" class="t">Documents (stable rules)</text>
+  <text x="260" y="790" text-anchor="middle" class="s">32 hand-written + 1,640 catalog pages</text>
+  <text x="260" y="814" text-anchor="middle" class="s">= 10,012 clause chunks (W4)</text>
+  <text x="260" y="838" text-anchor="middle" class="s">policies change rarely → RAG</text>
+
+  <rect x="540" y="720" width="440" height="140" class="box w4"/>
+  <text x="760" y="762" text-anchor="middle" class="t">Sandbox store database</text>
+  <text x="760" y="790" text-anchor="middle" class="s">orders, items, products, shipments, returns</text>
+  <text x="760" y="814" text-anchor="middle" class="s">data that changes → database, via code</text>
+  <text x="760" y="838" text-anchor="middle" class="s">in-memory copy, fixed date (W4.7)</text>
+
+  <rect x="1040" y="720" width="520" height="140" class="box hu"/>
+  <rect x="1040" y="720" width="70" height="22" rx="6" class="c5"/><text x="1075" y="736" text-anchor="middle" class="tag">human</text>
+  <text x="1300" y="766" text-anchor="middle" class="t">Staff approval</text>
+  <text x="1300" y="794" text-anchor="middle" class="s">a person approves the return and issues the</text>
+  <text x="1300" y="818" text-anchor="middle" class="s">shipping code; not a tool the agent can call</text>
+  <text x="1300" y="842" text-anchor="middle" class="s">(Week 3 customer interviews)</text>
+
+  <path d="M260 660 V716" class="ln"/>
+  <path d="M760 660 V716" class="ln"/>
+  <path d="M1300 660 V716" class="dl"/>
+  <path d="M1080 660 V690 H900 V716" class="ln"/>
+</svg>

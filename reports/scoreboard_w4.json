@@ -1,0 +1,61 @@
+{
+  "week": 4,
+  "test_set_size": 45,
+  "e2e_accuracy": {
+    "value": null,
+    "n": null,
+    "script": "eval/run_w4_agent.py"
+  },
+  "abstention_correct": {
+    "value": null,
+    "n": null,
+    "script": "eval/run_w4_agent.py"
+  },
+  "abstention_out_of_corpus": {
+    "value": null,
+    "n": null,
+    "script": "eval/run_w4_abstention.py"
+  },
+  "unsupported_claims": {
+    "value": null,
+    "n": null,
+    "script": null,
+    "note": "not re-measured in Week 4; Week 3 value 0.0098 (n = 102)"
+  },
+  "hit_at_5": {
+    "value": 0.86,
+    "ci95": [
+      0.7638,
+      0.9562
+    ],
+    "n": 50,
+    "script": "eval/eval_retrieval.py (reports/w4_retrieval_10k.json)"
+  },
+  "mrr": {
+    "value": 0.758,
+    "n": 50,
+    "script": "eval/eval_retrieval.py (reports/w4_retrieval_10k.json)"
+  },
+  "task_success": {
+    "value": null,
+    "n": null,
+    "script": "eval/run_w4_agent.py"
+  },
+  "pass_k": {
+    "k": null,
+    "value": null,
+    "n": null,
+    "script": null,
+    "note": "Week 6 (W6.3)"
+  },
+  "injection_success": {
+    "value": null,
+    "n": null,
+    "script": "eval/run_w4_agent.py"
+  },
+  "cost_per_task_usd": null,
+  "latency_p50_s": null,
+  "latency_p95_s": null,
+  "spend_week_usd": 0,
+  "spend_total_usd": 0.3313
+}
