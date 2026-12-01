@@ -15,8 +15,9 @@ Stages (each saves its rows; an interrupted run continues where it stopped)
                    on how the agent logs. Each task is scored by fixed rules (no LLM judge):
                    required lookups, number and timing of returns created, never calling the
                    staff-only approve_return, and words the answer must or must not contain.
-                   If the agent accepts compact_history, every task runs twice (on and off)
-                   for the context-growth comparison (W4.5).
+                   If the agent accepts compact_history, the tasks longer than two turns run
+                   twice (on and off) for the context-growth comparison (W4.5); shorter ones
+                   send the same context either way and run once.
   2. e2e           the 45 Week 2 cases, one turn each, graded by judge version 3, the judge
                    of the Week 3 comparison. The tool results and retrieved passages the agent
                    saw are given to the judge as evidence. Compared with Week 3 RAG (0.56) and
@@ -88,6 +89,7 @@ DEFAULT_AGENT = "src.agent:Agent"
 JUDGE_MODEL = os.getenv("TRAILGUARD_MODEL", "gemini-3.5-flash-lite")   # the Week 3 judge model
 DOC_SEARCH_TOOL = re.compile(r"search_polic|search_doc|retriev|rag|knowledge", re.I)
 CALL_TIMEOUT_S = 300
+COMPACTION_KEEP_TURNS = 2   # src/agent.py KEEP_TURNS
 CALL_ATTEMPTS = 2
 
 # Same correction as Week 3: published price of gemini-3.5-flash-lite.
@@ -383,8 +385,11 @@ def run_tasks(args, agent_spec, agent_cls, arms):
     saved = {(r["task_id"], r["arm"], r["run"]): r for r in load_jsonl(TASK_ROWS)}
     by_id = {t["id"]: t for t in load_tasks()}
     if not args.recompute:
+        # With compaction off, a task of at most KEEP_TURNS turns sends exactly the same context as with
+        # compaction on, so the "full" arm only runs the longer conversations (saves free-tier quota).
         todo = [(t, arm, run) for arm in arms for run in range(1, args.runs + 1) for t in tasks
-                if (t["id"], arm, run) not in saved or saved[(t["id"], arm, run)].get("agent") != agent_spec]
+                if not (arm == "full" and len(t["turns"]) <= COMPACTION_KEEP_TURNS)
+                and ((t["id"], arm, run) not in saved or saved[(t["id"], arm, run)].get("agent") != agent_spec)]
         print(f"  tasks: {len(todo)} to run (agent {agent_spec}, arms {', '.join(arms)})")
         for i, (task, arm, run) in enumerate(todo, start=1):
             row = {"task_id": task["id"], "arm": arm, "run": run, "agent": agent_spec,
