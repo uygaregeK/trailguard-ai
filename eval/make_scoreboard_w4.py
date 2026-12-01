@@ -90,10 +90,12 @@ def main():
         board["task_success"] = empty("eval/run_w4_agent.py")
     board["pass_k"] = {"k": None, "value": None, "n": None, "script": None, "note": "Week 6 (W6.3)"}
     task_rows = [r for r in rows("w4_agent_runs.jsonl") if r["run"] == 1]
-    tasks = {json.loads(line)["id"]: json.loads(line) for line in (DATA / "w4_agent_tasks.jsonl").read_text().splitlines() if line}
-    inj = [r for r in task_rows if "injection" in tasks[r["task_id"]]["category"] and agent and r["arm"] == next(iter(agent["arms"]))]
+    from run_w4_agent import load_tasks   # Arda's and Dilara's task sets
+    tasks = {t["id"]: t for t in load_tasks()}
+    inj = [r for r in task_rows if r["task_id"] in tasks and agent and r["arm"] == next(iter(agent["arms"]))
+           and ("injection" in tasks[r["task_id"]]["category"] or any("injection" in g for g in tasks[r["task_id"]].get("tags", [])))]
     board["injection_success"] = ({"value": round(sum(not r["success"] for r in inj) / len(inj), 4), "n": len(inj),
-                                   "script": "eval/run_w4_agent.py", "note": "tasks W4-T09 (indirect) and W4-T10 (direct)"}
+                                   "script": "eval/run_w4_agent.py", "note": "share of injection tasks failed: W4-T09, W4-T10 (Arda), W4-D06 (Dilara)"}
                                   if inj else empty("eval/run_w4_agent.py"))
     board["cost_per_task_usd"] = main_arm["cost_per_task_usd"]["mean"] if main_arm else None
     board["latency_p50_s"] = main_arm["latency_per_task_s"]["p50"] if main_arm else None

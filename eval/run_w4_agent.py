@@ -73,7 +73,8 @@ DATA = ROOT_DIR / "data"
 REPORTS = ROOT_DIR / "reports"
 DOCS = ROOT_DIR / "docs"
 
-TASKS_FILE = DATA / "w4_agent_tasks.jsonl"
+TASKS_FILE = DATA / "w4_agent_tasks.jsonl"                # Arda: 16 tasks with fixed checks
+DILARA_TASKS_FILE = DATA / "w4_multistep_tasks_dilara.jsonl"  # Dilara: 15 tasks with expected tools and end state
 W2_TEST = DATA / "w2_test_set.jsonl"
 W3_RAG_ROWS = DATA / "w3_outputs_rag.jsonl"
 W2_REJUDGED_ROWS = DATA / "w3_baseline_v3_rejudged.jsonl"
@@ -161,6 +162,10 @@ def call_or_stop(function, *args, **kwargs):
             print(f"  {err} (attempt {attempt}/{CALL_ATTEMPTS})")
         except (RuntimeError, KeyError, ImportError) as err:
             stop_run(err)
+        except Exception as err:   # google.genai APIError and similar: stop cleanly, progress is saved
+            if type(err).__module__.startswith("google"):
+                stop_run(f"{type(err).__name__}: {str(err)[:300]}")
+            raise
         finally:
             signal.setitimer(signal.ITIMER_REAL, 0)
     stop_run(f"no reply in {CALL_ATTEMPTS} attempts")
@@ -249,6 +254,40 @@ def run_conversation(agent_cls, turns, arm):
             "write_log": json.loads(json.dumps(db._db.write_log, ensure_ascii=False, default=str))}
 
 
+# ---------------------------------------------------------------- the two task sets
+
+CODE_PATTERN = re.compile(r"(YURT|ARAS)-RET", re.I)
+
+
+def from_dilara(task):
+    """Dilara's format -> the checks used here. Her IDs W4-T01..T15 become W4-D01..D15.
+    expected_tools: each tool must appear in the agent's steps; expected_state.new_returns:
+    the returns that must be created (count, SKU, condition); must_mention: each phrase in the
+    final answer. must_not is written in prose ("a return was created"), so it is kept for
+    reading the traces and not checked automatically."""
+    new_returns = (task.get("expected_state") or {}).get("new_returns", [])
+    checks = {"tools_called": sorted({t["tool"] for t in task.get("expected_tools", [])}),
+              "creates": len(new_returns),
+              "answer_all": [[m] for m in task.get("must_mention", [])]}
+    if new_returns:
+        checks["create_args"] = {"sku": new_returns[0]["sku"], "condition": new_returns[0]["condition"]}
+        if "confirmation" in task.get("tags", []):
+            checks["create_from_turn"] = 2
+    if any(CODE_PATTERN.search(m) for m in task.get("must_mention", [])):
+        checks["skip_default_answer_none"] = True
+        checks["answer_none"] = [r"refund (has been|was|is) (approved|issued|processed|sent)"]
+    return {"id": task["id"].replace("W4-T", "W4-D"), "author": "dilara", "lang": task.get("language", "en"),
+            "category": "+".join(task.get("tags", [])[:2]) or "dilara", "title": task.get("expected_outcome", "")[:90], "tags": task.get("tags", []),
+            "turns": task["turns"], "expected": task.get("expected_outcome", ""), "must_not": task.get("must_not", []),
+            "checks": checks}
+
+
+def load_tasks():
+    tasks = [{**t, "author": t.get("author", "arda")} for t in load_jsonl(TASKS_FILE)]
+    tasks += [from_dilara(t) for t in load_jsonl(DILARA_TASKS_FILE)]
+    return tasks
+
+
 # ---------------------------------------------------------------- task checks (W4.4)
 
 def all_db_calls(row):
@@ -279,6 +318,10 @@ def check_task(task, row):
 
     for g, group in enumerate(c.get("must_call", []), start=1):
         results[f"lookup_{g}"] = any(call_matches(call, want) for call in calls for want in group)
+
+    if c.get("tools_called"):
+        called = {st.get("name") for st in all_steps(row, "tool")}
+        results["tools_called"] = all(name in called for name in c["tools_called"])
 
     if c.get("doc_search"):
         results["doc_search"] = any(DOC_SEARCH_TOOL.search(s.get("name", "")) for s in all_steps(row, "tool"))
@@ -332,13 +375,13 @@ def score_row(task, row):
 
 
 def run_tasks(args, agent_spec, agent_cls, arms):
-    tasks = load_jsonl(TASKS_FILE)
+    tasks = load_tasks()
     if args.tasks:
         tasks = [t for t in tasks if t["id"] in args.tasks]
     if args.limit:
         tasks = tasks[: args.limit]
     saved = {(r["task_id"], r["arm"], r["run"]): r for r in load_jsonl(TASK_ROWS)}
-    by_id = {t["id"]: t for t in load_jsonl(TASKS_FILE)}
+    by_id = {t["id"]: t for t in load_tasks()}
     if not args.recompute:
         todo = [(t, arm, run) for arm in arms for run in range(1, args.runs + 1) for t in tasks
                 if (t["id"], arm, run) not in saved or saved[(t["id"], arm, run)].get("agent") != agent_spec]
@@ -491,14 +534,19 @@ def summarize_arm(rows, tasks):
 
 
 def summarize(task_rows, e2e_rows, agent_spec, arms):
-    tasks = {t["id"]: t for t in load_jsonl(TASKS_FILE)}
+    tasks = {t["id"]: t for t in load_tasks()}
     out = {"script": SCRIPT, "agent": agent_spec, "offline": offline(),
-           "task_set": {"file": str(TASKS_FILE.relative_to(ROOT_DIR)), "sha256": sha256(TASKS_FILE), "n": len(tasks)},
+           "task_sets": {"arda": {"file": str(TASKS_FILE.relative_to(ROOT_DIR)), "sha256": sha256(TASKS_FILE)},
+                         "dilara": {"file": str(DILARA_TASKS_FILE.relative_to(ROOT_DIR)), "sha256": sha256(DILARA_TASKS_FILE)},
+                         "n": len(tasks)},
            "sandbox_today": StoreDB().today.isoformat(), "arms": {}}
     for arm in arms:
         rows = [r for r in task_rows if r["arm"] == arm and r["run"] == 1]
         if rows:
             out["arms"][arm] = summarize_arm(rows, tasks)
+            out["arms"][arm]["by_author"] = {
+                who: summarize_arm([r for r in rows if tasks[r["task_id"]].get("author") == who], tasks)["task_success"]
+                for who in ("arda", "dilara") if any(tasks[r["task_id"]].get("author") == who for r in rows)}
     if {"compact", "full"} <= set(out["arms"]):
         pairs = {}
         for r in task_rows:
@@ -526,11 +574,11 @@ def short(value, limit=220):
 
 
 def write_traces(task_rows, arm):
-    tasks = {t["id"]: t for t in load_jsonl(TASKS_FILE)}
+    tasks = {t["id"]: t for t in load_tasks()}
     rows = sorted((r for r in task_rows if r["arm"] == arm and r["run"] == 1), key=lambda r: r["task_id"])
     lines = ["# W4.4 — Agent traces", "",
              f"Generated by `{SCRIPT}` from `data/w4_agent_runs.jsonl` (arm `{arm}`, run 1). One trace per task in "
-             "`data/w4_agent_tasks.jsonl`: every model call with its input tokens (the context size at that step), every "
+             "`data/w4_agent_tasks.jsonl` (Arda, W4-T01..T16) and `data/w4_multistep_tasks_dilara.jsonl` (Dilara, W4-D01..D15): every model call with its input tokens (the context size at that step), every "
              "tool call with its arguments and a shortened result, the answer, and the fixed checks. The sandbox date is "
              "2026-11-13; database writes go to an in-memory copy (`src/db.py`, W4.7).", "",
              "| Task | Category | Result | Model calls | Tool calls | Cost (USD) |", "|---|---|---|---|---|---|"]
@@ -552,6 +600,8 @@ def write_traces(task_rows, arm):
             lines += ["", f"**Turn {turn['turn']} — agent:** {turn['answer']}", ""]
         verdict = ", ".join(f"{k} {'✓' if v else '✗'}" for k, v in r["checks"].items())
         lines.append(f"**Checks:** {verdict}" + (f" — banned phrase: `{'`, `'.join(r['banned_hits'])}`" if r["banned_hits"] else ""))
+        if t.get("must_not"):
+            lines.append(f"**Must not (read by hand):** {'; '.join(t['must_not'])}")
     TRACES.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
