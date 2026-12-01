@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT_DIR / "src"))
 
 from tools import DECLARATIONS, Tools, to_json  # noqa: E402
 
-PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v1.txt"
+PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v2.txt"   # v1: first Week 4 run (answered English customers with Turkish names in Turkish)
 DEFAULT_MODEL = "gemini-3.1-flash-lite"   # the team's free-tier model (gemini-2.5-flash allows only 20 requests a day)
 # No switching to another model family inside a conversation: Gemini 3 models reject a history
 # whose function calls came from a 2.5 model ("missing thought_signature", 400). Overload
