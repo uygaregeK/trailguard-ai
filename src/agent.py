@@ -34,7 +34,10 @@ from tools import DECLARATIONS, Tools, to_json  # noqa: E402
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v1.txt"
 DEFAULT_MODEL = "gemini-2.5-flash"     # Week 3 answer model; function calling at T = 0
-FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+# No switching to another model family inside a conversation: Gemini 3 models reject a history
+# whose function calls came from a 2.5 model ("missing thought_signature", 400). Overload
+# errors are retried on the same model instead.
+FALLBACK_MODELS = []
 MAX_STEPS = 8
 KEEP_TURNS = 2
 STEP_LIMIT_ANSWER = ("I could not finish this request automatically. I have passed it to a colleague, "
@@ -104,7 +107,7 @@ class Agent:
         from google.genai.errors import APIError
         candidates = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
         last = None
-        for attempt in range(3):
+        for attempt in range(6):
             for model in candidates:
                 try:
                     t0 = time.perf_counter()
@@ -112,10 +115,10 @@ class Agent:
                     return model, response, time.perf_counter() - t0
                 except APIError as err:
                     last = err
-                    if err.code in (429, 500, 503) or err.code == 404:
+                    if err.code in (429, 500, 503, 504):
                         continue
                     raise
-            time.sleep(4 * (attempt + 1))
+            time.sleep(5 * (attempt + 1))
         raise RuntimeError(f"Gemini call failed on all models: {last}")
 
     # ------------------------------------------------------------- one turn
