@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT_DIR / "src"))
 from tools import DECLARATIONS, Tools, to_json  # noqa: E402
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v1.txt"
-DEFAULT_MODEL = "gemini-2.5-flash"     # Week 3 answer model; function calling at T = 0
+DEFAULT_MODEL = "gemini-3.1-flash-lite"   # the team's free-tier model (gemini-2.5-flash allows only 20 requests a day)
 # No switching to another model family inside a conversation: Gemini 3 models reject a history
 # whose function calls came from a 2.5 model ("missing thought_signature", 400). Overload
 # errors are retried on the same model instead.
@@ -67,7 +67,7 @@ class Agent:
         self.tools = Tools(db, retriever=retriever)
         self.compact_history = compact_history
         self.max_steps = max_steps
-        self.model = model or os.getenv("TRAILGUARD_AGENT_MODEL", DEFAULT_MODEL)
+        self.model = model or os.getenv("TRAILGUARD_AGENT_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
         self._client = client
         self.system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
         self.turns = []          # one list of Content per finished turn
