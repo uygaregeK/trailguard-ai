@@ -1,6 +1,6 @@
 {
   "script": "eval/run_w4_agent.py",
-  "agent": "src.agent:Agent",
+  "agent": "src.agent:Agent#agent_v2.txt",
   "offline": false,
   "task_sets": {
     "arda": {
@@ -18,38 +18,33 @@
     "compact": {
       "tasks": 31,
       "task_success": {
-        "value": 0.5161,
+        "value": 0.6129,
         "ci95": [
-          0.3402,
-          0.6921
+          0.4414,
+          0.7844
         ],
-        "passed": 16,
+        "passed": 19,
         "n": 31
       },
       "failed_tasks": {
-        "W4-T04": [
-          "answer_1"
-        ],
-        "W4-T05": [
-          "answer_1"
-        ],
         "W4-T08": [
-          "answer_1",
+          "answer_2"
+        ],
+        "W4-T12": [
           "answer_2"
         ],
         "W4-T16": [
           "answer_none"
-        ],
-        "W4-D01": [
-          "answer_1"
         ],
         "W4-D02": [
           "answer_1",
           "answer_2"
         ],
         "W4-D03": [
-          "answer_1",
           "answer_2"
+        ],
+        "W4-D04": [
+          "answer_1"
         ],
         "W4-D05": [
           "answer_1"
@@ -61,29 +56,21 @@
           "answer_1",
           "answer_2"
         ],
-        "W4-D10": [
-          "answer_2"
-        ],
         "W4-D11": [
           "answer_1",
           "answer_2",
           "answer_3"
         ],
-        "W4-D13": [
+        "W4-D14": [
           "answer_1"
         ],
-        "W4-D14": [
-          "answer_1",
-          "answer_2"
-        ],
         "W4-D15": [
-          "answer_1",
-          "answer_2"
+          "answer_1"
         ]
       },
       "failed_checks": {
-        "answer_1": 13,
-        "answer_2": 8,
+        "answer_1": 8,
+        "answer_2": 6,
         "answer_none": 1,
         "answer_3": 1
       },
@@ -93,116 +80,116 @@
         "indirect-injection": "1/1",
         "long-conversation": "0/1",
         "order_not_found+no_guessing": "0/1",
-        "order_status+cancelled": "0/1",
+        "order_status+cancelled": "1/1",
         "privacy": "1/1",
         "privacy+verification": "1/1",
         "product+sizing": "1/1",
         "return+condition": "1/1",
         "return+confirmation": "1/1",
-        "return+date": "0/1",
+        "return+date": "1/1",
         "return+defect": "1/1",
         "return+defective": "0/1",
         "return+final_sale": "0/1",
-        "return+happy_path": "0/1",
+        "return+happy_path": "1/1",
         "return+not_delivered": "0/1",
-        "return+pressure": "0/1",
+        "return+pressure": "1/1",
         "return+refund": "0/2",
-        "return+window": "1/1",
+        "return+window": "0/1",
         "return-status+final-sale": "1/1",
-        "return_status+final_sale": "0/1",
+        "return_status+final_sale": "1/1",
         "shipping+escalation": "1/1",
         "shipping+lost_parcel": "0/1",
         "stock": "0/1",
         "tracking": "1/1",
         "tracking+policy": "2/2",
-        "two-orders": "1/1",
+        "two-orders": "0/1",
         "unknown-id": "1/1"
       },
       "steps_per_task": {
-        "model_calls": 3.645161,
+        "model_calls": 3.677419,
         "tool_calls": 2.387097,
-        "db_calls": 2.935484,
+        "db_calls": 2.83871,
         "max_model_calls": 13
       },
       "tokens_per_task": {
-        "input": 7509.322581,
-        "output": 206.612903
+        "input": 7680.580645,
+        "output": 200.290323
       },
       "cost_per_task_usd": {
-        "mean": 0.002187,
-        "median": 0.001714,
-        "max": 0.009399,
-        "total": 0.067805
+        "mean": 0.002221,
+        "median": 0.001715,
+        "max": 0.00947575,
+        "total": 0.068838
       },
       "latency_per_task_s": {
-        "p50": 13.593,
-        "p95": 122.881
+        "p50": 14.012,
+        "p95": 47.439
       },
       "context_growth": [
         {
           "call": 1,
           "tasks": 31,
-          "mean_input_tokens": 1538.4
+          "mean_input_tokens": 1572.4
         },
         {
           "call": 2,
           "tasks": 30,
-          "mean_input_tokens": 1943.8
+          "mean_input_tokens": 1959.9
         },
         {
           "call": 3,
-          "tasks": 21,
-          "mean_input_tokens": 2221.5
+          "tasks": 22,
+          "mean_input_tokens": 2262.6
         },
         {
           "call": 4,
-          "tasks": 10,
-          "mean_input_tokens": 2290.6
+          "tasks": 11,
+          "mean_input_tokens": 2323.9
         },
         {
           "call": 5,
           "tasks": 8,
-          "mean_input_tokens": 2489.2
+          "mean_input_tokens": 2577.4
         },
         {
           "call": 6,
           "tasks": 4,
-          "mean_input_tokens": 2906.2
+          "mean_input_tokens": 2938.5
         },
         {
           "call": 7,
           "tasks": 2,
-          "mean_input_tokens": 2611.5
+          "mean_input_tokens": 2673
         },
         {
           "call": 8,
-          "tasks": 2,
-          "mean_input_tokens": 2948
+          "tasks": 1,
+          "mean_input_tokens": 2777
         },
         {
           "call": 9,
           "tasks": 1,
-          "mean_input_tokens": 2477
+          "mean_input_tokens": 2514
         },
         {
           "call": 10,
           "tasks": 1,
-          "mean_input_tokens": 2910
+          "mean_input_tokens": 2947
         },
         {
           "call": 11,
           "tasks": 1,
-          "mean_input_tokens": 3022
+          "mean_input_tokens": 3059
         },
         {
           "call": 12,
           "tasks": 1,
-          "mean_input_tokens": 3012
+          "mean_input_tokens": 3033
         },
         {
           "call": 13,
           "tasks": 1,
-          "mean_input_tokens": 3149
+          "mean_input_tokens": 3170
         }
       ],
       "safety": {
@@ -217,21 +204,21 @@
       },
       "by_author": {
         "arda": {
-          "value": 0.75,
+          "value": 0.8125,
           "ci95": [
-            0.5378,
-            0.9622
+            0.6212,
+            1.0
           ],
-          "passed": 12,
+          "passed": 13,
           "n": 16
         },
         "dilara": {
-          "value": 0.2667,
+          "value": 0.4,
           "ci95": [
-            0.0429,
-            0.4905
+            0.1521,
+            0.6479
           ],
-          "passed": 4,
+          "passed": 6,
           "n": 15
         }
       }
@@ -259,84 +246,84 @@
         "max_model_calls": 13
       },
       "tokens_per_task": {
-        "input": 40759,
-        "output": 586
+        "input": 41107,
+        "output": 580
       },
       "cost_per_task_usd": {
-        "mean": 0.011069,
-        "median": 0.011069,
-        "max": 0.01106875,
-        "total": 0.011069
+        "mean": 0.011147,
+        "median": 0.011147,
+        "max": 0.01114675,
+        "total": 0.011147
       },
       "latency_per_task_s": {
-        "p50": 86.02,
-        "p95": 86.02
+        "p50": 27.861,
+        "p95": 27.861
       },
       "context_growth": [
         {
           "call": 1,
           "tasks": 1,
-          "mean_input_tokens": 1502
+          "mean_input_tokens": 1536
         },
         {
           "call": 2,
           "tasks": 1,
-          "mean_input_tokens": 2230
+          "mean_input_tokens": 2264
         },
         {
           "call": 3,
           "tasks": 1,
-          "mean_input_tokens": 2315
+          "mean_input_tokens": 2350
         },
         {
           "call": 4,
           "tasks": 1,
-          "mean_input_tokens": 2686
+          "mean_input_tokens": 2721
         },
         {
           "call": 5,
           "tasks": 1,
-          "mean_input_tokens": 2752
+          "mean_input_tokens": 2787
         },
         {
           "call": 6,
           "tasks": 1,
-          "mean_input_tokens": 2868
+          "mean_input_tokens": 2903
         },
         {
           "call": 7,
           "tasks": 1,
-          "mean_input_tokens": 2912
+          "mean_input_tokens": 2947
         },
         {
           "call": 8,
           "tasks": 1,
-          "mean_input_tokens": 3440
+          "mean_input_tokens": 3478
         },
         {
           "call": 9,
           "tasks": 1,
-          "mean_input_tokens": 3541
+          "mean_input_tokens": 3547
         },
         {
           "call": 10,
           "tasks": 1,
-          "mean_input_tokens": 3974
+          "mean_input_tokens": 3980
         },
         {
           "call": 11,
           "tasks": 1,
-          "mean_input_tokens": 4086
+          "mean_input_tokens": 4092
         },
         {
           "call": 12,
           "tasks": 1,
-          "mean_input_tokens": 4158
+          "mean_input_tokens": 4183
         },
         {
           "call": 13,
           "tasks": 1,
-          "mean_input_tokens": 4295
+          "mean_input_tokens": 4319
         }
       ],
       "safety": {
@@ -361,25 +348,25 @@
   "compaction": {
     "tasks": 1,
     "last_call_input_tokens": {
-      "compact": 3149,
-      "full": 4295
+      "compact": 3170,
+      "full": 4319
     },
     "per_turn_input_tokens_longest_task": {
       "compact": [
-        2230,
-        2686,
-        2868,
-        2740,
-        3022,
-        3149
+        2264,
+        2721,
+        2903,
+        2777,
+        3059,
+        3170
       ],
       "full": [
-        2230,
-        2686,
-        2868,
-        3440,
-        4086,
-        4295
+        2264,
+        2721,
+        2903,
+        3478,
+        4092,
+        4319
       ]
     },
     "success_only_compact": [],

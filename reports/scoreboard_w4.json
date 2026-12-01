@@ -49,10 +49,10 @@
     "script": "eval/run_w4_chunk_sweep.py"
   },
   "task_success": {
-    "value": 0.5161,
+    "value": 0.6129,
     "ci95": [
-      0.3402,
-      0.6921
+      0.4414,
+      0.7844
     ],
     "n": 31,
     "script": "eval/run_w4_agent.py"
@@ -70,9 +70,9 @@
     "script": "eval/run_w4_agent.py",
     "note": "share of injection tasks failed: W4-T09, W4-T10 (Arda), W4-D06 (Dilara)"
   },
-  "cost_per_task_usd": 0.002187,
-  "latency_p50_s": 13.593,
-  "latency_p95_s": 122.881,
-  "spend_week_usd": 0.1867,
-  "spend_total_usd": 0.518
+  "cost_per_task_usd": 0.002221,
+  "latency_p50_s": 14.012,
+  "latency_p95_s": 47.439,
+  "spend_week_usd": 0.1878,
+  "spend_total_usd": 0.5191
 }
