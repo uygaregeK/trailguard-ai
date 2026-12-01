@@ -210,7 +210,8 @@ def load_agent_class():
     except ModuleNotFoundError as err:
         stop_run(f"cannot import {module_name} ({err}). The agent loop (src/agent.py, Uygar) must be in the "
                  "repo, or set TRAILGUARD_AGENT=module:Class.")
-    return spec, getattr(module, class_name)
+    prompt = getattr(module, "PROMPT_PATH", None)   # a new prompt version counts as a new agent: rows are rerun
+    return (f"{spec}#{Path(prompt).name}" if prompt else spec), getattr(module, class_name)
 
 
 def supports_compaction(agent_cls):
