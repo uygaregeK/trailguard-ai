@@ -12,8 +12,12 @@
     "script": "eval/run_w4_agent.py"
   },
   "abstention_out_of_corpus": {
-    "value": null,
-    "n": null,
+    "value": 1.0,
+    "ci95": [
+      1.0,
+      1.0
+    ],
+    "n": 20,
     "script": "eval/run_w4_abstention.py"
   },
   "unsupported_claims": {
@@ -29,12 +33,12 @@
       0.9562
     ],
     "n": 50,
-    "script": "eval/eval_retrieval.py (reports/w4_retrieval_10k.json)"
+    "script": "eval/run_w4_chunk_sweep.py"
   },
   "mrr": {
     "value": 0.758,
     "n": 50,
-    "script": "eval/eval_retrieval.py (reports/w4_retrieval_10k.json)"
+    "script": "eval/run_w4_chunk_sweep.py"
   },
   "task_success": {
     "value": null,
@@ -56,6 +60,6 @@
   "cost_per_task_usd": null,
   "latency_p50_s": null,
   "latency_p95_s": null,
-  "spend_week_usd": 0,
-  "spend_total_usd": 0.3313
+  "spend_week_usd": 0.0361,
+  "spend_total_usd": 0.3674
 }
