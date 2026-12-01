@@ -126,20 +126,24 @@ class Agent:
     def send(self, message):
         t = self.types
         current = [t.Content(role="user", parts=[t.Part(text=message)])]
-        steps, answer = [], None
+        steps, answer, empty_retries = [], None, 0
         for _ in range(self.max_steps):
             model, response, latency = self._generate(self._context(current))
             usage = response.usage_metadata
+            finish = str(getattr(response.candidates[0], "finish_reason", "") or "") if response.candidates else "NO_CANDIDATE"
             steps.append({"type": "llm", "model": model,
                           "input_tokens": int(getattr(usage, "prompt_token_count", 0) or 0),
                           "output_tokens": int(getattr(usage, "candidates_token_count", 0) or 0),
                           "thinking_tokens": int(getattr(usage, "thoughts_token_count", 0) or 0),
-                          "latency_s": round(latency, 3)})
+                          "latency_s": round(latency, 3), "finish_reason": finish})
             calls = response.function_calls or []
             content = response.candidates[0].content if response.candidates else None
+            if not calls and not (response.text or "").strip() and empty_retries < 2:
+                empty_retries += 1   # Gemini sometimes returns nothing (e.g. MALFORMED_FUNCTION_CALL): ask again
+                continue
             if not calls:
-                answer = (response.text or "").strip()
-                if content is not None:
+                answer = (response.text or "").strip() or STEP_LIMIT_ANSWER
+                if content is not None and content.parts:
                     current.append(content)
                 break
             current.append(content)
