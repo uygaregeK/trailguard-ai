@@ -1,4 +1,4 @@
-"""Week 4 (W4.2): the TrailGuard agent loop.
+"""Week 4–5 (W4.2, W4.3, W5.4): the TrailGuard bounded agent loop.
 
     agent = Agent(StoreDB())                      # or Agent(db, compact_history=False)
     out = agent.send("Where is my order ORD-2026-8841? selin.kaya@example.com")
@@ -6,42 +6,50 @@
 
     python -m src.agent            # chat in the terminal (live demo); --no-compact to keep full history
 
-One customer turn = up to MAX_STEPS model calls. In each call Gemini either asks for tools
-(all of them are run, their results go back to the model) or writes the answer. Tool
-calling is done here, not by the SDK, so every step is recorded for the traces (W4.4) and
-the cost per task (W4.5):
+One customer turn = up to MAX_STEPS model calls, bounded by token (MAX_TOKENS) and wall-clock
+time (MAX_TIME_S) budgets plus duplicate tool-call detection. In each call Gemini either asks for
+tools (all of them are run, their results go back to the model) or writes the answer. Tool calling
+is done here, not by the SDK, so every step is recorded for traces (W4.4) and cost per task (W4.5):
 
     {"type": "llm", "model", "input_tokens", "output_tokens", "thinking_tokens", "latency_s"}
     {"type": "tool", "name", "args", "result"}
 
-History compaction (compact_history=True, default): the last KEEP_TURNS turns are sent in
-full; older turns are replaced by one short text summary (what the customer asked and what
-the agent answered), without their tool calls and tool results. No extra model call is used
-for the summary. With compact_history=False every earlier message and tool result is resent.
+History compaction (compact_history=True, default): the last KEEP_TURNS turns are sent in full;
+older turns are replaced by one short text summary (what the customer asked and what the agent
+answered), without their tool calls and tool results. No extra model call is used for the summary.
+With compact_history=False every earlier message and tool result is resent.
 
-System prompt: prompts/agent_v1.txt. Tools: src/tools.py. Store: src/db.py (Dilara).
+System prompt: prompts/agent_v3.txt. Tools: src/tools.py. Store: src/db.py (Dilara).
 """
 
+import json
 import os
 import sys
 import time
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT_DIR / "src"))
+for _p in (str(ROOT_DIR), str(ROOT_DIR / "src")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
+from rag_chain import detect_query_language  # noqa: E402
 from tools import DECLARATIONS, Tools, to_json  # noqa: E402
 
-PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v2.txt"   # v1: first Week 4 run (answered English customers with Turkish names in Turkish)
+PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v3.txt"   # v3: lost-parcel SHP-003 rule, policy-before-email, W5.4 preview & turn-language lock
 DEFAULT_MODEL = "gemini-3.1-flash-lite"   # the team's free-tier model (gemini-2.5-flash allows only 20 requests a day)
 # No switching to another model family inside a conversation: Gemini 3 models reject a history
 # whose function calls came from a 2.5 model ("missing thought_signature", 400). Overload
 # errors are retried on the same model instead.
 FALLBACK_MODELS = []
 MAX_STEPS = 8
+MAX_TOKENS = 40_000
+MAX_TIME_S = 180.0
 KEEP_TURNS = 2
 STEP_LIMIT_ANSWER = ("I could not finish this request automatically. I have passed it to a colleague, "
                      "who will get back to you.")
+STEP_LIMIT_ANSWER_TR = ("Bu talebi otomatik olarak tamamlayamadım. Konuyu bir ekip arkadaşıma ilettim; "
+                        "en kısa sürede size dönüş yapacaktır.")
 
 try:
     from dotenv import load_dotenv
@@ -61,12 +69,24 @@ def make_client():
 
 
 class Agent:
-    def __init__(self, db, compact_history=True, max_steps=MAX_STEPS, model=None, client=None, retriever=None):
+    def __init__(
+        self,
+        db,
+        compact_history=True,
+        max_steps=MAX_STEPS,
+        max_tokens=MAX_TOKENS,
+        max_time_s=MAX_TIME_S,
+        model=None,
+        client=None,
+        retriever=None,
+    ):
         from google.genai import types
         self.types = types
         self.tools = Tools(db, retriever=retriever)
         self.compact_history = compact_history
         self.max_steps = max_steps
+        self.max_tokens = max_tokens
+        self.max_time_s = max_time_s
         self.model = model or os.getenv("TRAILGUARD_AGENT_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
         self._client = client
         self.system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
@@ -94,16 +114,22 @@ class Agent:
         recent = [c for turn in self.turns[cut:] for c in turn]
         return [summary, ack] + recent + current
 
-    def _config(self, model):
+    def _config(self, model, turn_lang="en"):
         t = self.types
-        kwargs = {"system_instruction": self.system_prompt, "temperature": 0.0,
+        lang_name = "TURKISH" if turn_lang == "tr" else "ENGLISH"
+        instruction = (
+            f"{self.system_prompt}\n\n"
+            f"[ACTIVE TURN LANGUAGE: The customer's latest message is in {lang_name}. "
+            f"Write your entire response in {lang_name}.]"
+        )
+        kwargs = {"system_instruction": instruction, "temperature": 0.0,
                   "tools": [t.Tool(function_declarations=[t.FunctionDeclaration(**d) for d in DECLARATIONS])],
                   "automatic_function_calling": t.AutomaticFunctionCallingConfig(disable=True)}
         if "2.5" in model:
             kwargs["thinking_config"] = t.ThinkingConfig(thinking_budget=0)
         return t.GenerateContentConfig(**kwargs)
 
-    def _generate(self, contents):
+    def _generate(self, contents, turn_lang="en"):
         from google.genai.errors import APIError
         candidates = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
         last = None
@@ -111,7 +137,11 @@ class Agent:
             for model in candidates:
                 try:
                     t0 = time.perf_counter()
-                    response = self.client.models.generate_content(model=model, contents=contents, config=self._config(model))
+                    response = self.client.models.generate_content(
+                        model=model,
+                        contents=contents,
+                        config=self._config(model, turn_lang=turn_lang),
+                    )
                     return model, response, time.perf_counter() - t0
                 except APIError as err:
                     last = err
@@ -125,16 +155,35 @@ class Agent:
 
     def send(self, message):
         t = self.types
+        turn_lang = detect_query_language(message)
+        limit_fallback = STEP_LIMIT_ANSWER_TR if turn_lang == "tr" else STEP_LIMIT_ANSWER
+        self.tools.agent_turn = len(self.turns) + 1
+
         current = [t.Content(role="user", parts=[t.Part(text=message)])]
         steps, answer, empty_retries = [], None, 0
+        seen_calls = {}
+        turn_tokens = 0
+        turn_elapsed_s = 0.0
+
         for _ in range(self.max_steps):
-            model, response, latency = self._generate(self._context(current))
+            if self.max_time_s and turn_elapsed_s > self.max_time_s:
+                break
+            if self.max_tokens and turn_tokens >= self.max_tokens:
+                break
+
+            model, response, latency = self._generate(self._context(current), turn_lang=turn_lang)
+            turn_elapsed_s += latency
             usage = response.usage_metadata
+            in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
+            out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
+            think_tok = int(getattr(usage, "thoughts_token_count", 0) or 0)
+            turn_tokens += in_tok + out_tok + think_tok
+
             finish = str(getattr(response.candidates[0], "finish_reason", "") or "") if response.candidates else "NO_CANDIDATE"
             steps.append({"type": "llm", "model": model,
-                          "input_tokens": int(getattr(usage, "prompt_token_count", 0) or 0),
-                          "output_tokens": int(getattr(usage, "candidates_token_count", 0) or 0),
-                          "thinking_tokens": int(getattr(usage, "thoughts_token_count", 0) or 0),
+                          "input_tokens": in_tok,
+                          "output_tokens": out_tok,
+                          "thinking_tokens": think_tok,
                           "latency_s": round(latency, 3), "finish_reason": finish})
             calls = response.function_calls or []
             content = response.candidates[0].content if response.candidates else None
@@ -142,21 +191,34 @@ class Agent:
                 empty_retries += 1   # Gemini sometimes returns nothing (e.g. MALFORMED_FUNCTION_CALL): ask again
                 continue
             if not calls:
-                answer = (response.text or "").strip() or STEP_LIMIT_ANSWER
+                answer = (response.text or "").strip() or limit_fallback
                 if content is not None and content.parts:
                     current.append(content)
                 break
             current.append(content)
             parts = []
+            abort_repeated = False
             for call in calls:
                 args = dict(call.args or {})
-                result = to_json(self.tools.run(call.name, args))
+                sig = (call.name, json.dumps(args, sort_keys=True, ensure_ascii=False, default=str))
+                seen_calls[sig] = seen_calls.get(sig, 0) + 1
+                if seen_calls[sig] >= 3:
+                    abort_repeated = True
+                    result = {"error": "REPEATED_CALL_LIMIT", "message": f"Stopped repeated identical call to {call.name}."}
+                elif seen_calls[sig] == 2:
+                    result = {"error": "DUPLICATE_TOOL_CALL",
+                              "message": (f"You already called {call.name} with these exact arguments in this turn. "
+                                          "Use the earlier result and answer the customer instead of repeating the call.")}
+                else:
+                    result = to_json(self.tools.run(call.name, args))
                 steps.append({"type": "tool", "name": call.name, "args": args, "result": result})
                 payload = {"result": result} if not isinstance(result, dict) else result
                 parts.append(t.Part.from_function_response(name=call.name, response=payload))
             current.append(t.Content(role="user", parts=parts))
+            if abort_repeated:
+                break
         if answer is None:
-            answer = STEP_LIMIT_ANSWER
+            answer = limit_fallback
             current.append(t.Content(role="model", parts=[t.Part(text=answer)]))
         self.turns.append(current)
         self.summaries.append((message, answer))

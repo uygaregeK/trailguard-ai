@@ -47,6 +47,20 @@ python -m src.rag_chain
 python demo_w3_rag_ui.py
 ```
 
+### Week 4 & Week 5 Agent + MCP Quick Checks
+
+```bash
+# Live multi-turn Agent UI (8 sandbox tools, W5.4 confirmation preview, history compaction)
+python demo_w4_live_ui.py
+
+# W5.1 & W5.2: MCP server (mcp>=2.3.0, 2026-07-28 spec revision) stdio self-test & live host demo
+python -m src.mcp_server --self-test
+python -m src.mcp_server --host-demo
+
+# Week 5 Priority 1 agent fixes & guardrail verification (writes reports/w5_agent_fixes.json)
+python eval/run_w5_agent_fixes.py
+```
+
 ---
 
 ## Repository Structure

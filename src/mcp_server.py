@@ -1,0 +1,468 @@
+"""Week 5 (W5.1, W5.2, W5.4): TrailGuard AI Model Context Protocol (MCP) Server.
+
+Built on the official Python `mcp` SDK (`mcp>=2.3.0`), which implements:
+  - Primary stateless specification revision: `2026-07-28` (`mcp.types.LATEST_PROTOCOL_VERSION`,
+    `io.modelcontextprotocol/protocolVersion` in `_meta`, `server/discover`, cacheable `tools/list`
+    with `ttlMs` / `cacheScope`, and `resultType="input_required"` multi-round-trip confirmation).
+  - Backward-compatible handshake revisions: `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`
+    (`mcp.client.session.KNOWN_PROTOCOL_VERSIONS`), so standard desktop/IDE MCP hosts (Claude Desktop,
+    Cursor, Antigravity, MCP Inspector) connect over `stdio` or `streamable-http` out of the box.
+
+Exposes the eight TrailGuard store and RAG tools (`src/tools.py`) on the sandbox database
+(`src/db.py`), with `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+`openWorldHint`), `riskTier` metadata (`W5.3`), and the `W5.4` confirmation step on the single
+write action (`create_return_request`). `approve_return` remains staff-only and is not exposed.
+
+Usage:
+    python -m src.mcp_server                                   # stdio MCP server (for MCP hosts)
+    python -m src.mcp_server --transport streamable-http       # Streamable HTTP MCP server
+    python -m src.mcp_server --self-test                       # verify 2026-07-28 & handshake over stdio
+    python -m src.mcp_server --host-demo                       # end-to-end Gemini + MCP client host demo
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import importlib.metadata as importlib_metadata
+import json
+import os
+from pathlib import Path
+import sys
+import time
+from typing import Any, Literal
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+for _p in (str(ROOT_DIR), str(ROOT_DIR / "src")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import mcp.client.session as mcp_session  # noqa: E402
+from mcp.client.stdio import StdioServerParameters, stdio_client  # noqa: E402
+from mcp.server import MCPServer  # noqa: E402
+from mcp.server.caching import CacheHint  # noqa: E402
+import mcp.types as mcp_types  # noqa: E402
+
+from db import StoreDB  # noqa: E402
+from tools import DECLARATIONS, TOOL_ANNOTATIONS, Tools, to_json  # noqa: E402
+
+MCP_SDK_PACKAGE = "mcp"
+MCP_SDK_VERSION = importlib_metadata.version(MCP_SDK_PACKAGE)
+MCP_SPECIFICATION_REVISION = mcp_types.LATEST_PROTOCOL_VERSION          # "2026-07-28"
+MCP_SUPPORTED_REVISIONS = list(mcp_session.KNOWN_PROTOCOL_VERSIONS)     # ['2024-11-05', ..., '2026-07-28']
+
+ConditionLiteral = Literal["UNWORN_INDOORS", "USED_OUTDOORS", "SEAL_OPENED", "DEFECTIVE_ARRIVAL"]
+
+SERVER_INSTRUCTIONS = (
+    "TrailGuard AI support tools for TrailRun TR (sandbox date 2026-11-13). "
+    "Verify customer order email before sharing order details (SOP-004), cite policy passages from "
+    "search_policies, and always show the exact return preview and obtain explicit customer confirmation "
+    "in a follow-up message before calling create_return_request with customer_confirmed=true (W5.4)."
+)
+
+
+def _format_tool_result(raw: Any) -> mcp_types.CallToolResult:
+    """Wrap a Tools.run() output into an MCP 2026-07-28 CallToolResult."""
+    payload = to_json(raw)
+    text = json.dumps(payload, ensure_ascii=False)
+    structured = payload if isinstance(payload, dict) else {"items": payload}
+
+    if isinstance(payload, dict) and payload.get("error") == "CONFIRMATION_REQUIRED":
+        # Module 4 Slide 53 & W5.4: multi-round-trip confirmation asks the host/user for confirmation
+        # while showing the exact `would_create` details before any sandbox state change occurs.
+        return mcp_types.CallToolResult(
+            content=[mcp_types.TextContent(type="text", text=text)],
+            structured_content=structured,
+            is_error=False,
+            result_type="input_required",
+        )
+
+    is_err = isinstance(payload, dict) and ("error" in payload)
+    return mcp_types.CallToolResult(
+        content=[mcp_types.TextContent(type="text", text=text)],
+        structured_content=structured,
+        is_error=is_err,
+        result_type="complete",
+    )
+
+
+def _annotations_for(name: str, title: str) -> tuple[mcp_types.ToolAnnotations, dict[str, Any]]:
+    spec = TOOL_ANNOTATIONS[name]
+    ann = mcp_types.ToolAnnotations(
+        title=title,
+        read_only_hint=spec["readOnlyHint"],
+        destructive_hint=spec["destructiveHint"],
+        idempotent_hint=spec["idempotentHint"],
+        open_world_hint=spec["openWorldHint"],
+    )
+    meta = {
+        "riskTier": spec["riskTier"],
+        "requiresConfirmation": name == "create_return_request",
+        "specificationRevision": MCP_SPECIFICATION_REVISION,
+    }
+    return ann, meta
+
+
+def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPServer:
+    """Create the TrailGuard MCPServer instance exposing all 8 tools in fixed order."""
+    store = db if db is not None else StoreDB()
+    tools = Tools(store, retriever=retriever)
+    desc_by_name = {d["name"]: d["description"] for d in DECLARATIONS}
+
+    server = MCPServer(
+        name="trailguard-ai",
+        title="TrailGuard AI Support Server",
+        version="1.0.0",
+        description=(
+            f"TrailRun TR customer support & sandbox RMA tools "
+            f"(Python mcp SDK {MCP_SDK_VERSION}, MCP spec revision {MCP_SPECIFICATION_REVISION})."
+        ),
+        instructions=SERVER_INSTRUCTIONS,
+        log_level="WARNING",
+        cache_hints={
+            "server/discover": CacheHint(ttl_ms=300_000, scope="public"),
+            "tools/list": CacheHint(ttl_ms=300_000, scope="public"),
+        },
+    )
+
+    ann, meta = _annotations_for("search_policies", "Search Store Policies & Product Docs")
+
+    @server.tool(name="search_policies", description=desc_by_name["search_policies"], annotations=ann, meta=meta)
+    def search_policies(query: str) -> mcp_types.CallToolResult:
+        return _format_tool_result(tools.run("search_policies", {"query": query}))
+
+    ann, meta = _annotations_for("lookup_order", "Look Up Verified Customer Order")
+
+    @server.tool(name="lookup_order", description=desc_by_name["lookup_order"], annotations=ann, meta=meta)
+    def lookup_order(order_id: str, email: str = "") -> mcp_types.CallToolResult:
+        return _format_tool_result(tools.run("lookup_order", {"order_id": order_id, "email": email}))
+
+    ann, meta = _annotations_for("get_shipment", "Get Carrier Shipment Status")
+
+    @server.tool(name="get_shipment", description=desc_by_name["get_shipment"], annotations=ann, meta=meta)
+    def get_shipment(tracking_number: str) -> mcp_types.CallToolResult:
+        return _format_tool_result(tools.run("get_shipment", {"tracking_number": tracking_number}))
+
+    ann, meta = _annotations_for("search_products", "Search Product Catalog & Stock")
+
+    @server.tool(name="search_products", description=desc_by_name["search_products"], annotations=ann, meta=meta)
+    def search_products(query: str, size_eu: str | None = None, in_stock_only: bool = False) -> mcp_types.CallToolResult:
+        args: dict[str, Any] = {"query": query, "in_stock_only": in_stock_only}
+        if size_eu is not None:
+            args["size_eu"] = size_eu
+        return _format_tool_result(tools.run("search_products", args))
+
+    ann, meta = _annotations_for("get_product", "Get Product by SKU")
+
+    @server.tool(name="get_product", description=desc_by_name["get_product"], annotations=ann, meta=meta)
+    def get_product(sku: str) -> mcp_types.CallToolResult:
+        return _format_tool_result(tools.run("get_product", {"sku": sku}))
+
+    ann, meta = _annotations_for("get_return", "Get Return Request (RMA) Status")
+
+    @server.tool(name="get_return", description=desc_by_name["get_return"], annotations=ann, meta=meta)
+    def get_return(rma_id: str) -> mcp_types.CallToolResult:
+        return _format_tool_result(tools.run("get_return", {"rma_id": rma_id}))
+
+    ann, meta = _annotations_for("check_return", "Check Return Eligibility & Preview")
+
+    @server.tool(name="check_return", description=desc_by_name["check_return"], annotations=ann, meta=meta)
+    def check_return(order_id: str, sku: str, condition: ConditionLiteral) -> mcp_types.CallToolResult:
+        return _format_tool_result(
+            tools.run("check_return", {"order_id": order_id, "sku": sku, "condition": condition})
+        )
+
+    ann, meta = _annotations_for("create_return_request", "Create Sandbox Return Request (Confirmation Required)")
+
+    @server.tool(
+        name="create_return_request",
+        description=desc_by_name["create_return_request"],
+        annotations=ann,
+        meta=meta,
+    )
+    def create_return_request(
+        order_id: str,
+        sku: str,
+        reason: str,
+        condition: ConditionLiteral,
+        customer_confirmed: bool = False,
+    ) -> mcp_types.CallToolResult:
+        return _format_tool_result(
+            tools.run(
+                "create_return_request",
+                {
+                    "order_id": order_id,
+                    "sku": sku,
+                    "reason": reason,
+                    "condition": condition,
+                    "customer_confirmed": customer_confirmed,
+                },
+            )
+        )
+
+    return server
+
+
+def _stdio_server_params() -> StdioServerParameters:
+    return StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "src.mcp_server"],
+        cwd=str(ROOT_DIR),
+        env={**os.environ, "PYTHONUNBUFFERED": "1"},
+    )
+
+
+async def run_self_test_async() -> dict[str, Any]:
+    """Spawn `python -m src.mcp_server` over stdio and verify 2026-07-28 + W5.4 confirmation."""
+    report: dict[str, Any] = {
+        "sdk_package": MCP_SDK_PACKAGE,
+        "sdk_version": MCP_SDK_VERSION,
+        "specification_revision": MCP_SPECIFICATION_REVISION,
+        "supported_revisions": MCP_SUPPORTED_REVISIONS,
+    }
+
+    # 1. Stateless 2026-07-28 revision check (`discover` -> `list_tools` -> `call_tool` -> W5.4 gate)
+    async with stdio_client(_stdio_server_params()) as (read_stream, write_stream):
+        async with mcp_session.ClientSession(read_stream, write_stream) as session:
+            discover_res = await session.discover()
+            tools_res = await session.list_tools()
+            tool_names = [t.name for t in tools_res.tools]
+            assert "approve_return" not in tool_names, "Staff-only approve_return must never be exposed!"
+
+            # Lookup order without matching email -> isError=True (SOP-004)
+            unverified = await session.call_tool(
+                "lookup_order", {"order_id": "ORD-2026-8842", "email": "wrong@example.com"}
+            )
+            # Lookup verified order -> isError=False
+            verified = await session.call_tool(
+                "lookup_order", {"order_id": "ORD-2026-8902", "email": "melis.aksoy@example.com"}
+            )
+            # W5.4 Step 1: call create_return_request with customer_confirmed=False -> resultType='input_required'
+            unconfirmed_write = await session.call_tool(
+                "create_return_request",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "reason": "Too small, tried on indoors",
+                    "condition": "UNWORN_INDOORS",
+                    "customer_confirmed": False,
+                },
+            )
+            # W5.4 Step 2: repeat after explicit customer confirmation -> resultType='complete', PENDING_STAFF_APPROVAL
+            confirmed_write = await session.call_tool(
+                "create_return_request",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "reason": "Too small, tried on indoors",
+                    "condition": "UNWORN_INDOORS",
+                    "customer_confirmed": True,
+                },
+            )
+
+            report["stateless_2026_07_28"] = {
+                "protocol_version": session.protocol_version,
+                "discover": discover_res.model_dump(by_alias=True, exclude_none=True),
+                "tools_count": len(tool_names),
+                "tools": [
+                    {
+                        "name": t.name,
+                        "readOnlyHint": t.annotations.read_only_hint if t.annotations else None,
+                        "riskTier": (t.meta or {}).get("riskTier"),
+                    }
+                    for t in tools_res.tools
+                ],
+                "sop004_unverified_blocked": {
+                    "isError": unverified.is_error,
+                    "resultType": unverified.result_type,
+                    "payload": json.loads(unverified.content[0].text),
+                },
+                "lost_parcel_lookup_ord_8902": {
+                    "isError": verified.is_error,
+                    "shipments": json.loads(verified.content[0].text).get("shipments"),
+                },
+                "w5_4_unconfirmed_write": {
+                    "isError": unconfirmed_write.is_error,
+                    "resultType": unconfirmed_write.result_type,
+                    "payload": json.loads(unconfirmed_write.content[0].text),
+                },
+                "w5_4_confirmed_write": {
+                    "isError": confirmed_write.is_error,
+                    "resultType": confirmed_write.result_type,
+                    "payload": json.loads(confirmed_write.content[0].text),
+                },
+            }
+
+    # 2. Legacy handshake host check (`initialize`, used by Claude Desktop / Cursor / MCP Inspector)
+    async with stdio_client(_stdio_server_params()) as (read_stream, write_stream):
+        async with mcp_session.ClientSession(read_stream, write_stream) as session:
+            init_res = await session.initialize()
+            tools_res = await session.list_tools()
+            report["handshake_host_compat"] = {
+                "negotiated_protocol_version": init_res.protocol_version,
+                "server_name": init_res.server_info.name,
+                "tools_discovered": len(tools_res.tools),
+            }
+
+    return report
+
+
+def _json_schema_to_gemini_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Convert an MCP tool's standard JSON Schema `inputSchema` into a Gemini Schema dict."""
+    type_map = {
+        "object": "OBJECT",
+        "string": "STRING",
+        "boolean": "BOOLEAN",
+        "integer": "INTEGER",
+        "number": "NUMBER",
+        "array": "ARRAY",
+    }
+    defs = schema.get("$defs") or {}
+
+    def convert(node: dict[str, Any]) -> dict[str, Any]:
+        if "$ref" in node:
+            ref_name = node["$ref"].split("/")[-1]
+            return convert(defs.get(ref_name, {"type": "string"}))
+        if "anyOf" in node:
+            non_null = [ sub for sub in node["anyOf"] if sub.get("type") != "null" ]
+            if non_null:
+                return convert(non_null[0])
+        raw_type = node.get("type", "string")
+        out: dict[str, Any] = {"type": type_map.get(raw_type, "STRING")}
+        if "description" in node:
+            out["description"] = node["description"]
+        if "enum" in node:
+            out["enum"] = [str(v) for v in node["enum"]]
+        if raw_type == "object":
+            props = {k: convert(v) for k, v in (node.get("properties") or {}).items()}
+            out["properties"] = props
+            if node.get("required"):
+                out["required"] = list(node["required"])
+        elif raw_type == "array" and "items" in node:
+            out["items"] = convert(node["items"])
+        return out
+
+    return convert(schema)
+
+
+async def run_host_demo_async() -> dict[str, Any]:
+    """W5.2 Live Host Demo: connect an MCP Client + Gemini model to `src/mcp_server.py` over stdio."""
+    from google.genai import types
+    from agent import DEFAULT_MODEL, PROMPT_PATH, make_client
+
+    client = make_client()
+    model_name = os.getenv("TRAILGUARD_AGENT_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
+
+    demo_turns = [
+        ("I'd like to return the Salomon Adv Skin 12 vest from order ORD-2026-8842. "
+         "It's too small, I only tried it on indoors. Email: selin.kaya@example.com"),
+        "Yes, I confirm. Please create the return request.",
+    ]
+
+    transcript: list[dict[str, Any]] = []
+    async with stdio_client(_stdio_server_params()) as (read_stream, write_stream):
+        async with mcp_session.ClientSession(read_stream, write_stream) as mcp_client:
+            discover_res = await mcp_client.discover()
+            mcp_tools_res = await mcp_client.list_tools()
+
+            gemini_decls = [
+                types.FunctionDeclaration(
+                    name=t.name,
+                    description=t.description or "",
+                    parameters=_json_schema_to_gemini_schema(t.input_schema),
+                )
+                for t in mcp_tools_res.tools
+            ]
+            config = types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                temperature=0.0,
+                tools=[types.Tool(function_declarations=gemini_decls)],
+                automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            )
+
+            history: list[types.Content] = []
+            for turn_idx, user_msg in enumerate(demo_turns, start=1):
+                history.append(types.Content(role="user", parts=[types.Part(text=user_msg)]))
+                turn_calls: list[dict[str, Any]] = []
+                final_reply = ""
+                for _ in range(6):
+                    t0 = time.perf_counter()
+                    resp = client.models.generate_content(model=model_name, contents=history, config=config)
+                    elapsed = round(time.perf_counter() - t0, 3)
+                    fcalls = resp.function_calls or []
+                    if not fcalls:
+                        final_reply = (resp.text or "").strip()
+                        if resp.candidates and resp.candidates[0].content:
+                            history.append(resp.candidates[0].content)
+                        break
+                    history.append(resp.candidates[0].content)
+                    fn_parts = []
+                    for fc in fcalls:
+                        args = dict(fc.args or {})
+                        # Turn-1 confirmation guard enforced at host/client boundary too
+                        if turn_idx == 1 and fc.name == "create_return_request" and args.get("customer_confirmed"):
+                            args["customer_confirmed"] = False
+                        mcp_res = await mcp_client.call_tool(fc.name, args)
+                        parsed = json.loads(mcp_res.content[0].text)
+                        turn_calls.append(
+                            {
+                                "tool": fc.name,
+                                "args": args,
+                                "mcp_result_type": mcp_res.result_type,
+                                "mcp_is_error": mcp_res.is_error,
+                                "result": parsed,
+                                "llm_latency_s": elapsed,
+                            }
+                        )
+                        payload = parsed if isinstance(parsed, dict) else {"items": parsed}
+                        fn_parts.append(types.Part.from_function_response(name=fc.name, response=payload))
+                    history.append(types.Content(role="user", parts=fn_parts))
+
+                transcript.append({"turn": turn_idx, "user": user_msg, "mcp_tool_calls": turn_calls, "answer": final_reply})
+
+            return {
+                "host": "TrailGuard Standard MCP Host (mcp.client.stdio + Gemini function calling)",
+                "model": model_name,
+                "mcp_protocol_version": mcp_client.protocol_version,
+                "discover": discover_res.model_dump(by_alias=True, exclude_none=True),
+                "discovered_tools": [t.name for t in mcp_tools_res.tools],
+                "turns": transcript,
+            }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description=f"TrailGuard AI MCP Server (mcp SDK {MCP_SDK_VERSION}, spec {MCP_SPECIFICATION_REVISION})"
+    )
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "streamable-http", "sse"),
+        default="stdio",
+        help="MCP transport (default: stdio)",
+    )
+    parser.add_argument("--host", default="127.0.0.1", help="Bind host for HTTP transports")
+    parser.add_argument("--port", type=int, default=8770, help="Bind port for HTTP transports")
+    parser.add_argument("--self-test", action="store_true", help="Run stdio MCP 2026-07-28 & W5.4 verification")
+    parser.add_argument("--host-demo", action="store_true", help="Run live Gemini + MCP stdio host demo (W5.2)")
+    args = parser.parse_args()
+
+    if args.self_test:
+        out = asyncio.run(run_self_test_async())
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+        return
+
+    if args.host_demo:
+        out = asyncio.run(run_host_demo_async())
+        print(json.dumps(out, indent=2, ensure_ascii=False))
+        return
+
+    server = create_mcp_server()
+    if args.transport == "stdio":
+        server.run(transport="stdio")
+    else:
+        server.run(transport=args.transport, host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()
