@@ -20,6 +20,7 @@ Two kinds of test set are read:
     python3 eval/eval_retrieval.py --test-set data/w3_retrieval_test.jsonl --mode all
     python3 eval/eval_retrieval.py --mode all --out reports/w3_retrieval.json
     python3 eval/eval_retrieval.py --no-catalog           # Week 3 corpus (32 documents) instead of 10,000+ chunks
+    python3 eval/eval_retrieval.py --translate-turkish    # Turkish questions searched in English (W5)
 
 Searches public documents only by default, like the answer chain (--include-internal to add SOPs).
 """
@@ -74,6 +75,31 @@ def load_questions(path):
             "gold_section": gold_section,
         })
     return questions
+
+
+TRANSLATIONS_PATH = ROOT_DIR / "data" / "w5_query_translations.json"
+TRANSLATE_PROMPT = ("Translate the customer's message from Turkish to English for a search over an online store's "
+                    "policy documents. Keep order numbers, SKUs, product names and numbers exactly as written. "
+                    "Reply with the English translation only.")
+
+
+def translate_turkish(questions):
+    """English versions of the Turkish questions, via the agent's Gemini model.
+
+    Saved in data/w5_query_translations.json and reused, so a re-run needs no API
+    call and gives the same numbers (R8).
+    """
+    import json as _json
+    saved = _json.loads(TRANSLATIONS_PATH.read_text(encoding="utf-8")) if TRANSLATIONS_PATH.exists() else {}
+    missing = [q for q in questions if q["language"] == "tr" and q["id"] not in saved]
+    if missing:
+        from llm import call_llm
+        for q in missing:
+            out = call_llm(q["query"], TRANSLATE_PROMPT, temperature=0.0)
+            saved[q["id"]] = {"tr": q["query"], "en": out["output_text"].strip(), "model": out["model"]}
+            print(f"translated {q['id']}: {saved[q['id']]['en']}")
+        TRANSLATIONS_PATH.write_text(_json.dumps(saved, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return [dict(q, query=saved[q["id"]]["en"]) if q["language"] == "tr" else q for q in questions]
 
 
 def is_match(chunk, question):
@@ -132,6 +158,11 @@ def main():
     parser.add_argument("--show-misses", action="store_true", help="List questions with no hit in the top 5")
     parser.add_argument("--no-catalog", action="store_true",
                         help="Hand-written documents only (the Week 3 corpus, 172 section chunks)")
+    parser.add_argument("--candidates", type=int, default=20,
+                        help="Chunks each search keeps for fusion and the reranker (default 20)")
+    parser.add_argument("--embedding-model", default=None, help="Sentence-transformers model for dense search")
+    parser.add_argument("--translate-turkish", action="store_true",
+                        help="Search Turkish questions in English (Gemini translation, saved in data/w5_query_translations.json)")
     parser.add_argument("--include-internal", action="store_true",
                         help="Also search internal documents (the answer chain searches public ones only)")
     args = parser.parse_args()
@@ -139,18 +170,22 @@ def main():
     access = ("public", "internal") if args.include_internal else ("public",)
 
     questions = load_questions(args.test_set)
+    if args.translate_turkish:
+        questions = translate_turkish(questions)
     strategies = ["section", "window"] if args.strategy == "both" else [args.strategy]
     modes = list(MODES) if args.mode == "all" else [args.mode]
 
     # Load each model once and share it between strategies and modes
-    dense = DenseRetriever() if any(m != "bm25" for m in modes) else None
+    dense_kwargs = {"model_name": args.embedding_model} if args.embedding_model else {}
+    dense = DenseRetriever(**dense_kwargs) if any(m != "bm25" for m in modes) else None
     reranker = Reranker() if "hybrid_rerank" in modes else None
 
     print(f"Test set: {args.test_set.name} | questions with a gold location: {len(questions)}\n")
     header = f"{'mode':14s} {'strategy':9s} {'n':>3s} " + " ".join(f"{'hit@' + str(k):>6s}" for k in CUTOFFS) + f" {'MRR':>6s}"
     print(header)
 
-    results = {"test_set": args.test_set.name, "catalog": include_catalog, "allowed_access": list(access), "runs": {}}
+    results = {"test_set": args.test_set.name, "catalog": include_catalog, "allowed_access": list(access),
+               "candidates": args.candidates, "translate_turkish": args.translate_turkish, "runs": {}}
     if dense is not None:
         results["embedding_model"] = dense.model_name
     if reranker is not None:
@@ -158,6 +193,7 @@ def main():
     for mode in modes:
         for strategy in strategies:
             retriever = HybridRetriever.from_mode(mode, strategy=strategy, dense=dense, reranker=reranker,
+                                                  candidates=args.candidates,
                                                   include_catalog=include_catalog)
             if mode == modes[0]:
                 print(f"{'':14s} {strategy:9s} chunks searched: {len(retriever.chunks):,} ({', '.join(access)})")

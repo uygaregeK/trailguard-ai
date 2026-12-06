@@ -1,0 +1,2789 @@
+{
+  "test_set": "w3_retrieval_test.jsonl",
+  "catalog": true,
+  "allowed_access": [
+    "public"
+  ],
+  "candidates": 20,
+  "translate_turkish": true,
+  "runs": {
+    "bm25/section": {
+      "overall": {
+        "n": 50,
+        "hit_at_1": 0.56,
+        "hit_at_3": 0.74,
+        "hit_at_5": 0.8,
+        "hit_at_10": 0.84,
+        "mrr": 0.658
+      },
+      "by_language": {
+        "en": {
+          "n": 36,
+          "hit_at_1": 0.611,
+          "hit_at_3": 0.778,
+          "hit_at_5": 0.833,
+          "hit_at_10": 0.861,
+          "mrr": 0.696
+        },
+        "tr": {
+          "n": 14,
+          "hit_at_1": 0.429,
+          "hit_at_3": 0.643,
+          "hit_at_5": 0.714,
+          "hit_at_10": 0.786,
+          "mrr": 0.562
+        }
+      },
+      "per_question": [
+        {
+          "id": "W3-R01",
+          "language": "en",
+          "gold": [
+            "POL-001#§1"
+          ],
+          "rank": 5,
+          "top_3": [
+            "POL-005#§5",
+            "POL-001#§2",
+            "WAR-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R02",
+          "language": "en",
+          "gold": [
+            "POL-002#§2",
+            "POL-002#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§6",
+            "POL-002#§1",
+            "POL-007#§4"
+          ]
+        },
+        {
+          "id": "W3-R03",
+          "language": "en",
+          "gold": [
+            "POL-002#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§4",
+            "POL-001#§2",
+            "SOP-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R04",
+          "language": "en",
+          "gold": [
+            "POL-003#§2",
+            "POL-003#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-003#§6",
+            "PRD-004#§4",
+            "WAR-001#§5"
+          ]
+        },
+        {
+          "id": "W3-R05",
+          "language": "en",
+          "gold": [
+            "POL-003#§5",
+            "POL-003#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-003#§6",
+            "POL-005#§1",
+            "POL-001#§1"
+          ]
+        },
+        {
+          "id": "W3-R06",
+          "language": "en",
+          "gold": [
+            "POL-004#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-004#§1",
+            "WAR-002#§4",
+            "SOP-001#§3"
+          ]
+        },
+        {
+          "id": "W3-R07",
+          "language": "en",
+          "gold": [
+            "POL-004#§4",
+            "POL-004#§6"
+          ],
+          "rank": 2,
+          "top_3": [
+            "POL-001#§6",
+            "POL-004#§6",
+            "POL-004#§4"
+          ]
+        },
+        {
+          "id": "W3-R08",
+          "language": "en",
+          "gold": [
+            "POL-005#§3",
+            "POL-005#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-005#§6",
+            "POL-005#§3",
+            "POL-005#§2"
+          ]
+        },
+        {
+          "id": "W3-R09",
+          "language": "en",
+          "gold": [
+            "POL-005#§4"
+          ],
+          "rank": null,
+          "top_3": [
+            "POL-001#§2",
+            "POL-004#§1",
+            "POL-008#§5"
+          ]
+        },
+        {
+          "id": "W3-R10",
+          "language": "en",
+          "gold": [
+            "POL-006#§1"
+          ],
+          "rank": null,
+          "top_3": [
+            "POL-001#§5",
+            "POL-002#§4",
+            "POL-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R11",
+          "language": "en",
+          "gold": [
+            "POL-006#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-006#§2",
+            "WAR-002#§4",
+            "POL-008#§1"
+          ]
+        },
+        {
+          "id": "W3-R12",
+          "language": "en",
+          "gold": [
+            "POL-007#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§1",
+            "PRD-004#§1",
+            "POL-001#§1"
+          ]
+        },
+        {
+          "id": "W3-R13",
+          "language": "en",
+          "gold": [
+            "POL-007#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§3",
+            "POL-008#§2",
+            "POL-007#§4"
+          ]
+        },
+        {
+          "id": "W3-R14",
+          "language": "en",
+          "gold": [
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-008#§2",
+            "POL-008#§1",
+            "POL-007#§4"
+          ]
+        },
+        {
+          "id": "W3-R15",
+          "language": "en",
+          "gold": [
+            "POL-008#§5"
+          ],
+          "rank": 5,
+          "top_3": [
+            "POL-007#§4",
+            "POL-008#§2",
+            "POL-008#§4"
+          ]
+        },
+        {
+          "id": "W3-R16",
+          "language": "en",
+          "gold": [
+            "SHP-001#§2"
+          ],
+          "rank": null,
+          "top_3": [
+            "SHP-002#§4",
+            "SHP-004#§1",
+            "SHP-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R17",
+          "language": "en",
+          "gold": [
+            "SHP-001#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§4",
+            "POL-005#§6",
+            "SHP-002#§2"
+          ]
+        },
+        {
+          "id": "W3-R18",
+          "language": "en",
+          "gold": [
+            "SHP-002#§2"
+          ],
+          "rank": 3,
+          "top_3": [
+            "SHP-002#§1",
+            "SHP-002#§3",
+            "SHP-002#§2"
+          ]
+        },
+        {
+          "id": "W3-R19",
+          "language": "en",
+          "gold": [
+            "SHP-003#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§5",
+            "POL-001#§2",
+            "SHP-004#§2"
+          ]
+        },
+        {
+          "id": "W3-R20",
+          "language": "en",
+          "gold": [
+            "SHP-003#§4"
+          ],
+          "rank": 7,
+          "top_3": [
+            "PRD-010#§4",
+            "SHP-003#§3",
+            "SHP-003#§6"
+          ]
+        },
+        {
+          "id": "W3-R21",
+          "language": "en",
+          "gold": [
+            "SHP-004#§2"
+          ],
+          "rank": 3,
+          "top_3": [
+            "SHP-004#§1",
+            "SHP-004#§3",
+            "SHP-004#§2"
+          ]
+        },
+        {
+          "id": "W3-R22",
+          "language": "en",
+          "gold": [
+            "SHP-005#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-005#§1",
+            "PRD-010#§4",
+            "SHP-005#§2"
+          ]
+        },
+        {
+          "id": "W3-R23",
+          "language": "en",
+          "gold": [
+            "SOP-001#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-001#§2",
+            "SOP-001#§3",
+            "SOP-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R24",
+          "language": "en",
+          "gold": [
+            "SOP-001#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-001#§5",
+            "SOP-001#§2",
+            "SOP-001#§1"
+          ]
+        },
+        {
+          "id": "W3-R25",
+          "language": "en",
+          "gold": [
+            "SOP-002#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-002#§3",
+            "SHP-004#§3",
+            "SOP-002#§1"
+          ]
+        },
+        {
+          "id": "W3-R26",
+          "language": "en",
+          "gold": [
+            "WAR-001#§2",
+            "WAR-001#§3"
+          ],
+          "rank": null,
+          "top_3": [
+            "SOP-002#§1",
+            "POL-002#§3",
+            "POL-007#§2"
+          ]
+        },
+        {
+          "id": "W3-R27",
+          "language": "en",
+          "gold": [
+            "WAR-002#§3",
+            "PRD-007#§4"
+          ],
+          "rank": 2,
+          "top_3": [
+            "WAR-002#§5",
+            "PRD-007#§4",
+            "POL-004#§5"
+          ]
+        },
+        {
+          "id": "W3-R28",
+          "language": "en",
+          "gold": [
+            "WAR-003#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-003#§3",
+            "PRD-010#§4",
+            "WAR-003#§2"
+          ]
+        },
+        {
+          "id": "W3-R29",
+          "language": "en",
+          "gold": [
+            "WAR-004#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-004#§3",
+            "POL-002#§3",
+            "WAR-004#§5"
+          ]
+        },
+        {
+          "id": "W3-R30",
+          "language": "en",
+          "gold": [
+            "WAR-005#§3"
+          ],
+          "rank": 3,
+          "top_3": [
+            "WAR-005#§2",
+            "POL-006#§1",
+            "WAR-005#§3"
+          ]
+        },
+        {
+          "id": "W3-R31",
+          "language": "en",
+          "gold": [
+            "PRD-002#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-002#§2",
+            "PRD-002#§4",
+            "PRD-002#§6"
+          ]
+        },
+        {
+          "id": "W3-R32",
+          "language": "en",
+          "gold": [
+            "PRD-008#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-008#§4",
+            "PRD-008#§3",
+            "PRD-008#§2"
+          ]
+        },
+        {
+          "id": "W3-R33",
+          "language": "en",
+          "gold": [
+            "PRD-010#§2",
+            "PRD-010#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-010#§2",
+            "PRD-010#§5",
+            "PRD-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R34",
+          "language": "tr",
+          "gold": [
+            "SHP-001#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§4",
+            "POL-005#§2",
+            "SHP-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R35",
+          "language": "tr",
+          "gold": [
+            "SHP-005#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-005#§2",
+            "SHP-005#§1",
+            "SHP-005#§4"
+          ]
+        },
+        {
+          "id": "W3-R36",
+          "language": "tr",
+          "gold": [
+            "POL-002#§1",
+            "POL-002#§6",
+            "POL-001#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§6",
+            "POL-002#§1",
+            "PRD-009#§5"
+          ]
+        },
+        {
+          "id": "W3-R37",
+          "language": "tr",
+          "gold": [
+            "SHP-003#§2",
+            "SHP-003#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§2",
+            "SHP-003#§6",
+            "SHP-003#§3"
+          ]
+        },
+        {
+          "id": "W3-R38",
+          "language": "tr",
+          "gold": [
+            "POL-007#§4",
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§4",
+            "POL-008#§2",
+            "POL-008#§4"
+          ]
+        },
+        {
+          "id": "W3-R39",
+          "language": "tr",
+          "gold": [
+            "PRD-003#§3",
+            "PRD-003#§4",
+            "PRD-009#§3"
+          ],
+          "rank": 2,
+          "top_3": [
+            "PRD-003#§6",
+            "PRD-003#§3",
+            "PRD-003#§4"
+          ]
+        },
+        {
+          "id": "W3-R40",
+          "language": "tr",
+          "gold": [
+            "WAR-003#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-003#§2",
+            "WAR-003#§3",
+            "WAR-003#§4"
+          ]
+        },
+        {
+          "id": "W3R-D01",
+          "language": "tr",
+          "gold": [
+            "POL-001#§1"
+          ],
+          "rank": 6,
+          "top_3": [
+            "PRD-010#§1",
+            "POL-002#§1",
+            "WAR-002#§1"
+          ]
+        },
+        {
+          "id": "W3R-D02",
+          "language": "tr",
+          "gold": [
+            "POL-002#§2"
+          ],
+          "rank": null,
+          "top_3": [
+            "PRD-010#§4",
+            "PRD-007#§1",
+            "POL-001#§5"
+          ]
+        },
+        {
+          "id": "W3R-D03",
+          "language": "tr",
+          "gold": [
+            "POL-003#§2"
+          ],
+          "rank": null,
+          "top_3": [
+            "WAR-001#§5",
+            "POL-004#§4",
+            "POL-007#§5"
+          ]
+        },
+        {
+          "id": "W3R-D04",
+          "language": "tr",
+          "gold": [
+            "POL-004#§2"
+          ],
+          "rank": null,
+          "top_3": [
+            "WAR-003#§3",
+            "POL-007#§5",
+            "POL-001#§1"
+          ]
+        },
+        {
+          "id": "W3R-D05",
+          "language": "tr",
+          "gold": [
+            "SHP-003#§2"
+          ],
+          "rank": 2,
+          "top_3": [
+            "WAR-002#§4",
+            "SHP-003#§2",
+            "SHP-003#§6"
+          ]
+        },
+        {
+          "id": "W3R-D06",
+          "language": "tr",
+          "gold": [
+            "SHP-005#§1"
+          ],
+          "rank": 5,
+          "top_3": [
+            "SHP-005#§4",
+            "SHP-004#§1",
+            "SHP-004#§3"
+          ]
+        },
+        {
+          "id": "W3R-D07",
+          "language": "tr",
+          "gold": [
+            "POL-008#§2"
+          ],
+          "rank": 2,
+          "top_3": [
+            "POL-008#§4",
+            "POL-008#§2",
+            "POL-007#§4"
+          ]
+        },
+        {
+          "id": "W3R-D08",
+          "language": "en",
+          "gold": [
+            "POL-006#§1"
+          ],
+          "rank": null,
+          "top_3": [
+            "POL-007#§2",
+            "POL-008#§2",
+            "WAR-001#§4"
+          ]
+        },
+        {
+          "id": "W3R-D09",
+          "language": "en",
+          "gold": [
+            "POL-005#§3"
+          ],
+          "rank": 2,
+          "top_3": [
+            "POL-005#§6",
+            "POL-005#§3",
+            "SHP-004#§3"
+          ]
+        },
+        {
+          "id": "W3R-D10",
+          "language": "en",
+          "gold": [
+            "SHP-003#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§5",
+            "WAR-002#§4",
+            "POL-004#§6"
+          ]
+        }
+      ]
+    },
+    "dense/section": {
+      "overall": {
+        "n": 50,
+        "hit_at_1": 0.64,
+        "hit_at_3": 0.86,
+        "hit_at_5": 0.9,
+        "hit_at_10": 0.92,
+        "mrr": 0.763
+      },
+      "by_language": {
+        "en": {
+          "n": 36,
+          "hit_at_1": 0.694,
+          "hit_at_3": 0.944,
+          "hit_at_5": 0.944,
+          "hit_at_10": 0.944,
+          "mrr": 0.819
+        },
+        "tr": {
+          "n": 14,
+          "hit_at_1": 0.5,
+          "hit_at_3": 0.643,
+          "hit_at_5": 0.786,
+          "hit_at_10": 0.857,
+          "mrr": 0.619
+        }
+      },
+      "per_question": [
+        {
+          "id": "W3-R01",
+          "language": "en",
+          "gold": [
+            "POL-001#§1"
+          ],
+          "rank": 2,
+          "top_3": [
+            "POL-001#§2",
+            "POL-001#§1",
+            "POL-001#§5"
+          ]
+        },
+        {
+          "id": "W3-R02",
+          "language": "en",
+          "gold": [
+            "POL-002#§2",
+            "POL-002#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§6",
+            "POL-002#§2",
+            "POL-002#§4"
+          ]
+        },
+        {
+          "id": "W3-R03",
+          "language": "en",
+          "gold": [
+            "POL-002#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§4",
+            "POL-002#§3",
+            "POL-002#§1"
+          ]
+        },
+        {
+          "id": "W3-R04",
+          "language": "en",
+          "gold": [
+            "POL-003#§2",
+            "POL-003#§6"
+          ],
+          "rank": 2,
+          "top_3": [
+            "CAT-1116#§6",
+            "POL-003#§2",
+            "CAT-1487#§6"
+          ]
+        },
+        {
+          "id": "W3-R05",
+          "language": "en",
+          "gold": [
+            "POL-003#§5",
+            "POL-003#§6"
+          ],
+          "rank": null,
+          "top_3": [
+            "CAT-0716#§6",
+            "PRD-005#§4",
+            "CAT-1418#§6"
+          ]
+        },
+        {
+          "id": "W3-R06",
+          "language": "en",
+          "gold": [
+            "POL-004#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-004#§1",
+            "POL-004#§2",
+            "POL-004#§6"
+          ]
+        },
+        {
+          "id": "W3-R07",
+          "language": "en",
+          "gold": [
+            "POL-004#§4",
+            "POL-004#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-004#§6",
+            "POL-004#§4",
+            "POL-001#§6"
+          ]
+        },
+        {
+          "id": "W3-R08",
+          "language": "en",
+          "gold": [
+            "POL-005#§3",
+            "POL-005#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-005#§3",
+            "POL-005#§2",
+            "POL-005#§6"
+          ]
+        },
+        {
+          "id": "W3-R09",
+          "language": "en",
+          "gold": [
+            "POL-005#§4"
+          ],
+          "rank": 2,
+          "top_3": [
+            "PRD-009#§5",
+            "POL-005#§4",
+            "CAT-1425#§4"
+          ]
+        },
+        {
+          "id": "W3-R10",
+          "language": "en",
+          "gold": [
+            "POL-006#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-006#§1",
+            "POL-001#§5",
+            "POL-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R11",
+          "language": "en",
+          "gold": [
+            "POL-006#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-006#§2",
+            "POL-006#§3",
+            "WAR-001#§3"
+          ]
+        },
+        {
+          "id": "W3-R12",
+          "language": "en",
+          "gold": [
+            "POL-007#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§1",
+            "CAT-1545#§6",
+            "CAT-0563#§6"
+          ]
+        },
+        {
+          "id": "W3-R13",
+          "language": "en",
+          "gold": [
+            "POL-007#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§3",
+            "SHP-003#§3",
+            "POL-001#§1"
+          ]
+        },
+        {
+          "id": "W3-R14",
+          "language": "en",
+          "gold": [
+            "POL-008#§2"
+          ],
+          "rank": 2,
+          "top_3": [
+            "POL-008#§1",
+            "POL-008#§2",
+            "POL-001#§5"
+          ]
+        },
+        {
+          "id": "W3-R15",
+          "language": "en",
+          "gold": [
+            "POL-008#§5"
+          ],
+          "rank": 2,
+          "top_3": [
+            "POL-007#§5",
+            "POL-008#§5",
+            "POL-008#§4"
+          ]
+        },
+        {
+          "id": "W3-R16",
+          "language": "en",
+          "gold": [
+            "SHP-001#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§2",
+            "SHP-002#§2",
+            "SHP-001#§3"
+          ]
+        },
+        {
+          "id": "W3-R17",
+          "language": "en",
+          "gold": [
+            "SHP-001#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§4",
+            "SHP-002#§2",
+            "POL-005#§6"
+          ]
+        },
+        {
+          "id": "W3-R18",
+          "language": "en",
+          "gold": [
+            "SHP-002#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-002#§2",
+            "SHP-002#§3",
+            "SHP-002#§1"
+          ]
+        },
+        {
+          "id": "W3-R19",
+          "language": "en",
+          "gold": [
+            "SHP-003#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§5",
+            "SHP-001#§6",
+            "SHP-003#§3"
+          ]
+        },
+        {
+          "id": "W3-R20",
+          "language": "en",
+          "gold": [
+            "SHP-003#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§4",
+            "SHP-003#§3",
+            "POL-006#§2"
+          ]
+        },
+        {
+          "id": "W3-R21",
+          "language": "en",
+          "gold": [
+            "SHP-004#§2"
+          ],
+          "rank": 2,
+          "top_3": [
+            "SHP-004#§1",
+            "SHP-004#§2",
+            "SHP-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R22",
+          "language": "en",
+          "gold": [
+            "SHP-005#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-005#§1",
+            "SHP-001#§1",
+            "SHP-001#§5"
+          ]
+        },
+        {
+          "id": "W3-R23",
+          "language": "en",
+          "gold": [
+            "SOP-001#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-001#§2",
+            "SOP-001#§3",
+            "SOP-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R24",
+          "language": "en",
+          "gold": [
+            "SOP-001#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-001#§5",
+            "SOP-001#§3",
+            "SOP-001#§1"
+          ]
+        },
+        {
+          "id": "W3-R25",
+          "language": "en",
+          "gold": [
+            "SOP-002#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-002#§3",
+            "SOP-002#§1",
+            "CAT-0346#§2"
+          ]
+        },
+        {
+          "id": "W3-R26",
+          "language": "en",
+          "gold": [
+            "WAR-001#§2",
+            "WAR-001#§3"
+          ],
+          "rank": null,
+          "top_3": [
+            "POL-002#§6",
+            "CAT-0646#§6",
+            "POL-002#§2"
+          ]
+        },
+        {
+          "id": "W3-R27",
+          "language": "en",
+          "gold": [
+            "WAR-002#§3",
+            "PRD-007#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-007#§4",
+            "WAR-002#§5",
+            "PRD-007#§5"
+          ]
+        },
+        {
+          "id": "W3-R28",
+          "language": "en",
+          "gold": [
+            "WAR-003#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-003#§3",
+            "WAR-003#§2",
+            "WAR-003#§1"
+          ]
+        },
+        {
+          "id": "W3-R29",
+          "language": "en",
+          "gold": [
+            "WAR-004#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-004#§3",
+            "POL-003#§6",
+            "PRD-006#§4"
+          ]
+        },
+        {
+          "id": "W3-R30",
+          "language": "en",
+          "gold": [
+            "WAR-005#§3"
+          ],
+          "rank": 2,
+          "top_3": [
+            "WAR-005#§2",
+            "WAR-005#§3",
+            "PRD-008#§5"
+          ]
+        },
+        {
+          "id": "W3-R31",
+          "language": "en",
+          "gold": [
+            "PRD-002#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-002#§2",
+            "CAT-1308#§2",
+            "CAT-1438#§2"
+          ]
+        },
+        {
+          "id": "W3-R32",
+          "language": "en",
+          "gold": [
+            "PRD-008#§4"
+          ],
+          "rank": 2,
+          "top_3": [
+            "PRD-008#§2",
+            "PRD-008#§4",
+            "PRD-008#§3"
+          ]
+        },
+        {
+          "id": "W3-R33",
+          "language": "en",
+          "gold": [
+            "PRD-010#§2",
+            "PRD-010#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-010#§2",
+            "PRD-004#§3",
+            "PRD-010#§5"
+          ]
+        },
+        {
+          "id": "W3-R34",
+          "language": "tr",
+          "gold": [
+            "SHP-001#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§4",
+            "POL-005#§2",
+            "SHP-002#§2"
+          ]
+        },
+        {
+          "id": "W3-R35",
+          "language": "tr",
+          "gold": [
+            "SHP-005#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-005#§2",
+            "SHP-005#§4",
+            "SHP-005#§1"
+          ]
+        },
+        {
+          "id": "W3-R36",
+          "language": "tr",
+          "gold": [
+            "POL-002#§1",
+            "POL-002#§6",
+            "POL-001#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§6",
+            "POL-002#§1",
+            "POL-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R37",
+          "language": "tr",
+          "gold": [
+            "SHP-003#§2",
+            "SHP-003#§6"
+          ],
+          "rank": 2,
+          "top_3": [
+            "SHP-003#§1",
+            "SHP-003#§2",
+            "SHP-003#§3"
+          ]
+        },
+        {
+          "id": "W3-R38",
+          "language": "tr",
+          "gold": [
+            "POL-007#§4",
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§4",
+            "POL-007#§5",
+            "POL-007#§2"
+          ]
+        },
+        {
+          "id": "W3-R39",
+          "language": "tr",
+          "gold": [
+            "PRD-003#§3",
+            "PRD-003#§4",
+            "PRD-009#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-003#§3",
+            "PRD-003#§6",
+            "PRD-003#§2"
+          ]
+        },
+        {
+          "id": "W3-R40",
+          "language": "tr",
+          "gold": [
+            "WAR-003#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-003#§2",
+            "WAR-003#§3",
+            "WAR-003#§4"
+          ]
+        },
+        {
+          "id": "W3R-D01",
+          "language": "tr",
+          "gold": [
+            "POL-001#§1"
+          ],
+          "rank": null,
+          "top_3": [
+            "POL-002#§6",
+            "CAT-1356#§6",
+            "CAT-0197#§6"
+          ]
+        },
+        {
+          "id": "W3R-D02",
+          "language": "tr",
+          "gold": [
+            "POL-002#§2"
+          ],
+          "rank": null,
+          "top_3": [
+            "POL-002#§1",
+            "POL-002#§6",
+            "CAT-0261#§6"
+          ]
+        },
+        {
+          "id": "W3R-D03",
+          "language": "tr",
+          "gold": [
+            "POL-003#§2"
+          ],
+          "rank": 4,
+          "top_3": [
+            "WAR-004#§6",
+            "CAT-0684#§6",
+            "CAT-0567#§6"
+          ]
+        },
+        {
+          "id": "W3R-D04",
+          "language": "tr",
+          "gold": [
+            "POL-004#§2"
+          ],
+          "rank": 2,
+          "top_3": [
+            "POL-005#§1",
+            "POL-004#§2",
+            "POL-005#§4"
+          ]
+        },
+        {
+          "id": "W3R-D05",
+          "language": "tr",
+          "gold": [
+            "SHP-003#§2"
+          ],
+          "rank": 4,
+          "top_3": [
+            "SHP-003#§6",
+            "SHP-001#§2",
+            "SHP-003#§1"
+          ]
+        },
+        {
+          "id": "W3R-D06",
+          "language": "tr",
+          "gold": [
+            "SHP-005#§1"
+          ],
+          "rank": 6,
+          "top_3": [
+            "SHP-005#§4",
+            "SHP-004#§1",
+            "SHP-001#§1"
+          ]
+        },
+        {
+          "id": "W3R-D07",
+          "language": "tr",
+          "gold": [
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-008#§2",
+            "POL-008#§1",
+            "POL-008#§4"
+          ]
+        },
+        {
+          "id": "W3R-D08",
+          "language": "en",
+          "gold": [
+            "POL-006#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-006#§1",
+            "POL-003#§3",
+            "WAR-001#§4"
+          ]
+        },
+        {
+          "id": "W3R-D09",
+          "language": "en",
+          "gold": [
+            "POL-005#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-005#§3",
+            "POL-005#§2",
+            "POL-005#§4"
+          ]
+        },
+        {
+          "id": "W3R-D10",
+          "language": "en",
+          "gold": [
+            "SHP-003#§5"
+          ],
+          "rank": 2,
+          "top_3": [
+            "SHP-001#§6",
+            "SHP-003#§5",
+            "SHP-003#§3"
+          ]
+        }
+      ]
+    },
+    "hybrid/section": {
+      "overall": {
+        "n": 50,
+        "hit_at_1": 0.64,
+        "hit_at_3": 0.82,
+        "hit_at_5": 0.88,
+        "hit_at_10": 0.94,
+        "mrr": 0.748
+      },
+      "by_language": {
+        "en": {
+          "n": 36,
+          "hit_at_1": 0.694,
+          "hit_at_3": 0.861,
+          "hit_at_5": 0.917,
+          "hit_at_10": 0.944,
+          "mrr": 0.79
+        },
+        "tr": {
+          "n": 14,
+          "hit_at_1": 0.5,
+          "hit_at_3": 0.714,
+          "hit_at_5": 0.786,
+          "hit_at_10": 0.929,
+          "mrr": 0.641
+        }
+      },
+      "per_question": [
+        {
+          "id": "W3-R01",
+          "language": "en",
+          "gold": [
+            "POL-001#§1"
+          ],
+          "rank": 2,
+          "top_3": [
+            "POL-001#§2",
+            "POL-001#§1",
+            "WAR-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R02",
+          "language": "en",
+          "gold": [
+            "POL-002#§2",
+            "POL-002#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§6",
+            "POL-002#§1",
+            "POL-002#§4"
+          ]
+        },
+        {
+          "id": "W3-R03",
+          "language": "en",
+          "gold": [
+            "POL-002#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§4",
+            "POL-002#§6",
+            "POL-002#§3"
+          ]
+        },
+        {
+          "id": "W3-R04",
+          "language": "en",
+          "gold": [
+            "POL-003#§2",
+            "POL-003#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-003#§6",
+            "CAT-1116#§6",
+            "PRD-004#§4"
+          ]
+        },
+        {
+          "id": "W3-R05",
+          "language": "en",
+          "gold": [
+            "POL-003#§5",
+            "POL-003#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-003#§6",
+            "CAT-0716#§6",
+            "POL-005#§1"
+          ]
+        },
+        {
+          "id": "W3-R06",
+          "language": "en",
+          "gold": [
+            "POL-004#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-004#§1",
+            "SOP-001#§2",
+            "POL-004#§4"
+          ]
+        },
+        {
+          "id": "W3-R07",
+          "language": "en",
+          "gold": [
+            "POL-004#§4",
+            "POL-004#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-004#§6",
+            "POL-001#§6",
+            "POL-004#§4"
+          ]
+        },
+        {
+          "id": "W3-R08",
+          "language": "en",
+          "gold": [
+            "POL-005#§3",
+            "POL-005#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-005#§3",
+            "POL-005#§6",
+            "POL-005#§2"
+          ]
+        },
+        {
+          "id": "W3-R09",
+          "language": "en",
+          "gold": [
+            "POL-005#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-005#§4",
+            "PRD-009#§5",
+            "POL-001#§2"
+          ]
+        },
+        {
+          "id": "W3-R10",
+          "language": "en",
+          "gold": [
+            "POL-006#§1"
+          ],
+          "rank": 6,
+          "top_3": [
+            "POL-001#§5",
+            "POL-004#§3",
+            "POL-003#§3"
+          ]
+        },
+        {
+          "id": "W3-R11",
+          "language": "en",
+          "gold": [
+            "POL-006#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-006#§2",
+            "WAR-001#§3",
+            "WAR-002#§4"
+          ]
+        },
+        {
+          "id": "W3-R12",
+          "language": "en",
+          "gold": [
+            "POL-007#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§1",
+            "PRD-004#§1",
+            "CAT-1545#§6"
+          ]
+        },
+        {
+          "id": "W3-R13",
+          "language": "en",
+          "gold": [
+            "POL-007#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§3",
+            "POL-006#§3",
+            "SHP-003#§4"
+          ]
+        },
+        {
+          "id": "W3-R14",
+          "language": "en",
+          "gold": [
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-008#§2",
+            "POL-008#§1",
+            "POL-006#§5"
+          ]
+        },
+        {
+          "id": "W3-R15",
+          "language": "en",
+          "gold": [
+            "POL-008#§5"
+          ],
+          "rank": 4,
+          "top_3": [
+            "POL-007#§4",
+            "POL-007#§5",
+            "POL-008#§4"
+          ]
+        },
+        {
+          "id": "W3-R16",
+          "language": "en",
+          "gold": [
+            "SHP-001#§2"
+          ],
+          "rank": null,
+          "top_3": [
+            "SHP-001#§3",
+            "SHP-002#§4",
+            "SHP-004#§1"
+          ]
+        },
+        {
+          "id": "W3-R17",
+          "language": "en",
+          "gold": [
+            "SHP-001#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§4",
+            "POL-005#§6",
+            "SHP-002#§2"
+          ]
+        },
+        {
+          "id": "W3-R18",
+          "language": "en",
+          "gold": [
+            "SHP-002#§2"
+          ],
+          "rank": 2,
+          "top_3": [
+            "SHP-002#§1",
+            "SHP-002#§2",
+            "SHP-002#§3"
+          ]
+        },
+        {
+          "id": "W3-R19",
+          "language": "en",
+          "gold": [
+            "SHP-003#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§5",
+            "SHP-004#§2",
+            "SHP-003#§2"
+          ]
+        },
+        {
+          "id": "W3-R20",
+          "language": "en",
+          "gold": [
+            "SHP-003#§4"
+          ],
+          "rank": 2,
+          "top_3": [
+            "SHP-003#§3",
+            "SHP-003#§4",
+            "SHP-003#§1"
+          ]
+        },
+        {
+          "id": "W3-R21",
+          "language": "en",
+          "gold": [
+            "SHP-004#§2"
+          ],
+          "rank": 3,
+          "top_3": [
+            "SHP-004#§1",
+            "SHP-004#§3",
+            "SHP-004#§2"
+          ]
+        },
+        {
+          "id": "W3-R22",
+          "language": "en",
+          "gold": [
+            "SHP-005#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-005#§1",
+            "SHP-001#§1",
+            "SHP-005#§2"
+          ]
+        },
+        {
+          "id": "W3-R23",
+          "language": "en",
+          "gold": [
+            "SOP-001#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-001#§2",
+            "SOP-001#§3",
+            "SOP-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R24",
+          "language": "en",
+          "gold": [
+            "SOP-001#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-001#§5",
+            "SOP-001#§2",
+            "SOP-001#§3"
+          ]
+        },
+        {
+          "id": "W3-R25",
+          "language": "en",
+          "gold": [
+            "SOP-002#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-002#§3",
+            "SOP-002#§1",
+            "SOP-002#§2"
+          ]
+        },
+        {
+          "id": "W3-R26",
+          "language": "en",
+          "gold": [
+            "WAR-001#§2",
+            "WAR-001#§3"
+          ],
+          "rank": null,
+          "top_3": [
+            "SOP-002#§1",
+            "POL-002#§6",
+            "POL-002#§3"
+          ]
+        },
+        {
+          "id": "W3-R27",
+          "language": "en",
+          "gold": [
+            "WAR-002#§3",
+            "PRD-007#§4"
+          ],
+          "rank": 2,
+          "top_3": [
+            "WAR-002#§5",
+            "PRD-007#§4",
+            "CAT-0131#§6"
+          ]
+        },
+        {
+          "id": "W3-R28",
+          "language": "en",
+          "gold": [
+            "WAR-003#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-003#§3",
+            "WAR-003#§2",
+            "WAR-003#§1"
+          ]
+        },
+        {
+          "id": "W3-R29",
+          "language": "en",
+          "gold": [
+            "WAR-004#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-004#§3",
+            "POL-003#§4",
+            "WAR-004#§5"
+          ]
+        },
+        {
+          "id": "W3-R30",
+          "language": "en",
+          "gold": [
+            "WAR-005#§3"
+          ],
+          "rank": 2,
+          "top_3": [
+            "WAR-005#§2",
+            "WAR-005#§3",
+            "PRD-008#§5"
+          ]
+        },
+        {
+          "id": "W3-R31",
+          "language": "en",
+          "gold": [
+            "PRD-002#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-002#§2",
+            "PRD-002#§3",
+            "PRD-002#§6"
+          ]
+        },
+        {
+          "id": "W3-R32",
+          "language": "en",
+          "gold": [
+            "PRD-008#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-008#§4",
+            "PRD-008#§2",
+            "PRD-008#§3"
+          ]
+        },
+        {
+          "id": "W3-R33",
+          "language": "en",
+          "gold": [
+            "PRD-010#§2",
+            "PRD-010#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-010#§2",
+            "PRD-010#§5",
+            "PRD-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R34",
+          "language": "tr",
+          "gold": [
+            "SHP-001#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§4",
+            "POL-005#§2",
+            "SHP-002#§2"
+          ]
+        },
+        {
+          "id": "W3-R35",
+          "language": "tr",
+          "gold": [
+            "SHP-005#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-005#§2",
+            "SHP-005#§1",
+            "SHP-005#§4"
+          ]
+        },
+        {
+          "id": "W3-R36",
+          "language": "tr",
+          "gold": [
+            "POL-002#§1",
+            "POL-002#§6",
+            "POL-001#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§6",
+            "POL-002#§1",
+            "POL-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R37",
+          "language": "tr",
+          "gold": [
+            "SHP-003#§2",
+            "SHP-003#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§2",
+            "SHP-003#§6",
+            "SHP-003#§3"
+          ]
+        },
+        {
+          "id": "W3-R38",
+          "language": "tr",
+          "gold": [
+            "POL-007#§4",
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§4",
+            "POL-008#§2",
+            "POL-007#§2"
+          ]
+        },
+        {
+          "id": "W3-R39",
+          "language": "tr",
+          "gold": [
+            "PRD-003#§3",
+            "PRD-003#§4",
+            "PRD-009#§3"
+          ],
+          "rank": 2,
+          "top_3": [
+            "PRD-003#§6",
+            "PRD-003#§3",
+            "PRD-003#§4"
+          ]
+        },
+        {
+          "id": "W3-R40",
+          "language": "tr",
+          "gold": [
+            "WAR-003#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-003#§2",
+            "WAR-003#§3",
+            "WAR-003#§4"
+          ]
+        },
+        {
+          "id": "W3R-D01",
+          "language": "tr",
+          "gold": [
+            "POL-001#§1"
+          ],
+          "rank": 2,
+          "top_3": [
+            "WAR-001#§4",
+            "POL-001#§1",
+            "PRD-010#§1"
+          ]
+        },
+        {
+          "id": "W3R-D02",
+          "language": "tr",
+          "gold": [
+            "POL-002#§2"
+          ],
+          "rank": null,
+          "top_3": [
+            "POL-002#§6",
+            "PRD-010#§4",
+            "POL-002#§1"
+          ]
+        },
+        {
+          "id": "W3R-D03",
+          "language": "tr",
+          "gold": [
+            "POL-003#§2"
+          ],
+          "rank": 8,
+          "top_3": [
+            "WAR-001#§5",
+            "WAR-004#§6",
+            "POL-004#§4"
+          ]
+        },
+        {
+          "id": "W3R-D04",
+          "language": "tr",
+          "gold": [
+            "POL-004#§2"
+          ],
+          "rank": 7,
+          "top_3": [
+            "POL-005#§4",
+            "POL-005#§1",
+            "POL-001#§4"
+          ]
+        },
+        {
+          "id": "W3R-D05",
+          "language": "tr",
+          "gold": [
+            "SHP-003#§2"
+          ],
+          "rank": 2,
+          "top_3": [
+            "SHP-003#§6",
+            "SHP-003#§2",
+            "SHP-003#§3"
+          ]
+        },
+        {
+          "id": "W3R-D06",
+          "language": "tr",
+          "gold": [
+            "SHP-005#§1"
+          ],
+          "rank": 5,
+          "top_3": [
+            "SHP-005#§4",
+            "SHP-004#§1",
+            "SHP-004#§3"
+          ]
+        },
+        {
+          "id": "W3R-D07",
+          "language": "tr",
+          "gold": [
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-008#§2",
+            "POL-008#§4",
+            "POL-001#§4"
+          ]
+        },
+        {
+          "id": "W3R-D08",
+          "language": "en",
+          "gold": [
+            "POL-006#§1"
+          ],
+          "rank": 5,
+          "top_3": [
+            "WAR-001#§4",
+            "POL-003#§3",
+            "WAR-003#§3"
+          ]
+        },
+        {
+          "id": "W3R-D09",
+          "language": "en",
+          "gold": [
+            "POL-005#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-005#§3",
+            "POL-005#§6",
+            "POL-005#§2"
+          ]
+        },
+        {
+          "id": "W3R-D10",
+          "language": "en",
+          "gold": [
+            "SHP-003#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§5",
+            "SHP-001#§6",
+            "WAR-002#§4"
+          ]
+        }
+      ]
+    },
+    "hybrid_rerank/section": {
+      "overall": {
+        "n": 50,
+        "hit_at_1": 0.72,
+        "hit_at_3": 0.86,
+        "hit_at_5": 0.9,
+        "hit_at_10": 0.92,
+        "mrr": 0.785
+      },
+      "by_language": {
+        "en": {
+          "n": 36,
+          "hit_at_1": 0.75,
+          "hit_at_3": 0.889,
+          "hit_at_5": 0.944,
+          "hit_at_10": 0.944,
+          "mrr": 0.815
+        },
+        "tr": {
+          "n": 14,
+          "hit_at_1": 0.643,
+          "hit_at_3": 0.786,
+          "hit_at_5": 0.786,
+          "hit_at_10": 0.857,
+          "mrr": 0.71
+        }
+      },
+      "per_question": [
+        {
+          "id": "W3-R01",
+          "language": "en",
+          "gold": [
+            "POL-001#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-001#§1",
+            "POL-001#§2",
+            "POL-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R02",
+          "language": "en",
+          "gold": [
+            "POL-002#§2",
+            "POL-002#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§6",
+            "POL-002#§2",
+            "POL-002#§1"
+          ]
+        },
+        {
+          "id": "W3-R03",
+          "language": "en",
+          "gold": [
+            "POL-002#§4"
+          ],
+          "rank": 3,
+          "top_3": [
+            "POL-002#§1",
+            "POL-002#§5",
+            "POL-002#§4"
+          ]
+        },
+        {
+          "id": "W3-R04",
+          "language": "en",
+          "gold": [
+            "POL-003#§2",
+            "POL-003#§6"
+          ],
+          "rank": 2,
+          "top_3": [
+            "PRD-004#§4",
+            "POL-003#§2",
+            "POL-003#§6"
+          ]
+        },
+        {
+          "id": "W3-R05",
+          "language": "en",
+          "gold": [
+            "POL-003#§5",
+            "POL-003#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-003#§6",
+            "POL-003#§3",
+            "PRD-005#§4"
+          ]
+        },
+        {
+          "id": "W3-R06",
+          "language": "en",
+          "gold": [
+            "POL-004#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-004#§1",
+            "POL-004#§5",
+            "POL-004#§2"
+          ]
+        },
+        {
+          "id": "W3-R07",
+          "language": "en",
+          "gold": [
+            "POL-004#§4",
+            "POL-004#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-004#§6",
+            "POL-004#§4",
+            "POL-001#§6"
+          ]
+        },
+        {
+          "id": "W3-R08",
+          "language": "en",
+          "gold": [
+            "POL-005#§3",
+            "POL-005#§6"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-005#§3",
+            "POL-005#§6",
+            "SHP-002#§2"
+          ]
+        },
+        {
+          "id": "W3-R09",
+          "language": "en",
+          "gold": [
+            "POL-005#§4"
+          ],
+          "rank": 3,
+          "top_3": [
+            "PRD-009#§5",
+            "POL-001#§4",
+            "POL-005#§4"
+          ]
+        },
+        {
+          "id": "W3-R10",
+          "language": "en",
+          "gold": [
+            "POL-006#§1"
+          ],
+          "rank": 3,
+          "top_3": [
+            "POL-001#§5",
+            "POL-004#§3",
+            "POL-006#§1"
+          ]
+        },
+        {
+          "id": "W3-R11",
+          "language": "en",
+          "gold": [
+            "POL-006#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-006#§2",
+            "POL-006#§5",
+            "POL-001#§5"
+          ]
+        },
+        {
+          "id": "W3-R12",
+          "language": "en",
+          "gold": [
+            "POL-007#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§1",
+            "CAT-0305#§6",
+            "CAT-1211#§6"
+          ]
+        },
+        {
+          "id": "W3-R13",
+          "language": "en",
+          "gold": [
+            "POL-007#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§3",
+            "POL-001#§1",
+            "WAR-001#§1"
+          ]
+        },
+        {
+          "id": "W3-R14",
+          "language": "en",
+          "gold": [
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-008#§2",
+            "POL-008#§1",
+            "POL-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R15",
+          "language": "en",
+          "gold": [
+            "POL-008#§5"
+          ],
+          "rank": 4,
+          "top_3": [
+            "POL-007#§5",
+            "POL-007#§4",
+            "POL-007#§2"
+          ]
+        },
+        {
+          "id": "W3-R16",
+          "language": "en",
+          "gold": [
+            "SHP-001#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§2",
+            "SHP-002#§2",
+            "SHP-001#§3"
+          ]
+        },
+        {
+          "id": "W3-R17",
+          "language": "en",
+          "gold": [
+            "SHP-001#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§4",
+            "POL-005#§3",
+            "POL-005#§6"
+          ]
+        },
+        {
+          "id": "W3-R18",
+          "language": "en",
+          "gold": [
+            "SHP-002#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-002#§2",
+            "SHP-002#§3",
+            "SHP-002#§1"
+          ]
+        },
+        {
+          "id": "W3-R19",
+          "language": "en",
+          "gold": [
+            "SHP-003#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§5",
+            "SHP-001#§6",
+            "SHP-001#§5"
+          ]
+        },
+        {
+          "id": "W3-R20",
+          "language": "en",
+          "gold": [
+            "SHP-003#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§4",
+            "SHP-003#§5",
+            "SHP-003#§2"
+          ]
+        },
+        {
+          "id": "W3-R21",
+          "language": "en",
+          "gold": [
+            "SHP-004#§2"
+          ],
+          "rank": 3,
+          "top_3": [
+            "SHP-004#§1",
+            "SHP-004#§3",
+            "SHP-004#§2"
+          ]
+        },
+        {
+          "id": "W3-R22",
+          "language": "en",
+          "gold": [
+            "SHP-005#§1"
+          ],
+          "rank": null,
+          "top_3": [
+            "SHP-001#§3",
+            "SHP-001#§2",
+            "SHP-001#§1"
+          ]
+        },
+        {
+          "id": "W3-R23",
+          "language": "en",
+          "gold": [
+            "SOP-001#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-001#§2",
+            "SOP-001#§3",
+            "SOP-001#§1"
+          ]
+        },
+        {
+          "id": "W3-R24",
+          "language": "en",
+          "gold": [
+            "SOP-001#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-001#§5",
+            "SOP-001#§3",
+            "SOP-001#§4"
+          ]
+        },
+        {
+          "id": "W3-R25",
+          "language": "en",
+          "gold": [
+            "SOP-002#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SOP-002#§3",
+            "SOP-002#§4",
+            "SOP-002#§1"
+          ]
+        },
+        {
+          "id": "W3-R26",
+          "language": "en",
+          "gold": [
+            "WAR-001#§2",
+            "WAR-001#§3"
+          ],
+          "rank": null,
+          "top_3": [
+            "CAT-0882#§6",
+            "CAT-0265#§6",
+            "POL-002#§6"
+          ]
+        },
+        {
+          "id": "W3-R27",
+          "language": "en",
+          "gold": [
+            "WAR-002#§3",
+            "PRD-007#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-007#§4",
+            "PRD-007#§5",
+            "CAT-1187#§6"
+          ]
+        },
+        {
+          "id": "W3-R28",
+          "language": "en",
+          "gold": [
+            "WAR-003#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-003#§3",
+            "WAR-003#§2",
+            "WAR-003#§1"
+          ]
+        },
+        {
+          "id": "W3-R29",
+          "language": "en",
+          "gold": [
+            "WAR-004#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-004#§3",
+            "PRD-006#§4",
+            "POL-003#§6"
+          ]
+        },
+        {
+          "id": "W3-R30",
+          "language": "en",
+          "gold": [
+            "WAR-005#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-005#§3",
+            "PRD-008#§5",
+            "WAR-005#§2"
+          ]
+        },
+        {
+          "id": "W3-R31",
+          "language": "en",
+          "gold": [
+            "PRD-002#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-002#§2",
+            "CAT-1155#§2",
+            "PRD-002#§4"
+          ]
+        },
+        {
+          "id": "W3-R32",
+          "language": "en",
+          "gold": [
+            "PRD-008#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-008#§4",
+            "PRD-008#§2",
+            "PRD-008#§3"
+          ]
+        },
+        {
+          "id": "W3-R33",
+          "language": "en",
+          "gold": [
+            "PRD-010#§2",
+            "PRD-010#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-010#§2",
+            "PRD-010#§5",
+            "PRD-004#§3"
+          ]
+        },
+        {
+          "id": "W3-R34",
+          "language": "tr",
+          "gold": [
+            "SHP-001#§4"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-001#§4",
+            "SHP-001#§2",
+            "SHP-001#§6"
+          ]
+        },
+        {
+          "id": "W3-R35",
+          "language": "tr",
+          "gold": [
+            "SHP-005#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-005#§2",
+            "SHP-001#§3",
+            "SHP-005#§4"
+          ]
+        },
+        {
+          "id": "W3-R36",
+          "language": "tr",
+          "gold": [
+            "POL-002#§1",
+            "POL-002#§6",
+            "POL-001#§1"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-002#§6",
+            "POL-002#§1",
+            "CAT-1340#§6"
+          ]
+        },
+        {
+          "id": "W3-R37",
+          "language": "tr",
+          "gold": [
+            "SHP-003#§2",
+            "SHP-003#§6"
+          ],
+          "rank": 2,
+          "top_3": [
+            "SHP-003#§1",
+            "SHP-003#§6",
+            "SHP-003#§2"
+          ]
+        },
+        {
+          "id": "W3-R38",
+          "language": "tr",
+          "gold": [
+            "POL-007#§4",
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-007#§4",
+            "POL-007#§2",
+            "POL-007#§5"
+          ]
+        },
+        {
+          "id": "W3-R39",
+          "language": "tr",
+          "gold": [
+            "PRD-003#§3",
+            "PRD-003#§4",
+            "PRD-009#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "PRD-003#§3",
+            "PRD-003#§6",
+            "PRD-009#§3"
+          ]
+        },
+        {
+          "id": "W3-R40",
+          "language": "tr",
+          "gold": [
+            "WAR-003#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "WAR-003#§2",
+            "WAR-003#§3",
+            "WAR-003#§5"
+          ]
+        },
+        {
+          "id": "W3R-D01",
+          "language": "tr",
+          "gold": [
+            "POL-001#§1"
+          ],
+          "rank": 10,
+          "top_3": [
+            "CAT-1002#§6",
+            "CAT-1356#§6",
+            "CAT-0218#§6"
+          ]
+        },
+        {
+          "id": "W3R-D02",
+          "language": "tr",
+          "gold": [
+            "POL-002#§2"
+          ],
+          "rank": null,
+          "top_3": [
+            "CAT-0866#§6",
+            "POL-002#§1",
+            "CAT-0643#§6"
+          ]
+        },
+        {
+          "id": "W3R-D03",
+          "language": "tr",
+          "gold": [
+            "POL-003#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-003#§2",
+            "POL-004#§4",
+            "CAT-0162#§6"
+          ]
+        },
+        {
+          "id": "W3R-D04",
+          "language": "tr",
+          "gold": [
+            "POL-004#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-004#§2",
+            "POL-005#§1",
+            "PRD-009#§5"
+          ]
+        },
+        {
+          "id": "W3R-D05",
+          "language": "tr",
+          "gold": [
+            "SHP-003#§2"
+          ],
+          "rank": 3,
+          "top_3": [
+            "SHP-003#§6",
+            "SHP-003#§1",
+            "SHP-003#§2"
+          ]
+        },
+        {
+          "id": "W3R-D06",
+          "language": "tr",
+          "gold": [
+            "SHP-005#§1"
+          ],
+          "rank": null,
+          "top_3": [
+            "SHP-005#§4",
+            "SHP-001#§2",
+            "SHP-004#§3"
+          ]
+        },
+        {
+          "id": "W3R-D07",
+          "language": "tr",
+          "gold": [
+            "POL-008#§2"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-008#§2",
+            "POL-008#§1",
+            "POL-001#§4"
+          ]
+        },
+        {
+          "id": "W3R-D08",
+          "language": "en",
+          "gold": [
+            "POL-006#§1"
+          ],
+          "rank": 4,
+          "top_3": [
+            "POL-003#§3",
+            "POL-001#§5",
+            "POL-004#§3"
+          ]
+        },
+        {
+          "id": "W3R-D09",
+          "language": "en",
+          "gold": [
+            "POL-005#§3"
+          ],
+          "rank": 1,
+          "top_3": [
+            "POL-005#§3",
+            "POL-005#§4",
+            "POL-001#§4"
+          ]
+        },
+        {
+          "id": "W3R-D10",
+          "language": "en",
+          "gold": [
+            "SHP-003#§5"
+          ],
+          "rank": 1,
+          "top_3": [
+            "SHP-003#§5",
+            "SHP-001#§5",
+            "SHP-001#§6"
+          ]
+        }
+      ]
+    }
+  },
+  "embedding_model": "intfloat/multilingual-e5-small",
+  "reranker_model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+}

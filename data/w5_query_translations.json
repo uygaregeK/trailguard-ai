@@ -1,0 +1,72 @@
+{
+ "W3-R34": {
+  "tr": "Siparişim 1.500 TL'nin üzerindeyse kargo ücretsiz mi?",
+  "en": "Is shipping free if my order is over 1.500 TL?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3-R35": {
+  "tr": "Kuzey Kıbrıs'a gönderim ne kadar sürüyor ve kargo ücreti ne kadar?",
+  "en": "How long does shipping to Northern Cyprus take and how much is the shipping fee?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3-R36": {
+  "tr": "Ayakkabıları sadece evde halıda denedim, yarım numara büyük geldi. Teslim alalı 10 gün oldu, iade edebilir miyim?",
+  "en": "I only tried the shoes on at home on the carpet, they are half a size too big. It has been 10 days since I received them, can I return them?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3-R37": {
+  "tr": "Kargom 4 iş günüdür hiç hareket etmedi, ne yapmalıyım?",
+  "en": "My package has not moved for 4 business days, what should I do?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3-R38": {
+  "tr": "Hediye kartıyla ödediğim ürünün iadesi banka hesabıma yatar mı?",
+  "en": "Will the refund for a product I paid for with a gift card be deposited into my bank account?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3-R39": {
+  "tr": "La Sportiva Prodigio normalden küçük mü kalıyor, hangi numarayı almalıyım?",
+  "en": "Does the La Sportiva Prodigio run small, which size should I buy?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3-R40": {
+  "tr": "Kırılan BOA çarkı ücretsiz değiştiriliyor mu?",
+  "en": "Is the broken BOA dial replaced free of charge?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3R-D01": {
+  "tr": "Ayakkabıyı aldım ama beğenmedim, geri göndermek için kaç günüm var?",
+  "en": "I bought the shoes but I didn't like them, how many days do I have to return them?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3R-D02": {
+  "tr": "Koşu ceketimi bir kere dağda giydim, sonra küçük geldiğini fark ettim. Geri alır mısınız?",
+  "en": "I wore my running jacket once in the mountains, then realized it was too small. Will you accept a return?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3R-D03": {
+  "tr": "Saatimi telefonuma bağladım ama hoşuma gitmedi, geri verebilir miyim?",
+  "en": "I connected my watch to my phone but I didn't like it, can I return it?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3R-D04": {
+  "tr": "Büyük indirimden aldığım montun bedeni olmadı, değiştirebilir miyim?",
+  "en": "The coat I bought during the big sale doesn't fit, can I exchange it?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3R-D05": {
+  "tr": "Dört iş günüdür kargomda hiçbir hareket yok, ne yapmalıyım?",
+  "en": "There has been no movement on my shipment for four business days, what should I do?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3R-D06": {
+  "tr": "Siparişimi Almanya'daki adresime gönderebilir misiniz?",
+  "en": "Can you ship my order to my address in Germany?",
+  "model": "gemini-3.1-flash-lite"
+ },
+ "W3R-D07": {
+  "tr": "Param kredi kartıma kaç günde geri yatar?",
+  "en": "How many days will it take for my money to be refunded to my credit card?",
+  "model": "gemini-3.1-flash-lite"
+ }
+}

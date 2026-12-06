@@ -103,14 +103,22 @@ class DenseRetriever:
     which embeds that retriever's chunks and returns a searchable index.
     """
 
-    def __init__(self, model_name=DEFAULT_EMBEDDING_MODEL, model=None, cache_dir=EMBEDDING_CACHE_DIR):
+    def __init__(self, model_name=DEFAULT_EMBEDDING_MODEL, model=None, cache_dir=EMBEDDING_CACHE_DIR,
+                 query_prefix=None, passage_prefix=None):
         self.model_name = model_name
         self.model = model or _load_sentence_transformers().SentenceTransformer(model_name)
         self.cache_dir = cache_dir
+        # E5 models are trained with "query: " / "passage: " in front of the text and work worse without it
+        e5 = "e5" in model_name.lower()
+        self.query_prefix = query_prefix if query_prefix is not None else ("query: " if e5 else "")
+        self.passage_prefix = passage_prefix if passage_prefix is not None else ("passage: " if e5 else "")
 
     def embed(self, texts, show_progress=False):
         return self.model.encode(list(texts), normalize_embeddings=True, convert_to_numpy=True,
                                  show_progress_bar=show_progress)
+
+    def embed_query(self, query):
+        return self.embed([self.query_prefix + query])[0]
 
     def index(self, chunks):
         """Embed the chunks, or load the embeddings saved by an earlier run.
@@ -119,7 +127,7 @@ class DenseRetriever:
         the result is saved under data/cache/, keyed by the model name and the
         exact chunk texts: any change to a document gives a new key.
         """
-        texts = [c["text"] for c in chunks]
+        texts = [self.passage_prefix + c["text"] for c in chunks]
         key = hashlib.sha256("\n\x1e".join([self.model_name, *texts]).encode("utf-8")).hexdigest()[:16]
         path = self.cache_dir / f"embeddings_{key}.npy" if self.cache_dir else None
         if path is not None and path.exists():
@@ -143,7 +151,7 @@ class DenseIndex:
 
     def search(self, query, candidates, k):
         """Rank the candidate chunk indexes by cosine similarity; returns [(index, score)]."""
-        query_vector = self.dense.embed([query])[0]
+        query_vector = self.dense.embed_query(query)
         candidates = list(candidates)
         scores = self.embeddings[candidates] @ query_vector  # one matrix product, fast for 10,000 chunks
         top = sorted(range(len(candidates)), key=lambda j: -scores[j])[:k]
