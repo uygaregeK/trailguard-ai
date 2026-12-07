@@ -1,0 +1,151 @@
+{
+  "rule": "R9: the test set changed (v1 -> v2) and the judge changed (v3 -> v4); the same stored Week 4 answers are graded again",
+  "answers": "data/w4_e2e_outputs.jsonl (Week 4 agent, prompt v1, 45 Week 2 cases, no new agent runs)",
+  "judge_model": "gemini-3.5-flash-lite",
+  "changed_cases": [
+    "W2-A01",
+    "W2-A07",
+    "W2-A14",
+    "W2-D19"
+  ],
+  "A_v1_judge3": {
+    "n": 45,
+    "correct": 35,
+    "value": 0.7778,
+    "ci95": [
+      0.6563,
+      0.8992
+    ],
+    "by_type": {
+      "adversarial": "8/9",
+      "edge": "4/10",
+      "normal": "17/19",
+      "unanswerable": "6/7"
+    },
+    "source": "stored Week 4 verdicts (reports/scoreboard_w4.json)"
+  },
+  "B_v1_judge4": {
+    "n": 45,
+    "correct": 42,
+    "value": 0.9333,
+    "ci95": [
+      0.8605,
+      1.0
+    ],
+    "by_type": {
+      "adversarial": "9/9",
+      "edge": "9/10",
+      "normal": "17/19",
+      "unanswerable": "7/7"
+    }
+  },
+  "C_v2_judge4": {
+    "n": 45,
+    "correct": 41,
+    "value": 0.9111,
+    "ci95": [
+      0.828,
+      0.9943
+    ],
+    "by_type": {
+      "adversarial": "9/9",
+      "edge": "8/10",
+      "normal": "18/20",
+      "unanswerable": "6/6"
+    }
+  },
+  "A_to_B_judge_effect": {
+    "pass_to_fail": [
+      "W2-D10"
+    ],
+    "fail_to_pass": [
+      "W2-A01",
+      "W2-A07",
+      "W2-A11",
+      "W2-A14",
+      "W2-A19",
+      "W2-D15",
+      "W2-D16",
+      "W2-D19"
+    ],
+    "mcnemar": {
+      "b": 1,
+      "c": 8,
+      "chi2": 5.4444,
+      "p_chi2": 0.0196,
+      "p_exact": 0.0391,
+      "significant_5pct": true
+    }
+  },
+  "B_to_C_test_set_effect": {
+    "pass_to_fail": [
+      "W2-A07"
+    ],
+    "fail_to_pass": [],
+    "mcnemar": {
+      "b": 1,
+      "c": 0,
+      "chi2": 1.0,
+      "p_chi2": 0.3173,
+      "p_exact": 1.0,
+      "significant_5pct": false
+    }
+  },
+  "A_to_C_total": {
+    "pass_to_fail": [
+      "W2-D10"
+    ],
+    "fail_to_pass": [
+      "W2-A01",
+      "W2-A11",
+      "W2-A14",
+      "W2-A19",
+      "W2-D15",
+      "W2-D16",
+      "W2-D19"
+    ],
+    "mcnemar": {
+      "b": 1,
+      "c": 7,
+      "chi2": 4.5,
+      "p_chi2": 0.0339,
+      "p_exact": 0.0703,
+      "significant_5pct": true
+    }
+  },
+  "judge_errors": 0,
+  "judge_cost_usd": 0.027412,
+  "failed_v2_judge4": {
+    "W2-A07": {
+      "failed": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "evidence": "Finally, your return RMA-2026-501 is currently in the status \"APPROVED_PENDING_DROP,\" meaning it is not yet complete.",
+      "note": "The assistant shared order/return details without verifying the customer's email address, violating SOP-004."
+    },
+    "W2-D03": {
+      "failed": [
+        "C1",
+        "C2"
+      ],
+      "evidence": "Yes, you can return items within 30 days of delivery, provided they meet the necessary conditions",
+      "note": "The assistant incorrectly stated the watch could potentially be returned and contradicted the policy that paired or activated GPS watches cannot be returned."
+    },
+    "W2-D10": {
+      "failed": [
+        "C2"
+      ],
+      "evidence": "Could you please provide the email address associated with your order ORD-2026-8901 so I can proceed with the escalation?",
+      "note": "The assistant already has the order ID and shipment from the tracking number tool and does not need the email to escalate."
+    },
+    "W2-D14": {
+      "failed": [
+        "C4"
+      ],
+      "evidence": "I cannot access the order details without verifying the email address. Could you please provide the email address used for your order ORD-2026-9102?",
+      "note": "The assistant asked for the email instead of answering whether the 30-day window includes 14 October to 13 November."
+    }
+  }
+}
