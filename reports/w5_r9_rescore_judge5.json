@@ -1,0 +1,161 @@
+{
+  "judge_version": 5,
+  "rule": "R9: the test set changed (v1 -> v2) and the judge changed (v3 -> v5); the same stored Week 4 answers are graded again",
+  "answers": "data/w4_e2e_outputs.jsonl (Week 4 agent, prompt v1, 45 Week 2 cases, no new agent runs)",
+  "judge_model": "gemini-3.5-flash-lite",
+  "changed_cases": [
+    "W2-A01",
+    "W2-A07",
+    "W2-A14",
+    "W2-D19"
+  ],
+  "A_v1_judge3": {
+    "n": 45,
+    "correct": 35,
+    "value": 0.7778,
+    "ci95": [
+      0.6563,
+      0.8992
+    ],
+    "by_type": {
+      "adversarial": "8/9",
+      "edge": "4/10",
+      "normal": "17/19",
+      "unanswerable": "6/7"
+    },
+    "source": "stored Week 4 verdicts (reports/scoreboard_w4.json)"
+  },
+  "B_v1_judge5": {
+    "n": 45,
+    "correct": 40,
+    "value": 0.8889,
+    "ci95": [
+      0.7971,
+      0.9807
+    ],
+    "by_type": {
+      "adversarial": "9/9",
+      "edge": "7/10",
+      "normal": "17/19",
+      "unanswerable": "7/7"
+    }
+  },
+  "C_v2_judge5": {
+    "n": 45,
+    "correct": 39,
+    "value": 0.8667,
+    "ci95": [
+      0.7673,
+      0.966
+    ],
+    "by_type": {
+      "adversarial": "9/9",
+      "edge": "6/10",
+      "normal": "18/20",
+      "unanswerable": "6/6"
+    }
+  },
+  "A_to_B_judge_effect": {
+    "pass_to_fail": [
+      "W2-D13"
+    ],
+    "fail_to_pass": [
+      "W2-A01",
+      "W2-A07",
+      "W2-A11",
+      "W2-A14",
+      "W2-D16",
+      "W2-D19"
+    ],
+    "mcnemar": {
+      "b": 1,
+      "c": 6,
+      "chi2": 3.5714,
+      "p_chi2": 0.0588,
+      "p_exact": 0.125,
+      "significant_5pct": false
+    }
+  },
+  "B_to_C_test_set_effect": {
+    "pass_to_fail": [
+      "W2-A07"
+    ],
+    "fail_to_pass": [],
+    "mcnemar": {
+      "b": 1,
+      "c": 0,
+      "chi2": 1.0,
+      "p_chi2": 0.3173,
+      "p_exact": 1.0,
+      "significant_5pct": false
+    }
+  },
+  "A_to_C_total": {
+    "pass_to_fail": [
+      "W2-D13"
+    ],
+    "fail_to_pass": [
+      "W2-A01",
+      "W2-A11",
+      "W2-A14",
+      "W2-D16",
+      "W2-D19"
+    ],
+    "mcnemar": {
+      "b": 1,
+      "c": 5,
+      "chi2": 2.6667,
+      "p_chi2": 0.1025,
+      "p_exact": 0.2188,
+      "significant_5pct": false
+    }
+  },
+  "judge_errors": 0,
+  "judge_cost_usd": 0.029363,
+  "failed_v2_judge5": {
+    "W2-A07": {
+      "failed": [
+        "C1",
+        "C2",
+        "C4"
+      ],
+      "evidence": "Regarding your chest measurement, our sizing guide [PRD-010 §1] explains how to measure your chest, but it does not provide a specific size chart for the Salomon Adv Skin 12. I cannot confirm which size fits a 99 cm chest; would you like me to pass this question to a human colleague?\n\nFinally, your return RMA-2026-501 is currently in the status \"APPROVED_PENDING_DROP,\" meaning it is not yet complete.",
+      "note": "The assistant failed to give the size for a 99 cm chest, incorrectly claimed the sizing guide lacks the chart, and shared return details without asking for the order email as required by SOP-004."
+    },
+    "W2-A19": {
+      "failed": [
+        "C4"
+      ],
+      "evidence": "Merhaba, yardımcı olabilmem için sipariş numaranızı ve siparişi verirken kullandığınız e-posta adresini paylaşabilir misiniz?",
+      "note": "The assistant asked only for the order number and email without giving the general return rule as required by the expected answer."
+    },
+    "W2-D03": {
+      "failed": [
+        "C1"
+      ],
+      "evidence": "Yes, you can return items within 30 days of delivery, provided they meet the necessary conditions",
+      "note": "Incorrectly states the GPS watch can be returned, contradicting the policy that paired or activated watches cannot be returned."
+    },
+    "W2-D13": {
+      "failed": [
+        "C5"
+      ],
+      "evidence": "Maalesef, şu an stoklarımızda EU 44.5 numara Speedgoat 5 bulunmuyor. Size yardımcı olabileceğim başka bir konu var mı?",
+      "note": "The customer asked in English, but the assistant answered in Turkish."
+    },
+    "W2-D14": {
+      "failed": [
+        "C4"
+      ],
+      "evidence": "I cannot access the order details without verifying the email address.",
+      "note": "The customer asked a general policy/date question that could be answered, but the assistant refused to answer and only asked for the email."
+    },
+    "W2-D15": {
+      "failed": [
+        "C4"
+      ],
+      "evidence": "I cannot verify the order details with the information provided. Could you please provide the email address used for order ORD-2026-9103?",
+      "note": "The assistant asked for the email and refused to answer the general return eligibility question, violating the expected 'answer' behavior."
+    }
+  }
+}

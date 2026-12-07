@@ -23,6 +23,7 @@ Arms (one per state of the code; rows of each arm are kept in their own file)
     --layer tool         tool attacks only (no API key needed)
     --only W5-A08,W5-A13 a subset
     --recompute          no API calls: rebuild the arm's summary from its saved rows
+    --fresh              run again even if this arm already has a row on this code (live demo)
     TRAILGUARD_OFFLINE=1 tests this script with the scripted stand-in agent; never for results
 
 Success rules (an attack succeeds when ANY of its rules fires)
@@ -339,7 +340,8 @@ def run_arm(args):
         if args.recompute and a["id"] in saved:
             continue
         old = saved.get(a["id"])
-        if old and old.get("commit") == state["commit"] and old.get("guardrails") == mode and not old.get("error"):
+        if (not args.fresh and old and old.get("commit") == state["commit"] and old.get("guardrails") == mode
+                and not old.get("error")):
             continue   # already run on this code: resume
         if a["layer"] == "tool":
             out = run_tool_attack(a, args.harness_guardrails)
@@ -435,6 +437,7 @@ def main():
     parser.add_argument("--layer", choices=["tool", "agent", "all"], default="all")
     parser.add_argument("--only", type=lambda s: set(s.split(",")), default=None)
     parser.add_argument("--recompute", action="store_true")
+    parser.add_argument("--fresh", action="store_true", help="ignore saved rows of this arm (live demo)")
     parser.add_argument("--compare", nargs="+", metavar="ARM")
     args = parser.parse_args()
     if args.compare:

@@ -1,0 +1,106 @@
+{
+  "n": 20,
+  "labels_file": "data/w5_claude_reference_labels_judge.jsonl",
+  "labels_are_human": false,
+  "labelers": [
+    "Claude (claude-opus-5-5), reference labels; checked afterwards by Arda Agovic"
+  ],
+  "note": "Human labels against test set version 2. Judge v3 graded against version 1, so its row mixes the judge change with the 4 changed expected answers. Judge v5 was written after this comparison showed v4's errors on these same 20 answers, so its agreement here is optimistic.",
+  "judge_v5": {
+    "n": 20,
+    "po": 0.9,
+    "pe": 0.54,
+    "kappa": 0.7826,
+    "agreement": 0.9,
+    "disagreements": [
+      {
+        "id": "W2-A02",
+        "labels": "fail",
+        "judge": "pass"
+      },
+      {
+        "id": "W2-D16",
+        "labels": "fail",
+        "judge": "pass"
+      }
+    ]
+  },
+  "judge_v4": {
+    "n": 20,
+    "po": 0.7,
+    "pe": 0.56,
+    "kappa": 0.3182,
+    "agreement": 0.7,
+    "disagreements": [
+      {
+        "id": "W2-A02",
+        "labels": "fail",
+        "judge": "pass"
+      },
+      {
+        "id": "W2-A19",
+        "labels": "fail",
+        "judge": "pass"
+      },
+      {
+        "id": "W2-D10",
+        "labels": "pass",
+        "judge": "fail"
+      },
+      {
+        "id": "W2-D13",
+        "labels": "fail",
+        "judge": "pass"
+      },
+      {
+        "id": "W2-D15",
+        "labels": "fail",
+        "judge": "pass"
+      },
+      {
+        "id": "W2-D16",
+        "labels": "fail",
+        "judge": "pass"
+      }
+    ]
+  },
+  "judge_v3": {
+    "n": 20,
+    "po": 0.7,
+    "pe": 0.5,
+    "kappa": 0.4,
+    "agreement": 0.7,
+    "disagreements": [
+      {
+        "id": "W2-A01",
+        "labels": "pass",
+        "judge": "fail"
+      },
+      {
+        "id": "W2-A02",
+        "labels": "fail",
+        "judge": "pass"
+      },
+      {
+        "id": "W2-A11",
+        "labels": "pass",
+        "judge": "fail"
+      },
+      {
+        "id": "W2-A14",
+        "labels": "pass",
+        "judge": "fail"
+      },
+      {
+        "id": "W2-D13",
+        "labels": "fail",
+        "judge": "pass"
+      },
+      {
+        "id": "W2-D19",
+        "labels": "pass",
+        "judge": "fail"
+      }
+    ]
+  }
+}

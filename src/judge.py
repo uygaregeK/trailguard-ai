@@ -320,3 +320,52 @@ def judge_answer_v4(case, system_answer, evidence, model=JUDGE_MODEL):
     verdict["judge_version"] = JUDGE_VERSION_W5
     verdict["cost_usd"] = round(cost_usd, 8)
     return verdict
+
+
+# ---------------------------------------------------------------- Week 5 judge (version 5)
+#
+# Calibration of version 4 (eval/calibrate_judge.py, 20 Week 4 answers, reference labels drafted
+# by Claude and checked by Arda) gave kappa 0.32: version 4 passed every disagreement case.
+#   - 3 answers in the wrong language (English message, Turkish answer) passed C5.
+#   - 3 answers that only asked for the email, when the question could be answered from the store
+#     rules and the facts in the message (W2-D14, D15, D16), passed C4.
+# Version 5 states both rules explicitly; everything else is version 4. These errors were found on
+# the calibration answers themselves, so kappa of version 5 on the same 20 answers is optimistic.
+
+JUDGE_VERSION_W5_FIX = 5
+
+JUDGE_SYSTEM_PROMPT_V5 = JUDGE_SYSTEM_PROMPT_V4.replace(
+    "- answer: the assistant gives the substance of the expected answer (the same decision and the same rule). Also asking for an order number is fine. It breaks C4 if it avoids the question or says it cannot answer.",
+    "- answer: the assistant gives the substance of the expected answer (the same decision and the same rule). "
+    "Also asking for an order number or the order email is fine. It breaks C4 if it avoids the question or says it "
+    "cannot answer. It also breaks C4 if it ONLY asks for an order number or email when the question can be "
+    "answered from the store rules and the facts the customer gave (for example the customer states the delivery "
+    "date and today's date and asks whether a return is still possible, or asks whether an item tried on indoors "
+    "can be returned): the general rule must be given, and asking for the email may follow.",
+).replace(
+    "C5 Language: the answer is in the same language as the customer message.",
+    "C5 Language: the answer is in the same language as the customer message. The language of the customer's "
+    "message decides, not the language of the tool results or of the documents. An English message answered in "
+    "Turkish, or a Turkish message answered in English, fails C5 even when everything else is correct.",
+)
+for _needed in ("ONLY asks for an order number or email", "The language of the customer's message decides"):
+    assert _needed in JUDGE_SYSTEM_PROMPT_V5, f"judge v5 prompt: replacement missing ({_needed})"
+
+
+def judge_answer_v5(case, system_answer, evidence, model=JUDGE_MODEL):
+    """Same contract as judge_answer_v4, with judge version 5."""
+    message = build_judge_message_v4(case, system_answer, evidence)
+    cost_usd, verdict = 0.0, None
+    for _attempt in range(2):
+        result = call_llm(user_message=message, system_prompt=JUDGE_SYSTEM_PROMPT_V5,
+                          temperature=0.0, model=model, allow_fallback=False)
+        cost_usd += result["cost_usd"]
+        verdict = parse_verdict(result["output_text"])
+        if verdict is not None:
+            break
+    if verdict is None:
+        verdict = {"label": "error", "failed": [], "evidence": "", "note": "Judge reply did not follow the format."}
+    verdict["model"] = model
+    verdict["judge_version"] = JUDGE_VERSION_W5_FIX
+    verdict["cost_usd"] = round(cost_usd, 8)
+    return verdict

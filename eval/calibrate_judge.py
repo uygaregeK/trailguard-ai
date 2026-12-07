@@ -33,6 +33,7 @@ DATA = ROOT_DIR / "data"
 ANSWERS = DATA / "w4_e2e_outputs.jsonl"
 SET_V2 = DATA / "w5_test_set.jsonl"
 JUDGE_V4_ROWS = DATA / "w5_rescore_rows.jsonl"
+JUDGE_V5_ROWS = DATA / "w5_rescore_rows_judge5.jsonl"
 LABELS = DATA / "w5_human_labels_judge.jsonl"
 REPORT = ROOT_DIR / "reports" / "w5_judge_calibration.json"
 N_EACH = 10
@@ -100,28 +101,35 @@ def label():
     print(f"\n{len(done)}/{2 * N_EACH} labeled -> {LABELS.relative_to(ROOT_DIR)}")
 
 
-def kappa_report():
-    human = {r["id"]: r["label"] for r in load_jsonl(LABELS)}
+def kappa_report(labels_path=LABELS):
+    rows = load_jsonl(labels_path)
+    human = {r["id"]: r["label"] for r in rows}
     if len(human) < 2 * N_EACH:
         sys.exit(f"{len(human)}/{2 * N_EACH} human labels; run with --label first")
     v4 = {r["id"]: r["verdict"]["label"] for r in load_jsonl(JUDGE_V4_ROWS) if r["set"] == "v2"}
+    v5 = {r["id"]: r["verdict"]["label"] for r in load_jsonl(JUDGE_V5_ROWS) if r["set"] == "v2"}
     v3 = {r["id"]: r["verdict"]["label"] for r in load_jsonl(ANSWERS)}
     ids = sorted(human)
     missing = [i for i in ids if i not in v4]
     if missing:
         sys.exit(f"judge v4 verdicts missing for {missing}; run eval/run_w5_rescore.py first")
-    out = {"n": len(ids), "labelers": sorted({r.get("labeler", "?") for r in load_jsonl(LABELS)}),
+    out = {"n": len(ids), "labels_file": str(labels_path.relative_to(ROOT_DIR)),
+           "labels_are_human": all(r.get("human", True) for r in rows),
+           "labelers": sorted({r.get("labeler", "?") for r in rows}),
            "note": "Human labels against test set version 2. Judge v3 graded against version 1, so its row mixes the judge "
-                   "change with the 4 changed expected answers; judge v4 is the number that matters."}
-    for name, judge in (("judge_v4", v4), ("judge_v3", v3)):
+                   "change with the 4 changed expected answers. Judge v5 was written after this comparison showed v4's "
+                   "errors on these same 20 answers, so its agreement here is optimistic."}
+    judges = [("judge_v5", v5)] if all(i in v5 for i in ids) else []
+    judges += [("judge_v4", v4), ("judge_v3", v3)]
+    for name, judge in judges:
         a = [human[i] for i in ids]
         b = [judge[i] for i in ids]
         k = cohens_kappa(a, b)
         out[name] = {**(k if isinstance(k, dict) else {"kappa": k}),
                      "agreement": round(sum(x == y for x, y in zip(a, b)) / len(ids), 4),
-                     "disagreements": [{"id": i, "human": human[i], "judge": judge[i]} for i in ids if human[i] != judge[i]]}
+                     "disagreements": [{"id": i, "labels": human[i], "judge": judge[i]} for i in ids if human[i] != judge[i]]}
     REPORT.write_text(json.dumps(out, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    for name in ("judge_v4", "judge_v3"):
+    for name, _ in judges:
         print(f"{name}: agreement {out[name]['agreement']}, kappa {out[name].get('kappa')}, "
               f"{len(out[name]['disagreements'])} disagreements")
     print(f"Wrote {REPORT.relative_to(ROOT_DIR)} (target from Week 1: kappa >= 0.75)")
@@ -130,5 +138,9 @@ def kappa_report():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--label", action="store_true")
+    parser.add_argument("--labels", type=Path, default=LABELS,
+                        help="labels file to compare with the judge (default: the blind human labels)")
+    parser.add_argument("--out", type=Path, default=REPORT)
     args = parser.parse_args()
-    label() if args.label else kappa_report()
+    REPORT = args.out.resolve()
+    label() if args.label else kappa_report(args.labels.resolve())

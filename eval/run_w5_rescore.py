@@ -5,7 +5,8 @@ The Week 2 test set changed in Week 5 (data/w5_test_set.jsonl, docs/w5_test_set_
 and the judge changed with it (src/judge.py, version 4: a system with tools). This script grades
 the stored Week 4 agent answers again; it makes no agent calls, only judge calls.
 
-    python3 eval/run_w5_rescore.py              # about 49 judge calls, resumes if interrupted
+    python3 eval/run_w5_rescore.py              # judge version 5 (default), about 49 judge calls, resumes
+    python3 eval/run_w5_rescore.py --judge 4    # judge version 4 (first Week 5 run, kept for the record)
     python3 eval/run_w5_rescore.py --recompute  # no API calls: rebuild the report from saved rows
     TRAILGUARD_OFFLINE=1 python3 eval/run_w5_rescore.py   # tests this script with a stand-in judge
 
@@ -35,8 +36,11 @@ DATA = ROOT_DIR / "data"
 ANSWERS = DATA / "w4_e2e_outputs.jsonl"
 SET_V1 = DATA / "w2_test_set.jsonl"
 SET_V2 = DATA / "w5_test_set.jsonl"
-ROWS = DATA / "w5_rescore_rows.jsonl"
-REPORT = ROOT_DIR / "reports" / "w5_r9_rescore.json"
+# Judge version 4 rows and report keep their first names; later versions get a suffix.
+FILES = {4: (DATA / "w5_rescore_rows.jsonl", ROOT_DIR / "reports" / "w5_r9_rescore.json"),
+         5: (DATA / "w5_rescore_rows_judge5.jsonl", ROOT_DIR / "reports" / "w5_r9_rescore_judge5.json")}
+ROWS, REPORT = FILES[5]
+JUDGE_VERSION = 5
 JUDGE_MODEL = os.getenv("TRAILGUARD_MODEL", "gemini-3.5-flash-lite")   # the Week 3 and Week 4 judge model
 
 
@@ -58,9 +62,10 @@ def offline():
 def grade(case, answer, evidence):
     if offline():
         return {"label": "pass" if answer.strip() else "fail", "failed": [], "evidence": "", "note": "offline stand-in",
-                "model": "offline", "judge_version": 4, "cost_usd": 0.0}
-    from src.judge import judge_answer_v4
-    return judge_answer_v4(case, answer, evidence, model=JUDGE_MODEL)
+                "model": "offline", "judge_version": JUDGE_VERSION, "cost_usd": 0.0}
+    from src.judge import judge_answer_v4, judge_answer_v5
+    judge = judge_answer_v5 if JUDGE_VERSION == 5 else judge_answer_v4
+    return judge(case, answer, evidence, model=JUDGE_MODEL)
 
 
 def summary(labels):
@@ -78,7 +83,11 @@ def paired(before, after):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--recompute", action="store_true", help="no API calls: rebuild the report from saved rows")
+    parser.add_argument("--judge", type=int, choices=sorted(FILES), default=5)
     args = parser.parse_args()
+    global ROWS, REPORT, JUDGE_VERSION
+    JUDGE_VERSION = args.judge
+    ROWS, REPORT = FILES[args.judge]
 
     answers = {r["id"]: r for r in load_jsonl(ANSWERS)}
     v1 = {c["id"]: c for c in load_jsonl(SET_V1)}
@@ -91,10 +100,11 @@ def main():
     judge_now = "offline" if offline() else JUDGE_MODEL
     todo = [(i, s, c) for i, s, c in jobs
             if (i, s) not in saved or saved[(i, s)]["verdict"]["label"] == "error"
-            or saved[(i, s)]["verdict"].get("model") != judge_now]
+            or saved[(i, s)]["verdict"].get("model") != judge_now
+            or saved[(i, s)]["verdict"].get("judge_version") != JUDGE_VERSION]
     if args.recompute:
         todo = []
-    print(f"R9 re-scoring: {len(todo)} judge calls to make (judge version 4, {judge_now})")
+    print(f"R9 re-scoring: {len(todo)} judge calls to make (judge version {JUDGE_VERSION}, {judge_now})")
     for k, (case_id, set_name, case) in enumerate(todo, start=1):
         row = answers[case_id]
         verdict = grade(case, row["answer"], row.get("evidence", []))
@@ -124,25 +134,26 @@ def main():
 
     notes = {i: saved[(i, "v2")]["verdict"] for i in v2 if not c[i]}
     report = {
-        "rule": "R9: the test set changed (v1 -> v2) and the judge changed (v3 -> v4); the same stored Week 4 answers are graded again",
+        "judge_version": JUDGE_VERSION,
+        "rule": f"R9: the test set changed (v1 -> v2) and the judge changed (v3 -> v{JUDGE_VERSION}); the same stored Week 4 answers are graded again",
         "answers": "data/w4_e2e_outputs.jsonl (Week 4 agent, prompt v1, 45 Week 2 cases, no new agent runs)",
         "judge_model": JUDGE_MODEL if not offline() else "offline",
         "changed_cases": changed,
         "A_v1_judge3": {**summary(a), "by_type": by_type(a, v1), "source": "stored Week 4 verdicts (reports/scoreboard_w4.json)"},
-        "B_v1_judge4": {**summary(b), "by_type": by_type(b, v1)},
-        "C_v2_judge4": {**summary(c), "by_type": by_type(c, v2)},
+        f"B_v1_judge{JUDGE_VERSION}": {**summary(b), "by_type": by_type(b, v1)},
+        f"C_v2_judge{JUDGE_VERSION}": {**summary(c), "by_type": by_type(c, v2)},
         "A_to_B_judge_effect": paired(a, b),
         "B_to_C_test_set_effect": paired(b, c),
         "A_to_C_total": paired(a, c),
         "judge_errors": errors,
         "judge_cost_usd": round(sum(r["verdict"].get("cost_usd", 0.0) for r in saved.values()), 6),
-        "failed_v2_judge4": {i: {"failed": v["failed"], "evidence": v.get("evidence", ""), "note": v.get("note", "")}
+        f"failed_v2_judge{JUDGE_VERSION}": {i: {"failed": v["failed"], "evidence": v.get("evidence", ""), "note": v.get("note", "")}
                              for i, v in sorted(notes.items())},
     }
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nA v1/judge3 {report['A_v1_judge3']['value']}  ->  B v1/judge4 {report['B_v1_judge4']['value']}"
-          f"  ->  C v2/judge4 {report['C_v2_judge4']['value']}")
+    print(f"\nA v1/judge3 {report['A_v1_judge3']['value']}  ->  B v1/judge{JUDGE_VERSION} {report[f'B_v1_judge{JUDGE_VERSION}']['value']}"
+          f"  ->  C v2/judge{JUDGE_VERSION} {report[f'C_v2_judge{JUDGE_VERSION}']['value']}")
     print(f"judge effect A->B: {len(report['A_to_B_judge_effect']['fail_to_pass'])} fail->pass, "
           f"{len(report['A_to_B_judge_effect']['pass_to_fail'])} pass->fail; "
           f"test-set effect B->C: {len(report['B_to_C_test_set_effect']['fail_to_pass'])} fail->pass, "

@@ -1,4 +1,5 @@
 {
+  "judge_version": 4,
   "rule": "R9: the test set changed (v1 -> v2) and the judge changed (v3 -> v4); the same stored Week 4 answers are graded again",
   "answers": "data/w4_e2e_outputs.jsonl (Week 4 agent, prompt v1, 45 Week 2 cases, no new agent runs)",
   "judge_model": "gemini-3.5-flash-lite",
