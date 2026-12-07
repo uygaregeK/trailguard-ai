@@ -116,9 +116,10 @@ def main():
         board[key] = w4[key]
     board["note_cost_latency"] = "cost and latency are Week 4 values (31 tasks); not re-measured in Week 5"
     spend = 0.0
-    for name, path in (("rescore", ("w5_r9_rescore.json", "judge_cost_usd")),):
-        d = load(path[0])
-        spend += (d or {}).get(path[1], 0.0) or 0.0
+    for name in ("w5_r9_rescore.json", "w5_r9_rescore_judge5.json"):   # R9 judge calls, judge v4 and v5
+        spend += (load(name) or {}).get("judge_cost_usd", 0.0) or 0.0
+    regression = load("w5_agent_fixes_after_security.json")             # regression run after the fixes
+    spend += (regression or {}).get("spend_total_usd", 0.0) or 0.0
     for a in ("before", "guardrails", "after"):
         d = load(f"w5_redteam_{a}.json")
         spend += (d or {}).get("agent_cost_usd", 0.0) or 0.0
@@ -126,8 +127,9 @@ def main():
     spend += (fixes or {}).get("spend_total_usd", 0.0) or 0.0
     board["spend_week_usd"] = round(spend, 4)
     board["spend_total_usd"] = round(w4["spend_total_usd"] + spend, 4)
-    board["note_spend"] = ("Week 5 spend counted from the result files: red-team agent runs, R9 judge calls and Uygar's "
-                           "agent fixes run; add other runs (Dilara's query translations) by hand if any")
+    board["note_spend"] = ("Week 5 spend counted from the result files: red-team agent runs (3 arms), R9 judge calls (v4, v5), "
+                           "Uygar's agent-fixes run and its regression run after the security fixes; Dilara's query "
+                           "translations are not included")
 
     out = REPORTS / "scoreboard_w5.json"
     out.write_text(json.dumps(board, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

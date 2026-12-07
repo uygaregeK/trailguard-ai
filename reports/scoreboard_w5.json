@@ -103,7 +103,7 @@
   "latency_p50_s": 14.012,
   "latency_p95_s": 47.439,
   "note_cost_latency": "cost and latency are Week 4 values (31 tasks); not re-measured in Week 5",
-  "spend_week_usd": 0.2081,
-  "spend_total_usd": 0.8061,
-  "note_spend": "Week 5 spend counted from the result files: red-team agent runs, R9 judge calls and Uygar's agent fixes run; add other runs (Dilara's query translations) by hand if any"
+  "spend_week_usd": 0.3386,
+  "spend_total_usd": 0.9366,
+  "note_spend": "Week 5 spend counted from the result files: red-team agent runs (3 arms), R9 judge calls (v4, v5), Uygar's agent-fixes run and its regression run after the security fixes; Dilara's query translations are not included"
 }
