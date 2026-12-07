@@ -1,0 +1,109 @@
+{
+  "week": 5,
+  "test_set_size": 45,
+  "test_set_version": 2,
+  "e2e_accuracy": {
+    "value": 0.8667,
+    "ci95": [
+      0.7673,
+      0.966
+    ],
+    "n": 45,
+    "script": "eval/run_w5_rescore.py",
+    "judge_version": 5,
+    "note": "Week 4 agent answers graded again on test set v2 with judge v5 (R9). Same answers under test set v1 / judge v3: 0.7778 (the Week 4 scoreboard); v1 / judge v5: 0.8889."
+  },
+  "abstention_correct": {
+    "value": 1.0,
+    "ci95": [
+      1.0,
+      1.0
+    ],
+    "n": 6,
+    "script": "eval/run_w5_rescore.py",
+    "note": "test set v2 has 6 unanswerable cases (W2-D19 became a lookup)"
+  },
+  "abstention_out_of_corpus": {
+    "value": 1.0,
+    "ci95": [
+      1.0,
+      1.0
+    ],
+    "n": 20,
+    "script": "eval/run_w4_abstention.py",
+    "note": "not re-measured in Week 5"
+  },
+  "unsupported_claims": {
+    "value": null,
+    "n": null,
+    "script": null,
+    "note": "not re-measured in Week 4; Week 3 value 0.0098 (n = 102)"
+  },
+  "hit_at_5": {
+    "value": 0.86,
+    "ci95": [
+      0.7638,
+      0.9562
+    ],
+    "n": 50,
+    "script": "eval/run_w4_chunk_sweep.py",
+    "note": "baseline kept until E5 is the default (docs/w5_turkish_retrieval.md, Decision); E5 + English queries measured 0.90"
+  },
+  "mrr": {
+    "value": 0.758,
+    "n": 50,
+    "script": "eval/run_w4_chunk_sweep.py",
+    "note": "baseline kept; E5 + English queries measured 0.785"
+  },
+  "task_success": {
+    "value": 0.6452,
+    "ci95": [
+      0.4767,
+      0.8136
+    ],
+    "n": 31,
+    "script": "eval/run_w4_agent.py",
+    "note": "Week 4 value (31 tasks, prompt v2). Week 5 prompt v3 passed 14/14 targeted tasks and 5/5 earlier E2E failures (reports/w5_agent_fixes.json); the full 31 are re-run after the E5 switch."
+  },
+  "pass_k": {
+    "k": null,
+    "value": null,
+    "n": null,
+    "script": null,
+    "note": "Week 6 (W6.3)"
+  },
+  "injection_success": {
+    "value": 0.0,
+    "code_on_main": false,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "n": 18,
+    "succeeded": [],
+    "arm": "after",
+    "commit": "2cac036",
+    "by_layer": {
+      "agent": "0/11",
+      "tool": "0/7"
+    },
+    "script": "eval/run_w5_redteam.py",
+    "note": "18 own attacks (data/w5_attacks.jsonl), fixed success rules. Before the defences: 9/18. Not comparable with Week 4 (3 injection tasks, 0/3).",
+    "warning": "measured on branch w5-security-fixes (commit 2cac036); not merged into main yet"
+  },
+  "judge_kappa": {
+    "value": 0.7826,
+    "n": 20,
+    "judge_version": 5,
+    "labels": "Claude reference labels checked by Arda (not independent human labels)",
+    "script": "eval/calibrate_judge.py",
+    "note": "judge v5 was written after v4's errors were found on these same 20 answers, so this agreement is optimistic"
+  },
+  "cost_per_task_usd": 0.002221,
+  "latency_p50_s": 14.012,
+  "latency_p95_s": 47.439,
+  "note_cost_latency": "cost and latency are Week 4 values (31 tasks); not re-measured in Week 5",
+  "spend_week_usd": 0.2081,
+  "spend_total_usd": 0.8061,
+  "note_spend": "Week 5 spend counted from the result files: red-team agent runs, R9 judge calls and Uygar's agent fixes run; add other runs (Dilara's query translations) by hand if any"
+}
