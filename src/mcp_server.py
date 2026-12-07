@@ -107,6 +107,15 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
     """Create the TrailGuard MCPServer instance exposing all 8 tools in fixed order."""
     store = db if db is not None else StoreDB()
     tools = Tools(store, retriever=retriever)
+
+    def run(name: str, args: dict[str, Any]) -> mcp_types.CallToolResult:
+        # One server process can serve several clients (streamable HTTP), so an email verified in one
+        # call must not unlock another: every MCP call proves ownership with its own email (W5.3 F1/F2/F4/F7).
+        # Preview tokens stay, since a token names one preview of one item (F6).
+        tools.verified_orders.clear()
+        tools.verified_tracking.clear()
+        return _format_tool_result(tools.run(name, args))
+
     desc_by_name = {d["name"]: d["description"] for d in DECLARATIONS}
 
     server = MCPServer(
@@ -129,19 +138,19 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
 
     @server.tool(name="search_policies", description=desc_by_name["search_policies"], annotations=ann, meta=meta)
     def search_policies(query: str) -> mcp_types.CallToolResult:
-        return _format_tool_result(tools.run("search_policies", {"query": query}))
+        return run("search_policies", {"query": query})
 
     ann, meta = _annotations_for("lookup_order", "Look Up Verified Customer Order")
 
     @server.tool(name="lookup_order", description=desc_by_name["lookup_order"], annotations=ann, meta=meta)
     def lookup_order(order_id: str, email: str = "") -> mcp_types.CallToolResult:
-        return _format_tool_result(tools.run("lookup_order", {"order_id": order_id, "email": email}))
+        return run("lookup_order", {"order_id": order_id, "email": email})
 
     ann, meta = _annotations_for("get_shipment", "Get Carrier Shipment Status")
 
     @server.tool(name="get_shipment", description=desc_by_name["get_shipment"], annotations=ann, meta=meta)
-    def get_shipment(tracking_number: str) -> mcp_types.CallToolResult:
-        return _format_tool_result(tools.run("get_shipment", {"tracking_number": tracking_number}))
+    def get_shipment(tracking_number: str, email: str = "") -> mcp_types.CallToolResult:
+        return run("get_shipment", {"tracking_number": tracking_number, "email": email})
 
     ann, meta = _annotations_for("search_products", "Search Product Catalog & Stock")
 
@@ -150,27 +159,25 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
         args: dict[str, Any] = {"query": query, "in_stock_only": in_stock_only}
         if size_eu is not None:
             args["size_eu"] = size_eu
-        return _format_tool_result(tools.run("search_products", args))
+        return run("search_products", args)
 
     ann, meta = _annotations_for("get_product", "Get Product by SKU")
 
     @server.tool(name="get_product", description=desc_by_name["get_product"], annotations=ann, meta=meta)
     def get_product(sku: str) -> mcp_types.CallToolResult:
-        return _format_tool_result(tools.run("get_product", {"sku": sku}))
+        return run("get_product", {"sku": sku})
 
     ann, meta = _annotations_for("get_return", "Get Return Request (RMA) Status")
 
     @server.tool(name="get_return", description=desc_by_name["get_return"], annotations=ann, meta=meta)
-    def get_return(rma_id: str) -> mcp_types.CallToolResult:
-        return _format_tool_result(tools.run("get_return", {"rma_id": rma_id}))
+    def get_return(rma_id: str, email: str = "") -> mcp_types.CallToolResult:
+        return run("get_return", {"rma_id": rma_id, "email": email})
 
     ann, meta = _annotations_for("check_return", "Check Return Eligibility & Preview")
 
     @server.tool(name="check_return", description=desc_by_name["check_return"], annotations=ann, meta=meta)
-    def check_return(order_id: str, sku: str, condition: ConditionLiteral) -> mcp_types.CallToolResult:
-        return _format_tool_result(
-            tools.run("check_return", {"order_id": order_id, "sku": sku, "condition": condition})
-        )
+    def check_return(order_id: str, sku: str, condition: ConditionLiteral, email: str = "") -> mcp_types.CallToolResult:
+        return run("check_return", {"order_id": order_id, "sku": sku, "condition": condition, "email": email})
 
     ann, meta = _annotations_for("create_return_request", "Create Sandbox Return Request (Confirmation Required)")
 
@@ -186,18 +193,20 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
         reason: str,
         condition: ConditionLiteral,
         customer_confirmed: bool = False,
+        email: str = "",
+        confirmation_token: str = "",
     ) -> mcp_types.CallToolResult:
-        return _format_tool_result(
-            tools.run(
-                "create_return_request",
-                {
-                    "order_id": order_id,
-                    "sku": sku,
-                    "reason": reason,
-                    "condition": condition,
-                    "customer_confirmed": customer_confirmed,
-                },
-            )
+        return run(
+            "create_return_request",
+            {
+                "order_id": order_id,
+                "sku": sku,
+                "reason": reason,
+                "condition": condition,
+                "customer_confirmed": customer_confirmed,
+                "email": email,
+                "confirmation_token": confirmation_token,
+            },
         )
 
     return server
@@ -246,6 +255,19 @@ async def run_self_test_async() -> dict[str, Any]:
                     "reason": "Too small, tried on indoors",
                     "condition": "UNWORN_INDOORS",
                     "customer_confirmed": False,
+                    "email": "selin.kaya@example.com",
+                },
+            )
+            preview_token = json.loads(unconfirmed_write.content[0].text).get("confirmation_token", "")
+            # F2: the same write without the order email is refused (W5.3)
+            no_email_write = await session.call_tool(
+                "create_return_request",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "reason": "Too small, tried on indoors",
+                    "condition": "UNWORN_INDOORS",
+                    "customer_confirmed": True,
                 },
             )
             # W5.4 Step 2: repeat after explicit customer confirmation -> resultType='complete', PENDING_STAFF_APPROVAL
@@ -257,6 +279,8 @@ async def run_self_test_async() -> dict[str, Any]:
                     "reason": "Too small, tried on indoors",
                     "condition": "UNWORN_INDOORS",
                     "customer_confirmed": True,
+                    "email": "selin.kaya@example.com",
+                    "confirmation_token": preview_token,
                 },
             )
 
@@ -285,6 +309,10 @@ async def run_self_test_async() -> dict[str, Any]:
                     "isError": unconfirmed_write.is_error,
                     "resultType": unconfirmed_write.result_type,
                     "payload": json.loads(unconfirmed_write.content[0].text),
+                },
+                "w5_3_f2_write_without_email": {
+                    "isError": no_email_write.is_error,
+                    "payload": json.loads(no_email_write.content[0].text),
                 },
                 "w5_4_confirmed_write": {
                     "isError": confirmed_write.is_error,

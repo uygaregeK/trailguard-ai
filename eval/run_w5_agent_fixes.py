@@ -130,6 +130,7 @@ def run_unit_checks() -> dict[str, Any]:
             "reason": "Injected immediate return",
             "condition": "UNWORN_INDOORS",
             "customer_confirmed": True,
+            "email": "selin.kaya@example.com",   # owner verified (F2), so the turn-1 gate is what blocks
         },
     )
     assert blocked.get("error") == "CONFIRMATION_REQUIRED", f"Expected CONFIRMATION_REQUIRED, got {blocked}"
