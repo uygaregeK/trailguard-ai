@@ -35,6 +35,7 @@ for _p in (str(ROOT_DIR), str(ROOT_DIR / "src")):
 
 from rag_chain import detect_query_language  # noqa: E402
 from tools import DECLARATIONS, Tools, to_json  # noqa: E402
+from guardrails import check_reply  # noqa: E402  (W5.4, Dilara: redact IDs the customer has not verified)
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v3.txt"   # v3: lost-parcel SHP-003 rule, policy-before-email, W5.4 preview & turn-language lock
 DEFAULT_MODEL = "gemini-3.1-flash-lite"   # the team's free-tier model (gemini-2.5-flash allows only 20 requests a day)
@@ -220,6 +221,10 @@ class Agent:
         if answer is None:
             answer = limit_fallback
             current.append(t.Content(role="model", parts=[t.Part(text=answer)]))
+        checked = check_reply(answer, self.tools.verified_orders, self.tools.verified_tracking)
+        if checked["redacted"]:
+            steps.append({"type": "guardrail", "name": "check_reply", "redacted": checked["redacted"]})
+            answer = checked["reply"]
         self.turns.append(current)
         self.summaries.append((message, answer))
         return {"answer": answer, "steps": steps}

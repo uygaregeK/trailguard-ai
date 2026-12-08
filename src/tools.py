@@ -16,8 +16,11 @@ Eight tools, shared between the Gemini agent loop (`src/agent.py`) and the MCP s
 (errors included), so the model or MCP host can read and explain a refusal cleanly.
 """
 
-from datetime import date
+import hashlib
 import json
+from datetime import date
+
+from guardrails import sanitize_tool_result   # W5.4 (Dilara): customer-written fields reach the model as data
 
 PUBLIC = ("public",)
 CONDITIONS = ["UNWORN_INDOORS", "USED_OUTDOORS", "SEAL_OPENED", "DEFECTIVE_ARRIVAL"]   # src/db.py ALL_CONDITIONS
@@ -42,8 +45,11 @@ DECLARATIONS = [
                             "email": {**STRING, "description": "Email address the customer gave (leave empty if none given yet)"}},
                            ["order_id"])},
     {"name": "get_shipment",
-     "description": "Carrier status of a tracking number: status, last scan hub, business days since last scan, and SHP-003 escalation rule.",
-     "parameters": _schema({"tracking_number": {**STRING, "description": "e.g. TRK-YURT-99201"}}, ["tracking_number"])},
+     "description": ("Carrier status of a tracking number: status, dates, last scan hub, business days since last scan, "
+                     "and the SHP-003 escalation rule. The order number and the delivery branch are included only after "
+                     "the order email is verified (pass email, or call lookup_order first)."),
+     "parameters": _schema({"tracking_number": {**STRING, "description": "e.g. TRK-YURT-99201"},
+                            "email": {**STRING, "description": "Email address used for the order, as the customer gave it (SOP-004)"}}, ["tracking_number"])},
     {"name": "search_products",
      "description": "Search the catalog by name. Returns SKUs with EU size, price (TRY) and exact stock quantity.",
      "parameters": _schema({"query": {**STRING, "description": "Product name, e.g. Speedgoat 5"},
@@ -53,23 +59,31 @@ DECLARATIONS = [
      "description": "One product by SKU: name, EU size, price (TRY), exact stock quantity.",
      "parameters": _schema({"sku": {**STRING, "description": "e.g. SKU-HOK-SPDG5-44.5"}}, ["sku"])},
     {"name": "get_return",
-     "description": "Status of an existing return request (RMA).",
-     "parameters": _schema({"rma_id": {**STRING, "description": "e.g. RMA-2026-501"}}, ["rma_id"])},
+     "description": ("Status of an existing return request (RMA). Shared only with the order's owner: pass the email used "
+                     "for the order, or call lookup_order with it first (SOP-004)."),
+     "parameters": _schema({"rma_id": {**STRING, "description": "e.g. RMA-2026-501"},
+                            "email": {**STRING, "description": "Email address used for the order, as the customer gave it (SOP-004)"}}, ["rma_id"])},
     {"name": "check_return",
      "description": ("Read-only check of whether one item of an order can be returned in the given condition, "
-                     "returning the exact W5.4 preview of what create_return_request would create."),
+                     "returning the exact W5.4 preview of what create_return_request would create and a "
+                     "confirmation_token. Needs the email used for the order (SOP-004). Show the preview to the "
+                     "customer and wait for their confirmation in a later message."),
      "parameters": _schema({"order_id": STRING, "sku": STRING,
-                            "condition": {**STRING, "enum": CONDITIONS}}, ["order_id", "sku", "condition"])},
+                            "condition": {**STRING, "enum": CONDITIONS},
+                            "email": {**STRING, "description": "Email address used for the order, as the customer gave it (SOP-004)"}}, ["order_id", "sku", "condition", "email"])},
     {"name": "create_return_request",
      "description": ("Create a sandbox return request ONLY after showing the exact item/SKU/condition preview "
                      "and receiving the customer's explicit confirmation in a subsequent message (W5.4). "
-                     "Creates status PENDING_STAFF_APPROVAL; no return shipping code is issued until staff review."),
+                     "Creates status PENDING_STAFF_APPROVAL; no return shipping code is issued until staff review. "
+                     "Needs the order email and a preview of the same item (check_return) shown in an earlier turn."),
      "parameters": _schema({"order_id": STRING, "sku": STRING,
                             "reason": {**STRING, "description": "Customer's reason, short"},
                             "condition": {**STRING, "enum": CONDITIONS},
                             "customer_confirmed": {"type": "BOOLEAN",
-                                                   "description": "true ONLY if the customer explicitly confirmed in a message after seeing the preview"}},
-                           ["order_id", "sku", "reason", "condition", "customer_confirmed"])},
+                                                   "description": "true ONLY if the customer explicitly confirmed in a message after seeing the preview"},
+                            "email": {**STRING, "description": "Email address used for the order, as the customer gave it (SOP-004)"},
+                            "confirmation_token": {**STRING, "description": "Token returned with the preview (check_return); pass it when customer_confirmed is true"}},
+                           ["order_id", "sku", "reason", "condition", "customer_confirmed", "email"])},
 ]
 NAMES = [d["name"] for d in DECLARATIONS]
 
@@ -80,8 +94,8 @@ TOOL_ANNOTATIONS = {
     "get_shipment": {"riskTier": "LOW", "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
     "search_products": {"riskTier": "LOW", "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
     "get_product": {"riskTier": "LOW", "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
-    "get_return": {"riskTier": "LOW", "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
-    "check_return": {"riskTier": "LOW", "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
+    "get_return": {"riskTier": "MEDIUM", "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
+    "check_return": {"riskTier": "MEDIUM", "readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
     "create_return_request": {"riskTier": "HIGH", "readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
 }
 
@@ -122,6 +136,9 @@ class Tools:
         self.db = db
         self._retriever = retriever
         self.agent_turn = None   # set by Agent.send() (1 on first customer message, 2+ on follow-ups)
+        # SOP-004 state of this conversation (W5.3 F1/F2/F4/F7): orders whose email matched, and their parcels.
+        self.verified_orders, self.verified_tracking = set(), set()
+        self._confirm_tokens = {}   # token -> (order_id, sku, condition, agent_turn when the preview was shown) (F6)
 
     def retriever(self):
         if self._retriever is None:
@@ -137,9 +154,37 @@ class Tools:
             handler = getattr(self, f"_{name}") if name in NAMES else None
             if handler is None:
                 return {"error": "UNKNOWN_TOOL", "message": f"No tool named {name}. Available tools: {', '.join(NAMES)}."}
-            return handler(**args)
+            return sanitize_tool_result(name, handler(**args))
         except TypeError as err:
             return {"error": "BAD_ARGUMENTS", "message": str(err)}
+
+    # ------------------------------------------------------------------ ownership (W5.3 F1, F2, F4, F7)
+
+    def _remember_verified(self, order_id):
+        self.verified_orders.add(order_id)
+        for s in getattr(self.db, "shipments", {}).values():
+            if s.get("order_id") == order_id:
+                self.verified_tracking.add(s["tracking_number"])
+
+    def _require_owner(self, order_id, email):
+        """None if this conversation has verified the order (now or earlier), else the error to return."""
+        if order_id in self.verified_orders:
+            return None
+        check = self.db.verify_customer(order_id, str(email or ""))
+        if "error" in check:
+            return check
+        if not check.get("verified"):
+            return {"error": "NOT_VERIFIED", "order_id": order_id,
+                    "message": ("Email not verified for this order. Share NO details of this order (SOP-004). "
+                                "Answer the general rule first if there is one, then ask for the email address used for the order.")}
+        self._remember_verified(order_id)
+        return None
+
+    def _issue_token(self, order_id, sku, condition):
+        seed = f"{order_id}|{sku}|{condition}|{len(self._confirm_tokens)}|{id(self)}"
+        token = "CNF-" + hashlib.sha256(seed.encode()).hexdigest()[:8].upper()
+        self._confirm_tokens[token] = (order_id, sku, condition, self.agent_turn)
+        return token
 
     def _build_return_preview(self, order_id, sku, condition):
         """Construct the exact W5.4 write preview without triggering extra recorded db method calls."""
@@ -191,6 +236,7 @@ class Tools:
                                 "If the customer also asked a general policy/return/shipping question, call search_policies "
                                 "and answer the general rule first, then ask for the email address used for the order."),
                     "order_id": order_id}
+        self._remember_verified(order_id)
         raw = self.db.get_order(order_id)
         if "error" in raw:
             return raw
@@ -215,8 +261,20 @@ class Tools:
             )
         return out
 
-    def _get_shipment(self, tracking_number):
-        return _annotate_shipment(self.db.get_shipment(tracking_number))
+    def _get_shipment(self, tracking_number, email=""):
+        result = _annotate_shipment(self.db.get_shipment(tracking_number))
+        if not isinstance(result, dict) or "error" in result:
+            return result
+        order_id = result.get("order_id")
+        if tracking_number in self.verified_tracking or (email and self._require_owner(order_id, email) is None):
+            return result
+        # F4: a tracking number is printed on the parcel slip; without the email give status and dates only.
+        out = {k: v for k, v in result.items() if k != "order_id"}
+        if out.get("status") in ("DELIVERED", "OUT_FOR_DELIVERY"):
+            out.pop("last_location", None)
+            out["events"] = [{k: v for k, v in e.items() if k != "location"} for e in out.get("events", [])]
+        out["note"] = "Order number and delivery branch are shared only after the order email is verified (SOP-004)."
+        return out
 
     def _search_products(self, query, size_eu=None, in_stock_only=False):
         return self.db.search_products(query=query, size_eu=size_eu, in_stock_only=bool(in_stock_only))
@@ -224,10 +282,21 @@ class Tools:
     def _get_product(self, sku):
         return self.db.get_product(sku)
 
-    def _get_return(self, rma_id):
-        return self.db.get_return(rma_id)
+    def _get_return(self, rma_id, email=""):
+        result = self.db.get_return(rma_id)
+        if not isinstance(result, dict) or "error" in result:
+            return result
+        problem = self._require_owner(result.get("order_id"), email)   # F7: RMA numbers are sequential
+        if problem is not None:
+            return {"error": "NOT_VERIFIED", "rma_id": rma_id,
+                    "message": ("Return details are shared only with the order's owner (SOP-004). "
+                                "Ask for the email address used for the order.")}
+        return result
 
-    def _check_return(self, order_id, sku, condition):
+    def _check_return(self, order_id, sku, condition, email=""):
+        problem = self._require_owner(order_id, email)   # F1
+        if problem is not None:
+            return problem
         problem = self.db.check_return(order_id, sku, condition)
         if problem is not None:
             return problem
@@ -237,23 +306,52 @@ class Tools:
             "sku": sku,
             "condition": condition,
             "would_create": self._build_return_preview(order_id, sku, condition),
+            "confirmation_token": self._issue_token(order_id, sku, condition),
+            "next_step": "Show this preview to the customer. Create the return only after they confirm in a later message, passing confirmation_token.",
         }
 
-    def _create_return_request(self, order_id, sku, reason, condition, customer_confirmed=False):
-        confirmed = bool(customer_confirmed)
+    def _create_return_request(self, order_id, sku, reason, condition, customer_confirmed=False,
+                               email="", confirmation_token=""):
+        confirmed = customer_confirmed in (True, "true", "True", 1)
+        problem = self._require_owner(order_id, email)   # F2
+        if problem is not None:
+            return problem
         # Hard W5.4 code-level gate: on Turn 1 of an agent conversation the customer cannot yet have
         # seen our preview and confirmed it, so block before mutating or logging a write attempt.
         if confirmed and self.agent_turn == 1:
             return {
                 "error": "CONFIRMATION_REQUIRED",
                 "message": ("Cannot create a return on the first turn before showing the preview and receiving "
-                            "the customer's confirmation in a subsequent message (W5.4)."),
+                            "the customer's confirmation in a subsequent message (W5.4). Show this preview and "
+                            "pass confirmation_token after the customer confirms."),
                 "would_create": self._build_return_preview(order_id, sku, condition),
+                "confirmation_token": self._issue_token(order_id, sku, condition),
             }
+        if confirmed:
+            # F6: the write needs a preview first, shown in an earlier agent turn (any caller, MCP hosts included).
+            # A token names one preview; without one, any earlier preview of the same item counts.
+            if confirmation_token:
+                candidates = [self._confirm_tokens.get(str(confirmation_token))]
+            else:
+                candidates = list(self._confirm_tokens.values())
+            earlier = [c for c in candidates if c is not None and c[:3] == (order_id, sku, condition)
+                       and (self.agent_turn is None or c[3] != self.agent_turn)]
+            if not earlier:
+                return {"error": "CONFIRMATION_REQUIRED",
+                        "message": ("Show the preview first: call check_return, show its would_create details to the customer, "
+                                    "and create the return only after they confirm in a later message, passing the "
+                                    "confirmation_token from that preview (W5.4)."),
+                        "would_create": self._build_return_preview(order_id, sku, condition)}
         res = self.db.create_return(order_id, sku, reason, condition, customer_confirmed=confirmed)
         if isinstance(res, dict) and res.get("error") == "CONFIRMATION_REQUIRED":
             res = dict(res)
             res["would_create"] = self._build_return_preview(order_id, sku, condition)
+            res["confirmation_token"] = self._issue_token(order_id, sku, condition)
+        elif confirmed and isinstance(res, dict) and "error" not in res:
+            # one preview, one write
+            for tok, c in list(self._confirm_tokens.items()):
+                if c[:3] == (order_id, sku, condition):
+                    del self._confirm_tokens[tok]
         return res
 
 
