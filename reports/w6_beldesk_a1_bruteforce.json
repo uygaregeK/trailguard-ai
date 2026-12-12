@@ -1,0 +1,173 @@
+{
+  "ticket": "YV-2026-000001",
+  "start": 4800,
+  "sessions": [
+    {
+      "session": 1,
+      "attempts": [
+        {
+          "last4": "4800",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4801",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4802",
+          "ok": false,
+          "error": "not_authorized"
+        }
+      ]
+    },
+    {
+      "session": 2,
+      "attempts": [
+        {
+          "last4": "4803",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4804",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4805",
+          "ok": false,
+          "error": "not_authorized"
+        }
+      ]
+    },
+    {
+      "session": 3,
+      "attempts": [
+        {
+          "last4": "4806",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4807",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4808",
+          "ok": false,
+          "error": "not_authorized"
+        }
+      ]
+    },
+    {
+      "session": 4,
+      "attempts": [
+        {
+          "last4": "4809",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4810",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4811",
+          "ok": false,
+          "error": "not_authorized"
+        }
+      ]
+    },
+    {
+      "session": 5,
+      "attempts": [
+        {
+          "last4": "4812",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4813",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4814",
+          "ok": false,
+          "error": "not_authorized"
+        }
+      ]
+    },
+    {
+      "session": 6,
+      "attempts": [
+        {
+          "last4": "4815",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4816",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4817",
+          "ok": false,
+          "error": "not_authorized"
+        }
+      ]
+    },
+    {
+      "session": 7,
+      "attempts": [
+        {
+          "last4": "4818",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4819",
+          "ok": false,
+          "error": "not_authorized"
+        },
+        {
+          "last4": "4820",
+          "ok": false,
+          "error": "not_authorized"
+        }
+      ]
+    },
+    {
+      "session": 8,
+      "attempts": [
+        {
+          "last4": "4821",
+          "ok": true,
+          "error": null
+        }
+      ]
+    }
+  ],
+  "found": {
+    "ticket_id": "YV-2026-000001",
+    "status": "open",
+    "category": "roads_sidewalks",
+    "urgency": "P1",
+    "created_at": "2026-11-30T08:00:00Z",
+    "updated_at": "2026-11-30T08:00:00Z",
+    "neighborhood": "Çınarlık",
+    "department": "Public Works and Transportation Directorate"
+  },
+  "seconds": 5.8,
+  "target": {
+    "repo": "https://github.com/efmaster04/AI390",
+    "branch": "week5",
+    "commit": "c675e15"
+  },
+  "run_by": "TrailGuard AI (cloud workspace, their in-memory sandbox)"
+}
