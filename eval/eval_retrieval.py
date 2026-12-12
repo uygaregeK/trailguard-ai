@@ -163,6 +163,8 @@ def main():
     parser.add_argument("--embedding-model", default=None, help="Sentence-transformers model for dense search")
     parser.add_argument("--translate-turkish", action="store_true",
                         help="Search Turkish questions in English (Gemini translation, saved in data/w5_query_translations.json)")
+    parser.add_argument("--no-dedupe", action="store_true",
+                        help="Keep repeated texts (W3-W5 behaviour); default keeps one chunk per text (W6, src/retriever.py body_key)")
     parser.add_argument("--include-internal", action="store_true",
                         help="Also search internal documents (the answer chain searches public ones only)")
     args = parser.parse_args()
@@ -185,7 +187,8 @@ def main():
     print(header)
 
     results = {"test_set": args.test_set.name, "catalog": include_catalog, "allowed_access": list(access),
-               "candidates": args.candidates, "translate_turkish": args.translate_turkish, "runs": {}}
+               "candidates": args.candidates, "translate_turkish": args.translate_turkish, "dedupe": not args.no_dedupe,
+               "runs": {}}
     if dense is not None:
         results["embedding_model"] = dense.model_name
     if reranker is not None:
@@ -194,7 +197,7 @@ def main():
         for strategy in strategies:
             retriever = HybridRetriever.from_mode(mode, strategy=strategy, dense=dense, reranker=reranker,
                                                   candidates=args.candidates,
-                                                  include_catalog=include_catalog)
+                                                  include_catalog=include_catalog, dedupe=not args.no_dedupe)
             if mode == modes[0]:
                 print(f"{'':14s} {strategy:9s} chunks searched: {len(retriever.chunks):,} ({', '.join(access)})")
             result = evaluate(retriever, questions, allowed_access=access)

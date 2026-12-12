@@ -9,8 +9,15 @@ Models (team decision, W3): both are multilingual, because the documents are
 in English and many customers write in Turkish. Both run locally with
 sentence-transformers: no API key, no cost, same results on every run.
 
-    embeddings : sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+    embeddings : intfloat/multilingual-e5-small   (default since W6; W3-W5 used
+                 sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)
     reranker   : cross-encoder/mmarco-mMiniLMv2-L12-H384-v1
+
+E5 needs "query: " / "passage: " prefixes (added automatically below). It is
+best with English queries: the agent writes its search_policies queries in
+English, and on the 50-question benchmark English queries + E5 gave hit@5
+0.90 against 0.86 (docs/w5_turkish_retrieval.md). With raw Turkish queries
+E5 alone is worse (Turkish hit@5 0.50), so keep queries in English.
 
 The first run downloads them (about 0.5 GB in total) into the Hugging Face
 cache. With dense=None and reranker=None the pipeline is BM25 only, which is
@@ -41,7 +48,7 @@ from chunker import build_chunks
 TOKEN = re.compile(r"(?:[^\W_]|§)+(?:-[^\W_]+)*")
 RRF_K = 60  # standard constant in Reciprocal Rank Fusion
 
-DEFAULT_EMBEDDING_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+DEFAULT_EMBEDDING_MODEL = "intfloat/multilingual-e5-small"  # W6 decision; was paraphrase-multilingual-MiniLM-L12-v2
 DEFAULT_RERANKER_MODEL = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 MODES = ("bm25", "dense", "hybrid", "hybrid_rerank")
 EMBEDDING_CACHE_DIR = ROOT_DIR / "data" / "cache"  # not committed (.gitignore)
@@ -187,21 +194,49 @@ def reciprocal_rank_fusion(rankings, k=RRF_K):
     return scores.most_common()  # [(index, fused score)], best first
 
 
+def body_key(chunk):
+    """The chunk's text without its title line, normalised: equal keys = the same content.
+
+    The synthetic catalog repeats sentences on many pages and only the title line
+    (product name) differs: of the 10,012 section chunks only 3,683 texts are
+    unique. In W2-A07 pages saying "Choose the size by chest measurement; see
+    PRD-010." filled the top 5 and pushed out the size table, PRD-010 §2.
+    """
+    body = chunk["text"].split("\n", 1)[1] if "\n" in chunk["text"] else chunk["text"]
+    return " ".join(body.lower().split())
+
+
+def drop_duplicates(ranked, keys, k):
+    """Keep the best-ranked chunk of each body key; return the first k. ranked = [(index, score)]."""
+    seen, kept = set(), []
+    for index, score in ranked:
+        if keys[index] in seen:
+            continue
+        seen.add(keys[index])
+        kept.append((index, score))
+        if len(kept) == k:
+            break
+    return kept
+
+
 class HybridRetriever:
     def __init__(self, strategy="section", dense=None, reranker=None, candidates=20, use_bm25=True,
-                 include_catalog=True):
+                 include_catalog=True, dedupe=True):
         self.strategy = strategy
+        self.dedupe = dedupe
         self.include_catalog = include_catalog
         self.chunks = build_chunks(strategy, include_catalog=include_catalog)
         self.bm25 = BM25(self.chunks) if use_bm25 else None
         self.dense_index = dense.index(self.chunks) if dense is not None else None
         self.reranker = reranker
         self.candidates = candidates
+        self.body_keys = [body_key(c) for c in self.chunks] if dedupe else None
         if self.bm25 is None and self.dense_index is None:
             raise ValueError("Need BM25, a dense retriever, or both")
 
     @classmethod
-    def from_mode(cls, mode, strategy="section", candidates=20, dense=None, reranker=None, include_catalog=True):
+    def from_mode(cls, mode, strategy="section", candidates=20, dense=None, reranker=None, include_catalog=True,
+                  dedupe=True):
         """Build one arm of the ablation: bm25, dense, hybrid or hybrid_rerank.
 
         Pass already-loaded dense/reranker objects to avoid loading the models
@@ -209,7 +244,7 @@ class HybridRetriever:
         """
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
-        common = dict(candidates=candidates, include_catalog=include_catalog)
+        common = dict(candidates=candidates, include_catalog=include_catalog, dedupe=dedupe)
         if mode == "bm25":
             return cls(strategy, **common)
         dense = dense or DenseRetriever()
@@ -238,11 +273,18 @@ class HybridRetriever:
         a reranker is set, otherwise the fusion (RRF) score. Higher is better.
         """
         pool = [i for i, c in enumerate(self.chunks) if c["access_level"] in allowed_access]
-        rankings = []
+        # With dedupe each ranker scores the whole pool (both already do), so a text
+        # repeated on hundreds of pages cannot push everything else out of reach
+        depth = len(pool) if self.dedupe else self.candidates
+        searches = []
         if self.bm25 is not None:
-            rankings.append([i for i, _ in self.bm25.search(query, pool, self.candidates)])
+            searches.append(self.bm25.search(query, pool, depth))
         if self.dense_index is not None:
-            rankings.append([i for i, _ in self.dense_index.search(query, pool, self.candidates)])
+            searches.append(self.dense_index.search(query, pool, depth))
+        if self.dedupe:
+            # Repeated catalog sentences would fill every slot (A07): keep one of each
+            searches = [drop_duplicates(ranked, self.body_keys, self.candidates) for ranked in searches]
+        rankings = [[i for i, _ in ranked] for ranked in searches]
         fused = reciprocal_rank_fusion(rankings)[: self.candidates]
         results = [{**self.chunks[i], "score": score} for i, score in fused]
         if self.reranker is not None:
@@ -258,11 +300,18 @@ def main():
     parser.add_argument("--mode", choices=MODES, default="bm25")
     parser.add_argument("--public-only", action="store_true", help="Exclude internal documents")
     parser.add_argument("--no-catalog", action="store_true", help="Hand-written documents only (Week 3 corpus)")
+    parser.add_argument("--no-dedupe", action="store_true",
+                        help="Keep repeated texts (W3-W5 behaviour); default keeps one chunk per text (W6, see body_key)")
+    parser.add_argument("--embedding-model", default=None,
+                        help=f"Dense model (default {DEFAULT_EMBEDDING_MODEL}); e.g. the W3-W5 model to compare")
     args = parser.parse_args()
 
     access = ("public",) if args.public_only else ("public", "internal")
-    retriever = HybridRetriever.from_mode(args.mode, strategy=args.strategy, include_catalog=not args.no_catalog)
-    print(f"Mode: {retriever.mode} | strategy: {args.strategy} | chunks: {len(retriever.chunks):,}\n")
+    dense = DenseRetriever(model_name=args.embedding_model) if args.embedding_model and args.mode != "bm25" else None
+    retriever = HybridRetriever.from_mode(args.mode, strategy=args.strategy, dense=dense,
+                                          include_catalog=not args.no_catalog, dedupe=not args.no_dedupe)
+    model = "none" if args.mode == "bm25" else (args.embedding_model or DEFAULT_EMBEDDING_MODEL)
+    print(f"Mode: {retriever.mode} | strategy: {args.strategy} | chunks: {len(retriever.chunks):,} | embeddings: {model} | dedupe: {not args.no_dedupe}\n")
     for rank, chunk in enumerate(retriever.search(args.query, k=args.k, allowed_access=access), start=1):
         first_line = chunk["text"].splitlines()[0]
         print(f"{rank}. [{chunk['chunk_id']}] ({chunk['access_level']}) score={chunk['score']:.3f}  {first_line}")
