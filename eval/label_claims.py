@@ -30,23 +30,26 @@ def load(path):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--labeler", required=True)
+    p.add_argument("--sheet", type=Path, default=SHEET, help="claims to label (W6: data/w6_claim_label_sheet.jsonl)")
+    p.add_argument("--out", type=Path, default=OUT, help="where the labels go (W6: data/w6_claim_labels_human.jsonl)")
     args = p.parse_args()
+    out_path = args.out if args.out.is_absolute() else Path.cwd() / args.out
 
-    sheet = load(SHEET)
+    sheet = load(args.sheet if args.sheet.is_absolute() else Path.cwd() / args.sheet)
     if not sheet:
         print("No label sheet yet. Run eval/run_w3_rag.py first.")
         return
-    done = {r["claim_id"] for r in load(OUT)}
+    done = {r["claim_id"] for r in load(out_path)}
     todo = [c for c in sheet if c["claim_id"] not in done]
     print(f"{len(sheet)} claims on the sheet, {len(done)} already labeled, {len(todo)} to go.\n")
-    print("Rule: 'supported' only if one of the passages below states the claim (or it follows")
+    print("Rule: 'supported' only if one of the items below (a passage, or a 'tool' result) states the claim (or it follows")
     print("directly, e.g. simple arithmetic). True-sounding but not in the passages = unsupported.\n")
 
     for i, c in enumerate(todo, 1):
         print("=" * 78)
         print(f"Claim {len(done) + i}/{len(sheet)}   ({c['claim_id']})\n")
         print("CLAIM:  " + "\n        ".join(textwrap.wrap(c["claim"], 70)))
-        print("\nPASSAGES THE SYSTEM HAD:")
+        print("\nEVIDENCE THE SYSTEM HAD:")
         for psg in c["passages"]:
             body = " ".join(psg["text"].split())
             print(f"  [{psg['label']}] " + "\n      ".join(textwrap.wrap(body, 72)))
@@ -57,11 +60,12 @@ def main():
         if ans == "q":
             print("Saved. Run the same command again to continue.")
             return
-        with OUT.open("a", encoding="utf-8") as f:
+        with out_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps({"claim_id": c["claim_id"], "claim": c["claim"],
                                 "human": "supported" if ans == "s" else "unsupported",
                                 "labeler": args.labeler}, ensure_ascii=False) + "\n")
-    print("\nAll claims labeled. Next: python3 eval/faithfulness_kappa.py")
+    print("\nAll claims labeled. Next: python3 eval/faithfulness_kappa.py"
+          if out_path == OUT else "\nAll claims labeled. Next: python eval/run_w6_unsupported.py --kappa")
 
 
 if __name__ == "__main__":

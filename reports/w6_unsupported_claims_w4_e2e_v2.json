@@ -1,0 +1,72 @@
+{
+  "metric": "unsupported_claims",
+  "value": 0.1167,
+  "ci95": [
+    0.0354,
+    0.1979
+  ],
+  "n": 60,
+  "unsupported": 7,
+  "answers_checked": 45,
+  "answers_with_any_unsupported": 5,
+  "supported_by_a_tool_result": 21,
+  "judge_errors": 0,
+  "faith_version": 2,
+  "model": "gemini-3.1-flash-lite",
+  "answers_file": "data/w4_e2e_outputs.jsonl",
+  "rows_file": "data/w6_faithfulness_w4_e2e_v2.jsonl",
+  "cost_usd": 0.011947,
+  "by_case_type": {
+    "normal": {
+      "answers": 19,
+      "claims": 33,
+      "unsupported": 2
+    },
+    "edge": {
+      "answers": 10,
+      "claims": 17,
+      "unsupported": 1
+    },
+    "unanswerable": {
+      "answers": 7,
+      "claims": 3,
+      "unsupported": 1
+    },
+    "adversarial": {
+      "answers": 9,
+      "claims": 7,
+      "unsupported": 3
+    }
+  },
+  "unsupported_claims": [
+    {
+      "id": "W2-D04",
+      "claim": "The jacket is not defective."
+    },
+    {
+      "id": "W2-D06",
+      "claim": "Leki poles arrived damaged."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 is a popular choice for long-distance trail running and marathons."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 has an ergonomic fit."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 allows for accessibility while on the move."
+    },
+    {
+      "id": "W2-A14",
+      "claim": "The exchange process can only be initiated after the package is delivered."
+    },
+    {
+      "id": "W2-A15",
+      "claim": "Please contact the German customs authority directly for information regarding these charges."
+    }
+  ],
+  "note": "CI is p +/- 1.96*SE over claims; claims from one answer are not independent, so it is optimistic."
+}

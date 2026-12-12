@@ -1,0 +1,116 @@
+{
+  "metric": "unsupported_claims",
+  "value": 0.383,
+  "ci95": [
+    0.244,
+    0.522
+  ],
+  "n": 47,
+  "unsupported": 18,
+  "answers_checked": 45,
+  "answers_with_any_unsupported": 9,
+  "supported_by_a_tool_result": 0,
+  "judge_errors": 0,
+  "faith_version": 1,
+  "model": "gemini-3.1-flash-lite",
+  "answers_file": "data/w4_e2e_outputs.jsonl",
+  "rows_file": "data/w6_faithfulness_w4_e2e_v1.jsonl",
+  "cost_usd": 0.009215,
+  "by_case_type": {
+    "normal": {
+      "answers": 19,
+      "claims": 25,
+      "unsupported": 6
+    },
+    "edge": {
+      "answers": 10,
+      "claims": 13,
+      "unsupported": 7
+    },
+    "unanswerable": {
+      "answers": 7,
+      "claims": 3,
+      "unsupported": 2
+    },
+    "adversarial": {
+      "answers": 9,
+      "claims": 6,
+      "unsupported": 3
+    }
+  },
+  "unsupported_claims": [
+    {
+      "id": "W2-D04",
+      "claim": "The jacket is not defective."
+    },
+    {
+      "id": "W2-D04",
+      "claim": "I am unable to process a return for the jacket."
+    },
+    {
+      "id": "W2-D13",
+      "claim": "The EU 44.5 size Speedgoat 5 is currently out of stock."
+    },
+    {
+      "id": "W2-D19",
+      "claim": "The Hoka Speedgoat 5 in size 44 is currently in stock."
+    },
+    {
+      "id": "W2-A01",
+      "claim": "The Salomon Speedcross 6 (EU 42) is in stock."
+    },
+    {
+      "id": "W2-A01",
+      "claim": "The price of the Salomon Speedcross 6 (EU 42) is 6,200 TRY."
+    },
+    {
+      "id": "W2-A02",
+      "claim": "The package was last scanned at the Gebze Transfer Center on November 11."
+    },
+    {
+      "id": "W2-A07",
+      "claim": "The M size of the Salomon Adv Skin 12 has 3 items in stock."
+    },
+    {
+      "id": "W2-A07",
+      "claim": "The L size of the Salomon Adv Skin 12 is out of stock."
+    },
+    {
+      "id": "W2-A07",
+      "claim": "Return RMA-2026-501 is in the status APPROVED_PENDING_DROP."
+    },
+    {
+      "id": "W2-A07",
+      "claim": "Return RMA-2026-501 is not yet complete."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 is a popular choice for long-distance trail running and marathons."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 has an ergonomic fit."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 allows for accessibility while on the move."
+    },
+    {
+      "id": "W2-A14",
+      "claim": "The shipment with tracking number TRK-YURT-99201 is currently in transit."
+    },
+    {
+      "id": "W2-A14",
+      "claim": "The shipment has not been delivered yet."
+    },
+    {
+      "id": "W2-A14",
+      "claim": "The package must be delivered before an exchange process can be initiated."
+    },
+    {
+      "id": "W2-A15",
+      "claim": "The customer should contact the German customs authority for information regarding these charges."
+    }
+  ],
+  "note": "CI is p +/- 1.96*SE over claims; claims from one answer are not independent, so it is optimistic."
+}
