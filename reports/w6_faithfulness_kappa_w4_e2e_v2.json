@@ -1,0 +1,15 @@
+{
+  "n": 40,
+  "labelers": [
+    "Dilara Yıldız"
+  ],
+  "faith_version": 2,
+  "po": 0.95,
+  "pe": 0.8188,
+  "kappa": 0.7241,
+  "confusion": {
+    "human_supported__judge_supported": 35,
+    "human_unsupported__judge_unsupported": 3,
+    "human_unsupported__judge_supported": 2
+  }
+}
