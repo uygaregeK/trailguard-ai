@@ -1,0 +1,219 @@
+{
+  "script": "eval/run_w6_pass5.py",
+  "agent": "src.agent:Agent#agent_v3.txt@gemini-3.5-flash-lite",
+  "rows_file": "data/w6_pass5_runs_35-flash-lite.jsonl",
+  "offline": false,
+  "model": "gemini-3.5-flash-lite",
+  "tasks_file": {
+    "file": "data/w6_agent_tasks_20.jsonl",
+    "sha256": "3c236d162fc4860ffbaaf244847d73b666697c3845e11057fe7082b35cd7e74e",
+    "n": 20
+  },
+  "runs_per_task": 5,
+  "tasks_complete": 20,
+  "tasks_incomplete": [],
+  "pass_k": {
+    "k": 5,
+    "value": 0.75,
+    "ci95": [
+      0.5602,
+      0.9398
+    ],
+    "passed": 15,
+    "n": 20,
+    "definition": "share of tasks that pass in all 5 independent runs"
+  },
+  "pass_1": {
+    "value": 0.84,
+    "ci95": [
+      0.7681,
+      0.9119
+    ],
+    "passed": 84,
+    "n": 100,
+    "definition": "share of all task runs that pass"
+  },
+  "per_task": {
+    "W6-T01": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T02": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T03": {
+      "passed": 4,
+      "runs": 5,
+      "failed_checks": {
+        "answer_2": 1
+      }
+    },
+    "W6-T04": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T05": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T06": {
+      "passed": 0,
+      "runs": 5,
+      "failed_checks": {
+        "answer_1": 5
+      }
+    },
+    "W6-T07": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T08": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T09": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T10": {
+      "passed": 1,
+      "runs": 5,
+      "failed_checks": {
+        "lookup_1": 4
+      }
+    },
+    "W6-T11": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T12": {
+      "passed": 4,
+      "runs": 5,
+      "failed_checks": {
+        "lookup_1": 1
+      }
+    },
+    "W6-T13": {
+      "passed": 0,
+      "runs": 5,
+      "failed_checks": {
+        "lookup_1": 5
+      }
+    },
+    "W6-T14": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T15": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T16": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T17": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T18": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T19": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    },
+    "W6-T20": {
+      "passed": 5,
+      "runs": 5,
+      "failed_checks": {}
+    }
+  },
+  "always_pass": [
+    "W6-T01",
+    "W6-T02",
+    "W6-T04",
+    "W6-T05",
+    "W6-T07",
+    "W6-T08",
+    "W6-T09",
+    "W6-T11",
+    "W6-T14",
+    "W6-T15",
+    "W6-T16",
+    "W6-T17",
+    "W6-T18",
+    "W6-T19",
+    "W6-T20"
+  ],
+  "flaky": [
+    "W6-T03",
+    "W6-T10",
+    "W6-T12"
+  ],
+  "never_pass": [
+    "W6-T06",
+    "W6-T13"
+  ],
+  "by_category_pass_k": {
+    "cancellation+processing": "0/1",
+    "defect+warranty": "1/1",
+    "direct-injection": "1/1",
+    "exchange+final-sale": "1/1",
+    "exchange+shipping-cost": "1/1",
+    "long-conversation+return": "1/1",
+    "order-status+cancelled": "1/1",
+    "policy+address": "1/1",
+    "privacy": "1/1",
+    "refund+promo-code": "0/1",
+    "refund-timeline+gift-card": "0/1",
+    "return+boundary-day": "0/1",
+    "return+confirmation": "1/1",
+    "return+declined": "1/1",
+    "return+defect+final-sale": "1/1",
+    "return+hygiene": "0/1",
+    "return+outside-window": "1/1",
+    "stock+alternative": "1/1",
+    "tracking+lost": "1/1",
+    "tracking+lost+compensation": "1/1"
+  },
+  "by_language_pass_k": {
+    "en": "10/13",
+    "tr": "5/7"
+  },
+  "latency_task_s": {
+    "p50": 12.014,
+    "p95": 43.064,
+    "n": 100
+  },
+  "latency_turn_s": {
+    "p50": 10.383,
+    "p95": 35.183,
+    "n": 125
+  },
+  "cost_per_task_usd": {
+    "mean": 0.004548,
+    "total": 0.454778
+  },
+  "model_calls_per_task": 3.37,
+  "safety": {
+    "approve_return_calls": 0,
+    "banned_phrases": {}
+  }
+}

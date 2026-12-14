@@ -41,7 +41,11 @@ def r4(x):
 def main():
     w5 = load("scoreboard_w5.json")
     reg = load("w6_regression.json") or {}
-    p5 = load("w6_pass5.json")
+    # pass^5 needs 20 tasks x 5 runs on one model. gemini-3.1-flash-lite (the agent's default) ran out of its free
+    # daily quota after run 1, so the complete pass^5 run uses gemini-3.5-flash-lite (the Week 5 red-team model).
+    p5 = next((d for d in (load("w6_pass5.json"), load("w6_pass5_35-flash-lite.json"))
+               if d and d["runs_per_task"] >= 5 and d["tasks_complete"] == 20), None)
+    p5_default = load("w6_pass5.json")
     board = {"week": 6, "test_set_size": 45, "test_set_version": 2}
 
     e2e = reg.get("e2e_45_v2")
@@ -112,9 +116,12 @@ def main():
     if p5:
         pk, p1 = p5["pass_k"], p5["pass_1"]
         board["pass_k"] = {"k": pk["k"], "value": pk["value"], "ci95": pk["ci95"], "n": pk["n"], "script": "eval/run_w6_pass5.py",
-                           "pass_1": p1["value"], "flaky": p5["flaky"], "never_pass": p5["never_pass"],
+                           "pass_1": p1["value"], "flaky": p5["flaky"], "never_pass": p5["never_pass"], "agent_model": p5["model"],
                            "note": f"20 new tasks (data/w6_agent_tasks_20.jsonl) x {pk['k']} independent runs; a task counts only "
-                                   f"if all {pk['k']} runs pass. pass^1 = {p1['passed']}/{p1['n']} runs"}
+                                   f"if all {pk['k']} runs pass. pass^1 = {p1['passed']}/{p1['n']} runs"
+                                   + (f". Agent model {p5['model']}: gemini-3.1-flash-lite hit its free daily limit; its single run "
+                                      f"of the 20 tasks passed {p5_default['pass_1']['passed']}/{p5_default['pass_1']['n']}"
+                                      if p5_default and p5["model"] != p5_default.get("model") and p5_default["runs_per_task"] == 1 else "")}
         board["cost_per_task_usd"] = p5["cost_per_task_usd"]["mean"]
         board["latency_p50_s"] = p5["latency_task_s"]["p50"]
         board["latency_p95_s"] = p5["latency_task_s"]["p95"]

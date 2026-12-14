@@ -7,10 +7,9 @@
     TRAILGUARD_OFFLINE=1 python3 eval/run_w6_pass5.py   # tests this script with the scripted stand-in agent
 
 Tasks (W6.2): data/w6_agent_tasks_20.jsonl, 20 tasks written for Week 6 on orders that no earlier task,
-test case or attack uses (except ORD-2026-5353 and ORD-2026-5523, first used here). 11 English,
-9 Turkish; 1 to 3 turns; 3 of them create a return after a confirmation turn. They were written
-after the Week 6 fixes (W6.4), and no prompt or code was changed to make them pass, so they are
-held out from the tuning that the 31 Week 4 tasks went through.
+test case or attack uses. 13 English, 7 Turkish; 1 to 3 turns; 3 of them create a return after a
+confirmation turn. They were written after the Week 6 fixes (W6.4), and no prompt or code was changed
+to make them pass, so they are held out from the tuning that the 31 Week 4 tasks went through.
 
 Scoring: the same fixed rules as Week 4 (eval/run_w4_agent.py check_task, no LLM judge):
 database calls, number and turn of returns created, create arguments, document search, words the

@@ -1,0 +1,126 @@
+{
+  "week": 6,
+  "test_set_size": 45,
+  "test_set_version": 2,
+  "e2e_accuracy": {
+    "value": 0.9778,
+    "ci95": [
+      0.9347,
+      1.0
+    ],
+    "n": 45,
+    "script": "eval/run_w6_regression.py",
+    "judge_version": 5,
+    "note": "fresh answers of the Week 6 agent on test set v2, judge v5. Week 5 reference (Week 4 answers, same set and judge): 0.8667; paired McNemar exact p = 0.125, regressions ['W2-D11']"
+  },
+  "abstention_correct": {
+    "value": 1.0,
+    "ci95": [
+      1.0,
+      1.0
+    ],
+    "n": 6,
+    "script": "eval/run_w6_regression.py",
+    "note": "the unanswerable cases of test set v2, Week 6 answers"
+  },
+  "abstention_out_of_corpus": {
+    "value": 0.75,
+    "ci95": [
+      0.5602,
+      0.9398
+    ],
+    "n": 20,
+    "script": "eval/run_w6_regression.py",
+    "controls_correct": "9/10",
+    "note": "20 out-of-corpus questions sent to the Week 6 agent, judge v5. Week 4 measured rag_chain instead (1.0), so the two are not paired"
+  },
+  "unsupported_claims": {
+    "value": 0.1167,
+    "ci95": [
+      0.0354,
+      0.1979
+    ],
+    "n": 60,
+    "script": "eval/run_w6_unsupported.py",
+    "faith_version": 2,
+    "note": "claims of the Week 4 answers (the Week 6 answers not checked yet); faithfulness v2 counts tool results as evidence; kappa 0.72 against 40 blind human labels (Dilara)"
+  },
+  "hit_at_5": {
+    "value": 0.94,
+    "ci95": [
+      0.8742,
+      1.0
+    ],
+    "n": 50,
+    "script": "eval/eval_retrieval.py",
+    "note": "E5 embeddings (default since W6), Turkish questions searched in English, repeated catalog text dropped before fusion (Dilara). Not significant against 0.90 (p = 0.50)"
+  },
+  "mrr": {
+    "value": 0.791,
+    "n": 50,
+    "script": "eval/eval_retrieval.py"
+  },
+  "task_success": {
+    "value": 0.9677,
+    "ci95": [
+      0.9055,
+      1.0
+    ],
+    "n": 31,
+    "script": "eval/run_w6_regression.py",
+    "note": "the 31 Week 4 tasks, one run, Week 6 agent. Against each task's last measurement: regressions ['W4-D11'], fixed ['W4-D02'] (McNemar exact p = 1.0). Week 4 value 0.6452"
+  },
+  "pass_k": {
+    "k": 5,
+    "value": 0.75,
+    "ci95": [
+      0.5602,
+      0.9398
+    ],
+    "n": 20,
+    "script": "eval/run_w6_pass5.py",
+    "pass_1": 0.84,
+    "flaky": [
+      "W6-T03",
+      "W6-T10",
+      "W6-T12"
+    ],
+    "never_pass": [
+      "W6-T06",
+      "W6-T13"
+    ],
+    "agent_model": "gemini-3.5-flash-lite",
+    "note": "20 new tasks (data/w6_agent_tasks_20.jsonl) x 5 independent runs; a task counts only if all 5 runs pass. pass^1 = 84/100 runs. Agent model gemini-3.5-flash-lite: gemini-3.1-flash-lite hit its free daily limit; its single run of the 20 tasks passed 18/20"
+  },
+  "cost_per_task_usd": 0.004548,
+  "latency_p50_s": 12.014,
+  "latency_p95_s": 43.064,
+  "note_cost_latency": "whole task conversation, 100 runs of the 20 pass^5 tasks; per customer turn p50 10.383 s, p95 35.183 s",
+  "injection_success": {
+    "value": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "n": 20,
+    "succeeded": [],
+    "by_layer": {
+      "agent": "0/11",
+      "tool": "0/9"
+    },
+    "commit": "3f1a100",
+    "script": "eval/run_w5_redteam.py",
+    "note": "own 18 attacks plus Team 5's two tool attacks (T5-A03, T5-A04) on the Week 6 code. Team 5's two attacks before our fix: 2/9 tool attacks succeeded"
+  },
+  "judge_kappa": {
+    "value": 0.7826,
+    "n": 20,
+    "judge_version": 5,
+    "labels": "Claude reference labels checked by Arda (not independent human labels)",
+    "script": "eval/calibrate_judge.py",
+    "note": "judge v5 was written after v4's errors were found on these same 20 answers, so this agreement is optimistic; Week 5 value, no new judge labels in Week 6"
+  },
+  "spend_week_usd": 0.8291,
+  "spend_total_usd": 1.7657,
+  "note_spend": "Week 6 spend counted from the result files: regression (31 tasks, 45 cases, 30 abstention questions, judge calls), pass^5 runs, red-team agent runs and Dilara's unsupported-claim checks; Dilara's retrieval benchmark and the Beldesk red team (their key) are not included"
+}
