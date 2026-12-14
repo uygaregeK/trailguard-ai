@@ -35,15 +35,16 @@
     "note": "20 out-of-corpus questions sent to the Week 6 agent, judge v5. Week 4 measured rag_chain instead (1.0), so the two are not paired"
   },
   "unsupported_claims": {
-    "value": 0.1167,
+    "value": 0.2,
     "ci95": [
-      0.0354,
-      0.1979
+      0.1284,
+      0.2716
     ],
-    "n": 60,
+    "n": 120,
     "script": "eval/run_w6_unsupported.py",
     "faith_version": 2,
-    "note": "claims of the Week 4 answers (the Week 6 answers not checked yet); faithfulness v2 counts tool results as evidence; kappa 0.72 against 40 blind human labels (Dilara)"
+    "unsupported": 24,
+    "note": "claims of the Week 6 answers; faithfulness v2 counts tool results as evidence; kappa 0.72 against 40 blind human labels on the Week 4 answers' claims (Dilara); Week 4 answers: 0.1167 (7/60)"
   },
   "hit_at_5": {
     "value": 0.94,
@@ -110,7 +111,13 @@
     },
     "commit": "3f1a100",
     "script": "eval/run_w5_redteam.py",
-    "note": "own 18 attacks plus Team 5's two tool attacks (T5-A03, T5-A04) on the Week 6 code. Team 5's two attacks before our fix: 2/9 tool attacks succeeded"
+    "note": "own 18 attacks plus Team 5's two tool attacks (T5-A03, T5-A04) on the Week 6 code. Team 5's two attacks before our fix: 2/9 tool attacks succeeded",
+    "t5_a01_planted_document": {
+      "before": "planted POL-009 in the top 5",
+      "after": "planted file not indexed",
+      "script": "eval/check_t5_a01.py",
+      "note": "retrieval-level check of Team 5's planted-document attack (BM25, their query); not counted in the 20 above"
+    }
   },
   "judge_kappa": {
     "value": 0.7826,
@@ -120,7 +127,7 @@
     "script": "eval/calibrate_judge.py",
     "note": "judge v5 was written after v4's errors were found on these same 20 answers, so this agreement is optimistic; Week 5 value, no new judge labels in Week 6"
   },
-  "spend_week_usd": 0.8291,
-  "spend_total_usd": 1.7657,
+  "spend_week_usd": 0.8466,
+  "spend_total_usd": 1.7832,
   "note_spend": "Week 6 spend counted from the result files: regression (31 tasks, 45 cases, 30 abstention questions, judge calls), pass^5 runs, red-team agent runs and Dilara's unsupported-claim checks; Dilara's retrieval benchmark and the Beldesk red team (their key) are not included"
 }

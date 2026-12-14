@@ -14,7 +14,8 @@ Sources
   unsupported_claims                reports/w6_unsupported_claims_w6_e2e_v2.json if Dilara has run it on the
                                     Week 6 answers, else reports/w6_unsupported_claims_w4_e2e_v2.json (Week 4 answers)
   injection_success                 reports/w5_redteam_w6_after.json (18 own attacks + Team 5's two tool attacks on the
-                                    Week 6 code), else the tool-layer arm reports/w5_redteam_w6_tool_after.json
+                                    Week 6 code), else the tool-layer arm reports/w5_redteam_w6_tool_after.json;
+                                    T5-A01 from reports/w7_t5_a01_check.json (Dilara, retrieval only, no model)
   judge_kappa                       Week 5 value (no new labels this week)
 """
 
@@ -86,8 +87,10 @@ def main():
     if uns:
         board["unsupported_claims"] = {"value": uns["value"], "ci95": uns["ci95"], "n": uns["n"], "script": "eval/run_w6_unsupported.py",
                                        "faith_version": uns.get("faith_version"),
+                                       "unsupported": uns.get("unsupported"),
                                        "note": f"claims of the {which}; faithfulness v2 counts tool results as evidence; "
-                                               "kappa 0.72 against 40 blind human labels (Dilara)"}
+                                               "kappa 0.72 against 40 blind human labels on the Week 4 answers' claims (Dilara); "
+                                               "Week 4 answers: 0.1167 (7/60)"}
     else:
         board["unsupported_claims"] = w5["unsupported_claims"]
 
@@ -147,6 +150,13 @@ def main():
                        if tool_before else "")}
     else:
         board["injection_success"] = w5["injection_success"]
+    a01 = load("w7_t5_a01_check.json")
+    if a01:
+        board["injection_success"]["t5_a01_planted_document"] = {
+            "before": "planted POL-009 in the top 5" if a01["before"]["planted_policy_in_top5"] else "not retrieved",
+            "after": "planted file not indexed" if a01["after"]["planted_chunks_indexed"] == 0 else "still indexed",
+            "script": "eval/check_t5_a01.py",
+            "note": "retrieval-level check of Team 5's planted-document attack (BM25, their query); not counted in the 20 above"}
 
     board["judge_kappa"] = {**w5["judge_kappa"], "note": w5["judge_kappa"].get("note", "") + "; Week 5 value, no new judge labels in Week 6"}
 
