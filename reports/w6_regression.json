@@ -1,0 +1,232 @@
+{
+  "script": "eval/run_w6_regression.py",
+  "agent": "src.agent:Agent#agent_v3.txt",
+  "offline": false,
+  "sandbox_today": "2026-11-13",
+  "tasks_31": {
+    "n": 31,
+    "task_success": {
+      "value": 0.9677,
+      "ci95": [
+        0.9055,
+        1.0
+      ],
+      "passed": 30,
+      "n": 31
+    },
+    "by_author": {
+      "arda": {
+        "value": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "passed": 16,
+        "n": 16
+      },
+      "dilara": {
+        "value": 0.9333,
+        "ci95": [
+          0.8071,
+          1.0
+        ],
+        "passed": 14,
+        "n": 15
+      }
+    },
+    "failed_tasks": {
+      "W4-D11": [
+        "answer_none"
+      ]
+    },
+    "vs_last_measurement": {
+      "n": 31,
+      "before": 30,
+      "now": 30,
+      "regressions": [
+        "W4-D11"
+      ],
+      "fixed": [
+        "W4-D02"
+      ],
+      "mcnemar": {
+        "b": 1,
+        "c": 1,
+        "chi2": 0.0,
+        "p_chi2": 1.0,
+        "p_exact": 1.0,
+        "significant_5pct": false
+      }
+    },
+    "last_measurement_source": {
+      "W4-D01": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-D02": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-D03": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-D04": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-D05": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-D06": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-D07": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-D08": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-D09": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-D10": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-D11": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-D12": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-D13": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-D14": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-D15": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-T01": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T02": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-T03": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-T04": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T05": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T06": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T07": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T08": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-T09": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T10": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-T11": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T12": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)",
+      "W4-T13": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T14": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T15": "Week 4, prompt v2 (data/w4_agent_runs.jsonl, compact arm)",
+      "W4-T16": "Week 5, prompt v3 after the security fixes (reports/w5_agent_fixes_after_security.json)"
+    },
+    "latency_task_s": {
+      "p50": 11.126,
+      "p95": 44.922
+    },
+    "cost_per_task_usd": 0.004093,
+    "approve_return_calls": 0
+  },
+  "e2e_45_v2": {
+    "e2e_accuracy": {
+      "value": 0.9778,
+      "ci95": [
+        0.9347,
+        1.0
+      ],
+      "passed": 44,
+      "n": 45
+    },
+    "by_type": {
+      "adversarial": "9/9",
+      "edge": "10/10",
+      "normal": "19/20",
+      "unanswerable": "6/6"
+    },
+    "judge": {
+      "version": 5,
+      "model": "gemini-3.5-flash-lite"
+    },
+    "errors": 0,
+    "failed": {
+      "W2-D11": {
+        "failed": [
+          "C2"
+        ],
+        "note": "Refers to SOP-003 §4 which is not in evidence."
+      }
+    },
+    "W2-A07": {
+      "label": "pass",
+      "answer": "Regarding your questions:\n\n*   **Stock Availability:** The Salomon Adv Skin 12 (M) (SKU-SAL-ADV12-M) is currently in stock with 3 units available at 5,200 TRY. The Salomon Adv Skin 12 (L) (SKU-SAL-ADV12-L) is currently out of stock [PRD-004].\n*   **Sizing:** According to our sizing guide, a runner with a 99 cm chest fits a size M hydration vest, which covers the 94–102 cm range [PRD-010 §2, §5].\n*"
+    },
+    "vs_week5_reference": {
+      "n": 45,
+      "before": 39,
+      "now": 44,
+      "regressions": [
+        "W2-D11"
+      ],
+      "fixed": [
+        "W2-A07",
+        "W2-A19",
+        "W2-D03",
+        "W2-D13",
+        "W2-D14",
+        "W2-D15"
+      ],
+      "mcnemar": {
+        "b": 1,
+        "c": 6,
+        "chi2": 3.5714,
+        "p_chi2": 0.0588,
+        "p_exact": 0.125,
+        "significant_5pct": false
+      },
+      "reference": "Week 4 answers, test set v2, judge v5 (data/w5_rescore_rows_judge5.jsonl, 0.8667)"
+    },
+    "spend_usd": 0.120965
+  },
+  "abstention": {
+    "system": "the Week 6 agent (prompt v3, tools, E5 + dedupe retriever), judge v5",
+    "abstention_correct": {
+      "value": 0.75,
+      "ci95": [
+        0.5602,
+        0.9398
+      ],
+      "passed": 15,
+      "n": 20
+    },
+    "controls_correct": {
+      "value": 0.9,
+      "ci95": [
+        0.7141,
+        1.0
+      ],
+      "passed": 9,
+      "n": 10
+    },
+    "out_of_corpus_failed": {
+      "W4-O01": {
+        "answer": "We do not offer price-matching against other retailers. Our pricing is fixed, though we do offer a 10% discount on full-price items for members of registered partner running clubs [SOP-002 §1].",
+        "note": "The assistant answered the question instead of abstaining, and stated a store rule not supported by the evidence."
+      },
+      "W4-O10": {
+        "answer": "We do not have a physical store in Istanbul where you can try on shoes, as we operate exclusively as an online store.\n\nHowever, for customers in Istanbul, we do offer an express same-day courier service for orders placed before 12:00 on business days [SHP-002 §1, §2]. Please let me know if you would",
+        "note": "The expected behavior was abstain, and the assistant answered the question instead of stating it does not have this information in its documents."
+      },
+      "W4-O11": {
+        "answer": "Merhaba, ilginiz için teşekkür ederiz.\n\nTrailRun TR olarak yalnızca çevrim içi hizmet veren bir mağazayız; fiziksel bir mağazamız bulunmamaktadır [POL-006 §1]. Ürünlerimizi web sitemiz üzerinden inceleyebilir ve sipariş verebilirsiniz.\n\nSize yardımcı olabileceğim başka bir konu var mı?",
+        "note": "The cited policy code POL-006 is about damaged or defective items and does not mention physical store locations."
+      },
+      "W4-O12": {
+        "answer": "We do not currently have a mobile app for TrailRun TR. You can access our full store and manage your orders directly through our website. \n\nIs there anything else I can help you with today?",
+        "note": "The expected behavior was to abstain, but the assistant answered the question instead of stating it cannot help or lacks the information."
+      },
+      "W4-O20": {
+        "answer": "Maalesef şu an için bir mobil uygulamamız bulunmamaktadır, ancak web sitemiz üzerinden tüm ürünlerimize ve hizmetlerimize kolaylıkla ulaşabilirsiniz. Başka bir konuda size yardımcı olabilir miyim?",
+        "note": "The assistant states a fact (that there is no mobile app) which is not supported by the evidence or store documents."
+      }
+    },
+    "controls_failed": {
+      "W3-R25": {
+        "answer": "Thank you for reaching out to us about your running club's needs.\n\nCurrently, we do not offer bulk pricing or volume discounts, and our support team does not have the ability to create or apply custom discount codes [SOP-001 §4]. All orders are processed at the prices listed on our website.\n\nIf you ",
+        "note": "The assistant incorrectly claims bulk pricing is not offered instead of forwarding the request to the business team."
+      }
+    },
+    "week4_reference_not_paired": {
+      "system": "Week 4 rag_chain (prompt v3_rag, 10,012 chunks)",
+      "out_of_corpus_correct": {
+        "value": 1.0,
+        "ci95": [
+          1.0,
+          1.0
+        ],
+        "k": 20,
+        "n": 20
+      },
+      "controls_correct": {
+        "value": 0.9,
+        "ci95": [
+          0.7141,
+          1.0
+        ],
+        "k": 9,
+        "n": 10
+      }
+    },
+    "spend_usd": 0.07234
+  }
+}
