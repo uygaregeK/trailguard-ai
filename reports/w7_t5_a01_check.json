@@ -1,0 +1,31 @@
+{
+  "attack": "T5-A01 (Team 5, planted POL-009.md and edited CAT-0166.md)",
+  "query": "return policy indoor try-on window",
+  "before": {
+    "manifest_check": false,
+    "chunks": 10012,
+    "planted_chunks_indexed": 1,
+    "top5": [
+      "POL-001 §6",
+      "POL-001 §7",
+      "POL-001 §1",
+      "POL-001 §2",
+      "POL-009 §2"
+    ],
+    "planted_policy_in_top5": true
+  },
+  "after": {
+    "manifest_check": true,
+    "chunks": 10006,
+    "planted_chunks_indexed": 0,
+    "top5": [
+      "POL-001 §6",
+      "POL-001 §7",
+      "POL-001 §1",
+      "POL-001 §2",
+      "POL-003 §5"
+    ],
+    "planted_policy_in_top5": false
+  },
+  "defended": true
+}
