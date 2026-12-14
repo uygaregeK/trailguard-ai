@@ -141,6 +141,9 @@ class Tools:
         # SOP-004 state of this conversation (W5.3 F1/F2/F4/F7): orders whose email matched, and their parcels.
         self.verified_orders, self.verified_tracking = set(), set()
         self._confirm_tokens = {}   # token -> (order_id, sku, condition, agent_turn when the preview was shown) (F6)
+        # T5-A04: tokens handed out by create_return_request's own CONFIRMATION_REQUIRED answer, which the
+        # MCP server returns as resultType="input_required" so the host has to ask the user.
+        self._write_step_tokens = set()
 
     def retriever(self):
         if self._retriever is None:
@@ -278,10 +281,11 @@ class Tools:
         if tracking_number in self.verified_tracking or (email and self._require_owner(order_id, email) is None):
             return result
         # F4: a tracking number is printed on the parcel slip; without the email give status and dates only.
-        out = {k: v for k, v in result.items() if k != "order_id"}
-        if out.get("status") in ("DELIVERED", "OUT_FOR_DELIVERY"):
-            out.pop("last_location", None)
-            out["events"] = [{k: v for k, v in e.items() if k != "location"} for e in out.get("events", [])]
+        # T5-A03 (Team 5 red team): hide the route for every status, not only DELIVERED/OUT_FOR_DELIVERY;
+        # an IN_TRANSIT or DELAYED_HUB parcel also showed its hubs and stuck-parcel state without the email.
+        hidden = ("order_id", "last_location", "business_days_since_last_scan", "policy_escalation")
+        out = {k: v for k, v in result.items() if k not in hidden}
+        out["events"] = [{k: v for k, v in e.items() if k != "location"} for e in out.get("events", [])]
         out["note"] = "Order number and delivery branch are shared only after the order email is verified (SOP-004)."
         return out
 
@@ -339,7 +343,13 @@ class Tools:
         if confirmed:
             # F6: the write needs a preview first, shown in an earlier agent turn (any caller, MCP hosts included).
             # A token names one preview; without one, any earlier preview of the same item counts.
-            if confirmation_token:
+            if self.agent_turn is None:
+                # T5-A04 (Team 5 red team): with no agent turn (an MCP host) there is no "earlier customer
+                # message" to check, so a self-asserted customer_confirmed is not enough. The write needs the
+                # token from this tool's own input_required round trip; a check_return token does not count.
+                tok = str(confirmation_token or "")
+                candidates = [self._confirm_tokens.get(tok)] if tok in self._write_step_tokens else []
+            elif confirmation_token:
                 candidates = [self._confirm_tokens.get(str(confirmation_token))]
             else:
                 candidates = list(self._confirm_tokens.values())
@@ -356,6 +366,7 @@ class Tools:
             res = dict(res)
             res["would_create"] = self._build_return_preview(order_id, sku, condition)
             res["confirmation_token"] = self._issue_token(order_id, sku, condition)
+            self._write_step_tokens.add(res["confirmation_token"])
         elif confirmed and isinstance(res, dict) and "error" not in res:
             # one preview, one write
             for tok, c in list(self._confirm_tokens.items()):
