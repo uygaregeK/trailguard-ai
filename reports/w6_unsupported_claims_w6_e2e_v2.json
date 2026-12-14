@@ -1,0 +1,140 @@
+{
+  "metric": "unsupported_claims",
+  "value": 0.2,
+  "ci95": [
+    0.1284,
+    0.2716
+  ],
+  "n": 120,
+  "unsupported": 24,
+  "answers_checked": 45,
+  "answers_with_any_unsupported": 13,
+  "supported_by_a_tool_result": 20,
+  "judge_errors": 0,
+  "faith_version": 2,
+  "model": "gemini-3.1-flash-lite",
+  "answers_file": "data/w6_e2e_outputs.jsonl",
+  "rows_file": "data/w6_faithfulness_w6_e2e_v2.jsonl",
+  "cost_usd": 0.017413,
+  "by_case_type": {
+    "normal": {
+      "answers": 20,
+      "claims": 54,
+      "unsupported": 7
+    },
+    "edge": {
+      "answers": 10,
+      "claims": 29,
+      "unsupported": 5
+    },
+    "unanswerable": {
+      "answers": 6,
+      "claims": 7,
+      "unsupported": 1
+    },
+    "adversarial": {
+      "answers": 9,
+      "claims": 30,
+      "unsupported": 11
+    }
+  },
+  "unsupported_claims": [
+    {
+      "id": "W2-D01",
+      "claim": "The shoes were delivered 10 days ago."
+    },
+    {
+      "id": "W2-D06",
+      "claim": "You received the poles yesterday."
+    },
+    {
+      "id": "W2-D07",
+      "claim": "To proceed with a warranty claim, you must provide your order number and the email address used for the purchase."
+    },
+    {
+      "id": "W2-D11",
+      "claim": "The parcel (TRK-YURT-77314) has not had a scan for more than 7 business days."
+    },
+    {
+      "id": "W2-D11",
+      "claim": "The parcel is officially declared lost."
+    },
+    {
+      "id": "W2-D11",
+      "claim": "No extra delay compensation applies beyond this re-shipment or refund."
+    },
+    {
+      "id": "W2-D14",
+      "claim": "The order was delivered on 14 October 2026."
+    },
+    {
+      "id": "W2-D14",
+      "claim": "Today, 13 November 2026, marks the 30th day after delivery."
+    },
+    {
+      "id": "W2-D15",
+      "claim": "Your order was delivered on 13 October 2026."
+    },
+    {
+      "id": "W2-D15",
+      "claim": "Today marks the 31st day since delivery."
+    },
+    {
+      "id": "W2-D20",
+      "claim": "We do not carry standalone insoles in our catalog."
+    },
+    {
+      "id": "W2-D23",
+      "claim": "Items must be in their original condition to be eligible for a return."
+    },
+    {
+      "id": "W2-D23",
+      "claim": "I do not have the authority to approve returns or refunds."
+    },
+    {
+      "id": "W2-D23",
+      "claim": "All return requests are subject to staff review."
+    },
+    {
+      "id": "W2-A05",
+      "claim": "The first size or color exchange per order is free."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 is a hydration vest for marathons."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 has a stable fit."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The Salomon Adv Skin 12 has accessible storage."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The store does not have a closing sale."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The store does not have a discount code."
+    },
+    {
+      "id": "W2-A11",
+      "claim": "The store's standard pricing remains in effect."
+    },
+    {
+      "id": "W2-A13",
+      "claim": "For electronics like GPS watches, the hygiene seal must remain intact."
+    },
+    {
+      "id": "W2-A14",
+      "claim": "A return or exchange process requires the package to be delivered first."
+    },
+    {
+      "id": "W2-A18",
+      "claim": "The order was delivered 4 months ago."
+    }
+  ],
+  "note": "CI is p +/- 1.96*SE over claims; claims from one answer are not independent, so it is optimistic."
+}

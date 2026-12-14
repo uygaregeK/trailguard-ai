@@ -49,6 +49,24 @@ So the judge never called a supported claim unsupported in this sample, but miss
 
 The agent said the sizing guide has no size table for the Adv Skin 12. Version 2 marks this **supported**: the agent saw only PRD-010 §1, and §1 has no table. The answer is faithful to what it retrieved and still wrong. Faithfulness checks cannot catch a retrieval miss; this one was fixed on the retrieval side (`docs/w6_retrieval.md`).
 
+## Week 6 answers (agent after the W6 fixes)
+
+Same check (version 2, same judge model), on Arda's fresh answers to the same 45 cases (`data/w6_e2e_outputs.jsonl`, branch `w6-arda`): `reports/w6_unsupported_claims_w6_e2e_v2.json`.
+
+| Answers | unsupported_claims | 95% CI | Unsupported / claims | Answers with any |
+|---|:---:|:---:|:---:|:---:|
+| Week 4 | 0.117 | [0.035, 0.198] | 7 / 60 | 5 / 45 |
+| **Week 6** | **0.200** | [0.128, 0.272] | **24 / 120** | 13 / 45 |
+
+The rate went **up**. The Week 6 answers are longer (120 claims against 60) and more of them are unsupported. By case type: adversarial 11/30, normal 7/54, edge 5/29, unanswerable 1/7. What the 24 claims are:
+
+- **Claims from general knowledge, no evidence at all.** W2-A11 (6 claims, no tool or passage: "a hydration vest for marathons", "the store does not have a closing sale"), W2-D20 ("we do not carry standalone insoles"). This is the same weakness Arda found in the abstention run (15/20): the agent answers from general knowledge.
+- **Citations to documents it did not retrieve.** In 5 answers (W2-D23, W2-D24, W2-A05, W2-A13, W2-A14) the answer cites a policy section (e.g. `[POL-002 §1]`) that is not among the evidence the agent saw in that conversation; W2-D23 also cites `[W5.4]`, a label from our own prompt. The rule may be right, but the citation is not backed by what was retrieved. A post-check that every cited label was retrieved would catch these.
+- **A side effect of the T5-A03 fix.** `get_shipment` no longer returns `business_days_since_last_scan` to an unverified caller, but in W2-D11 the agent still says the parcel had "no scan for more than 7 business days" and is "officially declared lost". The scan dates are still in the result, so the number can be worked out, but the agent no longer gets it from the tool; the security fix removed the evidence for an answer it still gives.
+- **Facts from the customer's message or today's date** (W2-D01, D06, D14, D15, A18: delivery dates, "30th day after delivery"). The judge sees neither the customer message nor the sandbox date, so some of these are probably correct; the human check found the judge lenient, not strict, on Week 4, so they are counted as they are.
+
+Not checked by a human yet; the 40 labels and κ = 0.72 are for the Week 4 answers.
+
 ## Next
 
 - Re-run on the Week 6 agent answers (E5, dedupe, prompt v3) once Arda's re-run is in: `python eval/run_w6_unsupported.py --outputs <new file> --name w6_e2e`.
