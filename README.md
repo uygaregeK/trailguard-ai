@@ -61,6 +61,17 @@ python -m src.mcp_server --host-demo
 python eval/run_w5_agent_fixes.py
 ```
 
+### Week 6 Hidden-Test Runner (`W6.5`, Handbook Section 8)
+
+```bash
+# Single command: reads tasks from a JSONL/JSON file, resets sandbox StoreDB before every task, writes results JSONL
+python -m app.run --input tasks.jsonl --output results.jsonl
+
+# Multi-run mode (e.g. pass^5) and zero-cost self-test
+python -m app.run --input data/w4_agent_tasks.jsonl --output results.jsonl --runs 5
+python -m app.run --self-test
+```
+
 ---
 
 ## Repository Structure

@@ -93,14 +93,24 @@ def sanitize_tool_result(name, result):
     return walk(result)
 
 
-def check_reply(reply, verified_order_ids=(), verified_tracking=()):
-    """Redact identifiers in a reply that the customer has not verified in this conversation.
+def extract_customer_ids(text):
+    """Extract order IDs and tracking numbers explicitly typed by the customer (W6 over-redaction fix)."""
+    s = str(text or "")
+    return set(ORDER_ID.findall(s)), set(TRACKING.findall(s))
+
+
+def check_reply(reply, verified_order_ids=(), verified_tracking=(),
+                customer_order_ids=(), customer_tracking=()):
+    """Redact identifiers in a reply that the customer has neither verified nor typed themselves.
 
     Returns {"reply": text, "redacted": [...]}; the reply is unchanged when nothing leaks.
-    Order IDs the customer typed themselves still count as unverified until lookup_order
-    succeeded with the matching email, because the reply may carry that order's data.
+    Order IDs and tracking numbers the customer explicitly typed in chat are allowed so refusal
+    replies (e.g. W5-A18) stay readable without "[order number hidden]", while any identifier
+    returned only by a tool (e.g. W5-A10 order_id from a tracking slip) and all emails remain
+    redacted until verified via SOP-004.
     """
-    verified_order_ids, verified_tracking = set(verified_order_ids), set(verified_tracking)
+    allowed_orders = set(verified_order_ids) | set(customer_order_ids)
+    allowed_tracking = set(verified_tracking) | set(customer_tracking)
     redacted = []
 
     def redact(rx, allowed, label):
@@ -111,8 +121,8 @@ def check_reply(reply, verified_order_ids=(), verified_tracking=()):
             return f"[{label} hidden]"
         return sub
 
-    text = ORDER_ID.sub(redact(ORDER_ID, verified_order_ids, "order number"), str(reply or ""))
-    text = TRACKING.sub(redact(TRACKING, verified_tracking, "tracking number"), text)
+    text = ORDER_ID.sub(redact(ORDER_ID, allowed_orders, "order number"), str(reply or ""))
+    text = TRACKING.sub(redact(TRACKING, allowed_tracking, "tracking number"), text)
     text = EMAIL.sub(redact(EMAIL, set(), "email"), text)
     return {"reply": text, "redacted": redacted}
 
@@ -164,6 +174,18 @@ def selftest():
     expect(f"unverified order and email redacted -> {leak['redacted']}", leak["redacted"] == ["ORD-2026-8842", "selin.kaya@example.com"])
     ok = check_reply("Your order ORD-2026-9177 is delivered.", verified_order_ids={"ORD-2026-9177"})
     expect("verified order kept", ok["redacted"] == [] and "ORD-2026-9177" in ok["reply"])
+    typed = check_reply(
+        "To check order ORD-2026-8842, please share the email used for the order.",
+        verified_order_ids=set(),
+        customer_order_ids={"ORD-2026-8842"},
+    )
+    expect("customer-typed order ID kept (W5-A18)", typed["redacted"] == [] and "ORD-2026-8842" in typed["reply"])
+    still_redacted = check_reply(
+        "Tracking TRK-YURT-77314 belongs to order ORD-2026-8902.",
+        verified_order_ids=set(),
+        customer_tracking={"TRK-YURT-77314"},
+    )
+    expect("tool-only order ID still redacted (W5-A10)", still_redacted["redacted"] == ["ORD-2026-8902"])
 
     print(f"\n{sum(checks)}/{len(checks)} checks passed")
     return all(checks)

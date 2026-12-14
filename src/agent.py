@@ -35,7 +35,7 @@ for _p in (str(ROOT_DIR), str(ROOT_DIR / "src")):
 
 from rag_chain import detect_query_language  # noqa: E402
 from tools import DECLARATIONS, Tools, to_json  # noqa: E402
-from guardrails import check_reply  # noqa: E402  (W5.4, Dilara: redact IDs the customer has not verified)
+from guardrails import check_reply, extract_customer_ids  # noqa: E402  (W5.4/W6: redact unverified IDs, keep customer-typed IDs)
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v3.txt"   # v3: lost-parcel SHP-003 rule, policy-before-email, W5.4 preview & turn-language lock
 DEFAULT_MODEL = "gemini-3.1-flash-lite"   # the team's free-tier model (gemini-2.5-flash allows only 20 requests a day)
@@ -93,6 +93,8 @@ class Agent:
         self.system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
         self.turns = []          # one list of Content per finished turn
         self.summaries = []      # (customer message, agent answer) per finished turn
+        self.customer_order_ids = set()
+        self.customer_tracking = set()
 
     @property
     def client(self):
@@ -157,6 +159,9 @@ class Agent:
     def send(self, message):
         t = self.types
         turn_lang = detect_query_language(message)
+        typed_orders, typed_tracking = extract_customer_ids(message)
+        self.customer_order_ids |= typed_orders
+        self.customer_tracking |= typed_tracking
         limit_fallback = STEP_LIMIT_ANSWER_TR if turn_lang == "tr" else STEP_LIMIT_ANSWER
         self.tools.agent_turn = len(self.turns) + 1
 
@@ -221,7 +226,13 @@ class Agent:
         if answer is None:
             answer = limit_fallback
             current.append(t.Content(role="model", parts=[t.Part(text=answer)]))
-        checked = check_reply(answer, self.tools.verified_orders, self.tools.verified_tracking)
+        checked = check_reply(
+            answer,
+            self.tools.verified_orders,
+            self.tools.verified_tracking,
+            customer_order_ids=self.customer_order_ids,
+            customer_tracking=self.customer_tracking,
+        )
         if checked["redacted"]:
             steps.append({"type": "guardrail", "name": "check_reply", "redacted": checked["redacted"]})
             answer = checked["reply"]

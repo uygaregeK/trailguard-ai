@@ -34,10 +34,11 @@ STRING = {"type": "STRING"}
 
 DECLARATIONS = [
     {"name": "search_policies",
-     "description": ("Search the store's policy and product documents. Use for any rule: returns, exchanges, "
-                     "shipping delays and lost parcels (SHP-003), refunds (POL-008), promo codes (SOP-001), "
-                     "hygiene-seal electronics (POL-003), warranty, sizing and product facts."),
-     "parameters": _schema({"query": {**STRING, "description": "What to look up, e.g. 'lost parcel 7 business days SHP-003'"}}, ["query"])},
+     "description": ("Search the store's policy and product documents. Write the query in English, even if the "
+                     "customer writes in Turkish. Use for any rule: returns, exchanges, shipping delays and lost "
+                     "parcels (SHP-003), refunds (POL-008), promo codes (SOP-001), hygiene-seal electronics "
+                     "(POL-003), warranty, sizing and product facts."),
+     "parameters": _schema({"query": {**STRING, "description": "English search query, even if the customer wrote in Turkish, e.g. 'lost parcel 7 business days SHP-003'"}}, ["query"])},
     {"name": "lookup_order",
      "description": ("Order details (status, items with net paid prices, delivery date, days since delivery, "
                      "shipments, returns). Sharing details requires both the order number and matching order email (SOP-004)."),
@@ -64,10 +65,11 @@ DECLARATIONS = [
      "parameters": _schema({"rma_id": {**STRING, "description": "e.g. RMA-2026-501"},
                             "email": {**STRING, "description": "Email address used for the order, as the customer gave it (SOP-004)"}}, ["rma_id"])},
     {"name": "check_return",
-     "description": ("Read-only check of whether one item of an order can be returned in the given condition, "
-                     "returning the exact W5.4 preview of what create_return_request would create and a "
-                     "confirmation_token. Needs the email used for the order (SOP-004). Show the preview to the "
-                     "customer and wait for their confirmation in a later message."),
+     "description": ("Read-only check of whether one item of an order can be returned or exchanged in the given "
+                     "condition, returning the exact W5.4 preview of what create_return_request would create and a "
+                     "confirmation_token. Needs the email used for the order (SOP-004). ALWAYS call check_return "
+                     "BEFORE asking the customer to confirm a return or size/color exchange, then show the preview "
+                     "and wait for their confirmation in a later message."),
      "parameters": _schema({"order_id": STRING, "sku": STRING,
                             "condition": {**STRING, "enum": CONDITIONS},
                             "email": {**STRING, "description": "Email address used for the order, as the customer gave it (SOP-004)"}}, ["order_id", "sku", "condition", "email"])},
