@@ -264,6 +264,13 @@ class Tools:
         return out
 
     def _get_shipment(self, tracking_number, email=""):
+        if isinstance(tracking_number, str) and tracking_number.strip().upper().startswith("ORD-"):
+            oid = tracking_number.strip()
+            return {
+                "error": "INVALID_TRACKING_NUMBER",
+                "message": (f"'{oid}' is an order ID, not a tracking number. "
+                            f"Call lookup_order(order_id='{oid}', email=...) to get the order and its shipments."),
+            }
         result = _annotate_shipment(self.db.get_shipment(tracking_number))
         if not isinstance(result, dict) or "error" in result:
             return result
