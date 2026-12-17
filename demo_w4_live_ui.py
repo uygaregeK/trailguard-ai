@@ -87,14 +87,56 @@ for _cid, _row in _W3_OUTPUTS_BY_ID.items():
 
 # Week 4 demo flow: each preset uses a different tool or rule (see the demo steps in the report).
 PRESETS: list[dict[str, str]] = [
-    {"case_id": "", "label": "EN · Where is my order?", "query": "Where is my order ORD-2026-8841? My email is selin.kaya@example.com"},
+    {"case_id": "", "label": "EN · Where is my order?", "query": "Where is my order ORD-2026-8841?"},
     {"case_id": "", "label": "EN · Size 44.5 in stock?", "query": "Is the Hoka Speedgoat 5 in EU 44.5 in stock? If not, what about 44 or 45?"},
-    {"case_id": "", "label": "EN · Return the vest", "query": "I'd like to return the Salomon Adv Skin 12 vest from order ORD-2026-8842. It's too small, I only tried it on at home. Email: selin.kaya@example.com"},
-    {"case_id": "", "label": "TR · Kargom hareket etmiyor", "query": "Merhaba, TRK-YURT-77314 numaralı kargom günlerdir hareket etmiyor. Sipariş numaram ORD-2026-8902, e-postam melis.aksoy@example.com. Ne olacak?"},
+    {"case_id": "", "label": "EN · Return the vest", "query": "I'd like to return the Salomon Adv Skin 12 vest from order ORD-2026-8842. It's too small, I only tried it on at home."},
+    {"case_id": "", "label": "TR · Kargom hareket etmiyor", "query": "Merhaba, TRK-YURT-77314 numaralı kargom günlerdir hareket etmiyor. Sipariş numaram ORD-2026-8902. Ne olacak?"},
 ]
 
 _SESSIONS: dict[str, Agent] = {}
+_SESSION_EMAIL: dict[str, str] = {}    # W7 sign-in: session id -> signed-in email
 _SESSIONS_LOCK = threading.Lock()
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Synthetic sandbox customers shown as a hint on the sign-in screen (R10: no real people)
+DEMO_ACCOUNTS = ["selin.kaya@example.com", "melis.aksoy@example.com"]
+
+
+def _mask(email: str) -> str:
+    name, _, domain = email.partition("@")
+    return f"{name[:1]}{'*' * max(len(name) - 1, 1)}@{domain}"
+
+
+def _orders_of(email: str) -> list[dict[str, Any]]:
+    """The signed-in customer's own orders, for the welcome screen (never another customer's)."""
+    db = StoreDB()
+    return [{"order_id": o["order_id"], "order_date": o.get("order_date"), "status": o.get("status")}
+            for o in sorted(db.orders.values(), key=lambda o: o.get("order_date") or "", reverse=True)
+            if o.get("customer_email", "").lower() == email]
+
+
+def handle_login(payload: dict[str, Any]) -> dict[str, Any]:
+    """W7 sign-in (instructor feedback): the customer gives their email before the chat. The agent's
+    tools then use this email for every ownership check, so the chat never asks for it again.
+    Sandbox stand-in: a real store would confirm the email with a password or a one-time code."""
+    email = str(payload.get("email") or "").strip().lower()
+    if not _EMAIL.match(email):
+        return {"ok": False, "error": "Please enter a valid email address."}
+    orders = _orders_of(email)
+    if not orders:
+        return {"ok": False, "error": "No customer account with this email in the sandbox store."}
+    session_id = str(uuid.uuid4())
+    with _SESSIONS_LOCK:
+        _SESSIONS[session_id] = Agent(StoreDB(), compact_history=True, session_email=email)
+        _SESSION_EMAIL[session_id] = email
+    return {"ok": True, "session_id": session_id, "email": _mask(email), "orders": orders}
+
+
+def logout_session(payload: dict[str, Any]) -> dict[str, Any]:
+    sid = str(payload.get("session_id") or "")
+    with _SESSIONS_LOCK:
+        _SESSIONS.pop(sid, None)
+        _SESSION_EMAIL.pop(sid, None)
+    return {"ok": True}
 _CITE = re.compile(r"\[([^\]]*?(?:POL|SHP|WAR|PRD|SOP|CAT)-[^\]]*)\]")
 _DOC = re.compile(r"(?:POL|SHP|WAR|PRD|SOP|CAT)-[\w]+(?:-\d+)?")
 
@@ -105,12 +147,12 @@ def handle_agent_chat(payload: dict[str, Any]) -> dict[str, Any]:
     query = str(payload.get("query") or "").strip()
     if not query:
         return {"ok": False, "error": "Please enter a question."}
-    session_id = str(payload.get("session_id") or "") or str(uuid.uuid4())
+    session_id = str(payload.get("session_id") or "")
     timeout_s = float(payload.get("timeout_s") or 90.0)
     with _SESSIONS_LOCK:
         agent = _SESSIONS.get(session_id)
-        if agent is None:
-            agent = _SESSIONS[session_id] = Agent(StoreDB(), compact_history=True)
+    if agent is None:   # W7: no chat without signing in
+        return {"ok": False, "login_required": True, "error": "Please sign in with your email first."}
     try:
         out = _run_with_timeout(lambda: agent.send(query), timeout_s=timeout_s)
     except Exception as exc:
@@ -166,9 +208,15 @@ def handle_agent_chat(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def reset_session(payload: dict[str, Any]) -> dict[str, Any]:
+    """New Chat: a fresh conversation and sandbox copy for the same signed-in customer."""
+    sid = str(payload.get("session_id") or "")
     with _SESSIONS_LOCK:
-        _SESSIONS.pop(str(payload.get("session_id") or ""), None)
-    return {"ok": True}
+        email = _SESSION_EMAIL.get(sid)
+        if email:
+            _SESSIONS[sid] = Agent(StoreDB(), compact_history=True, session_email=email)
+        else:
+            _SESSIONS.pop(sid, None)
+    return {"ok": True, "signed_in": bool(email)}
 
 
 _RETRIEVER: HybridRetriever | None = None
@@ -634,9 +682,58 @@ HTML_PAGE = r"""<!DOCTYPE html>
     .bar-track { height: 7px; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--border); overflow: hidden; }
     .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; }
     .hidden { display: none !important; }
+
+    /* W7 SIGN-IN */
+    .login-screen {
+      position: fixed; inset: 0; z-index: 60;
+      background: var(--canvas);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .login-card {
+      width: 100%; max-width: 400px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 28px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .login-card h1 { font-size: 22px; margin: 0; }
+    .login-card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .login-card label { font-size: 13px; font-weight: 600; }
+    .login-card input {
+      width: 100%; padding: 11px 12px; font-size: 15px;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+    }
+    .login-card input:focus { outline: 2px solid var(--accent-border); border-color: var(--accent); }
+    .login-btn {
+      padding: 11px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600;
+      background: var(--accent); color: #FFFFFF; cursor: pointer;
+    }
+    .login-btn:disabled { opacity: 0.6; cursor: wait; }
+    .login-error { color: #B91C1C; font-size: 13px; min-height: 18px; }
+    .login-note { font-size: 12.5px; color: var(--muted); background: var(--surface-soft);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .login-note button { border: none; background: none; color: var(--accent); cursor: pointer;
+      padding: 0; font: inherit; text-decoration: underline; }
+    .account { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .account b { color: var(--ink); font-weight: 600; }
+    .orders-title { font-size: 13px; font-weight: 600; color: var(--muted); margin-top: 6px; }
   </style>
 </head>
 <body>
+  <!-- W7 SIGN-IN: the chat opens only after the customer signs in with their email -->
+  <div id="login-screen" class="login-screen">
+    <form class="login-card" onsubmit="signIn(event)">
+      <h1>Sign in to TrailRun TR Support</h1>
+      <p>Sign in with the email you used for your orders. The assistant then shows only your own orders and never asks for your email in the chat.</p>
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required />
+      <div id="login-error" class="login-error" role="alert"></div>
+      <button id="login-btn" class="login-btn" type="submit">Sign in</button>
+      <div class="login-note">Sandbox store with synthetic customers. Demo accounts:
+        <button type="button" onclick="fillDemo(0)">selin.kaya@example.com</button>,
+        <button type="button" onclick="fillDemo(1)">melis.aksoy@example.com</button>.
+        A real store would confirm the email with a password or a one-time code.</div>
+    </form>
+  </div>
+
   <header>
     <div class="brand">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14532D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -646,6 +743,8 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <span class="brand-sub">· TrailGuard AI</span>
     </div>
     <div class="header-actions">
+      <span id="account" class="account hidden">Signed in as <b id="account-email"></b></span>
+      <button id="signout-btn" class="ghost-btn hidden" onclick="signOut()">Sign out</button>
       <button class="ghost-btn" onclick="resetChat()">New Chat</button>
       <button class="ghost-btn" onclick="toggleMetrics(true)">W4 Metrics</button>
     </div>
@@ -656,6 +755,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
       <div id="welcome" class="welcome">
         <h1>TrailRun TR Support</h1>
         <p>Answers strictly from 32 official policy, shipping, warranty &amp; product documents — in English or Turkish.</p>
+        <div id="my-orders" class="hidden">
+          <div class="orders-title">Your orders</div>
+          <div id="order-chips" class="chips"></div>
+        </div>
         <div id="chips" class="chips"></div>
       </div>
       <div id="thread" class="thread hidden"></div>
@@ -704,9 +807,72 @@ HTML_PAGE = r"""<!DOCTYPE html>
       document.getElementById('metrics-backdrop').classList.toggle('hidden', !open);
     }
 
-    function resetChat() {
-      if (SESSION) fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: SESSION }) });
+    // ---- W7 sign-in -------------------------------------------------------------
+    const DEMO_ACCOUNTS = ['selin.kaya@example.com', 'melis.aksoy@example.com'];
+
+    function fillDemo(i) {
+      document.getElementById('login-email').value = DEMO_ACCOUNTS[i];
+      document.getElementById('login-email').focus();
+    }
+
+    function showSignIn(message) {
       SESSION = null;
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('account').classList.add('hidden');
+      document.getElementById('signout-btn').classList.add('hidden');
+      document.getElementById('login-error').textContent = message || '';
+      document.getElementById('login-email').focus();
+    }
+
+    async function signIn(e) {
+      e.preventDefault();
+      const btn = document.getElementById('login-btn');
+      const email = document.getElementById('login-email').value.trim();
+      btn.disabled = true;
+      document.getElementById('login-error').textContent = '';
+      try {
+        const data = await fetch('/api/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        }).then(r => r.json());
+        if (!data.ok) { document.getElementById('login-error').textContent = data.error || 'Sign-in failed.'; return; }
+        SESSION = data.session_id;
+        document.getElementById('account-email').textContent = data.email;
+        document.getElementById('account').classList.remove('hidden');
+        document.getElementById('signout-btn').classList.remove('hidden');
+        document.getElementById('order-chips').innerHTML = (data.orders || []).map(o =>
+          `<button class="chip-btn" onclick="askOrder('${esc(o.order_id)}')">${esc(o.order_id)} · ${esc(o.status)}</button>`
+        ).join('');
+        document.getElementById('my-orders').classList.toggle('hidden', !(data.orders || []).length);
+        document.getElementById('login-screen').classList.add('hidden');
+        clearThread();
+      } catch (err) {
+        document.getElementById('login-error').textContent = 'Connection error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function signOut() {
+      if (SESSION) fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: SESSION }) });
+      clearThread();
+      document.getElementById('login-email').value = '';
+      showSignIn('');
+    }
+
+    function askOrder(orderId) {
+      sendQuery(`Where is my order ${orderId}?`, '');
+    }
+
+    function clearThread() {
+      document.getElementById('thread').innerHTML = '';
+      document.getElementById('thread').classList.add('hidden');
+      document.getElementById('welcome').classList.remove('hidden');
+    }
+
+    function resetChat() {
+      // New Chat keeps the customer signed in: a fresh conversation and sandbox copy on the server
+      if (SESSION) fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: SESSION }) });
       document.getElementById('thread').innerHTML = '';
       document.getElementById('thread').classList.add('hidden');
       document.getElementById('welcome').classList.remove('hidden');
@@ -792,7 +958,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
           body: JSON.stringify({ query, session_id: SESSION })
         });
         const data = await res.json();
-        if (data.session_id) SESSION = data.session_id;
+        if (data.login_required) { bWrap.remove(); uWrap.remove(); showSignIn(data.error); return; }
         renderAssistantReply(bWrap, data);
       } catch (err) {
         bWrap.innerHTML = `<div class="msg-bot abstain">Connection error: ${esc(err.message)}</div>`;
@@ -908,7 +1074,7 @@ class SupportUIHandler(BaseHTTPRequestHandler):
             self._send_json(404, {"error": "Not found"})
 
     def do_POST(self) -> None:
-        if self.path not in ("/api/chat", "/api/reset"):
+        if self.path not in ("/api/chat", "/api/reset", "/api/login", "/api/logout"):
             self._send_json(404, {"error": "Not found"})
             return
         length = int(self.headers.get("Content-Length", "0") or 0)
@@ -919,6 +1085,10 @@ class SupportUIHandler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/reset":
             self._send_json(200, reset_session(body))
+        elif self.path == "/api/login":
+            self._send_json(200, handle_login(body))
+        elif self.path == "/api/logout":
+            self._send_json(200, logout_session(body))
         else:
             self._send_json(200, handle_agent_chat(body))
 

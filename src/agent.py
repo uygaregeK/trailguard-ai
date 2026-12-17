@@ -69,6 +69,17 @@ def make_client():
         api_version="v1beta", retry_options=types.HttpRetryOptions(attempts=1)))
 
 
+# W7: added to the system instruction when the customer signed in through the demo UI.
+SIGNED_IN_NOTE = (
+    "\n\n[SIGNED-IN CUSTOMER: The customer has signed in with their email, so their identity is already "
+    "verified (SOP-004). Do NOT ask for an email address, and leave the email argument of the tools empty: "
+    "the tools fill in the signed-in email themselves. You can share details only of orders placed with "
+    "this email. If the customer asks about an order, parcel or return that the tools say is not theirs, "
+    "say that you can only help with orders of the signed-in account and share nothing about it. "
+    "Still ask for the order number when it is needed.]"
+)
+
+
 class Agent:
     def __init__(
         self,
@@ -80,10 +91,13 @@ class Agent:
         model=None,
         client=None,
         retriever=None,
+        session_email=None,
     ):
         from google.genai import types
         self.types = types
-        self.tools = Tools(db, retriever=retriever)
+        # W7 sign-in: the demo UI signs the customer in with their email before the chat
+        self.tools = Tools(db, retriever=retriever, session_email=session_email)
+        self.session_email = self.tools.session_email
         self.compact_history = compact_history
         self.max_steps = max_steps
         self.max_tokens = max_tokens
@@ -125,6 +139,8 @@ class Agent:
             f"[ACTIVE TURN LANGUAGE: The customer's latest message is in {lang_name}. "
             f"Write your entire response in {lang_name}.]"
         )
+        if self.session_email:
+            instruction += SIGNED_IN_NOTE
         kwargs = {"system_instruction": instruction, "temperature": 0.0,
                   "tools": [t.Tool(function_declarations=[t.FunctionDeclaration(**d) for d in DECLARATIONS])],
                   "automatic_function_calling": t.AutomaticFunctionCallingConfig(disable=True)}
