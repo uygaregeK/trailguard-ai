@@ -43,7 +43,9 @@ def main():
     todo = [c for c in sheet if c["claim_id"] not in done]
     print(f"{len(sheet)} claims on the sheet, {len(done)} already labeled, {len(todo)} to go.\n")
     print("Rule: 'supported' only if one of the items below (a passage, or a 'tool' result) states the claim (or it follows")
-    print("directly, e.g. simple arithmetic). True-sounding but not in the passages = unsupported.\n")
+    print("directly, e.g. simple arithmetic). True-sounding but not in the passages = unsupported.")
+    print("W7 sheets also show 'customer message' and 'store date': they support only facts about the customer's")
+    print("own case and date arithmetic, never a store rule, price, stock or status.\n")
 
     for i, c in enumerate(todo, 1):
         print("=" * 78)
