@@ -1,0 +1,18 @@
+{
+  "n": 40,
+  "labelers": [
+    "Dilara Yıldız"
+  ],
+  "faith_version": 3,
+  "label_check": true,
+  "po": 0.9,
+  "pe": 0.6788,
+  "kappa": 0.6887,
+  "confusion": {
+    "human_supported__judge_supported": 30,
+    "human_unsupported__judge_unsupported": 6,
+    "human_supported__judge_unsupported": 3,
+    "human_unsupported__judge_supported": 1
+  },
+  "labels_file": "data/w7_claim_labels_human.jsonl"
+}
