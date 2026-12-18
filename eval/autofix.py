@@ -343,8 +343,25 @@ def trace_view(row, max_result=700, case=None):
     return "\n".join(lines)
 
 
+FIXER_CACHE = DATA / "autofix_fixer_cache.jsonl"
+
+
 def call_fixer(system, message):
-    """One model call that must return a JSON object. Returns (obj or None, cost)."""
+    """One model call that must return a JSON object. Returns (obj or None, cost).
+    Answers are cached by the exact prompt, so a run that stopped (quota) resumes with the same rules
+    and therefore the same candidate prompt and the same cached test runs."""
+    key = hashlib.sha256((FIXER_MODEL + "\n" + system + "\n" + message).encode("utf-8")).hexdigest()
+    if not offline():
+        for r in load_jsonl(FIXER_CACHE):
+            if r.get("key") == key and r.get("obj") is not None:
+                return r["obj"], 0.0
+    obj, cost = _call_fixer_uncached(system, message)
+    if obj is not None and not offline():
+        append_jsonl(FIXER_CACHE, {"key": key, "model": FIXER_MODEL, "obj": obj, "cost_usd": round(cost, 6)})
+    return obj, cost
+
+
+def _call_fixer_uncached(system, message):
     if offline():
         if "rules" in system and "Rewrite the rules" in system:
             return {"analysis": "offline stand-in", "rules": ["When a stand-in test runs, answer briefly."]}, 0.0
@@ -644,6 +661,10 @@ def write_report(report):
          f"prompt before: `{report['prompt_before']}` · gate: {report['gate_level']}"
          + (" · **OFFLINE stand-ins (test of the script, not a result)**" if report["offline"] else ""), "",
          f"**Decision: {report['decision']}**", ""]
+    if report.get("resumed_candidate"):
+        L += [f"Resumed run: the first attempt stopped on the model's daily quota before writing its report; round 1 "
+              f"tests the same candidate (`{report['resumed_candidate']}`), and the tests it had already run come from "
+              "`data/autofix_runs.jsonl`. Its diagnoses are in `data/autofix_full_run.log`.", ""]
     if report.get("applied"):
         L += [f"Active prompt is now `prompts/{report['applied']}` (named in `prompts/ACTIVE_PROMPT`). "
               f"Undo: `python3 eval/autofix.py --rollback`.", ""]
@@ -750,14 +771,25 @@ def run_once(args):
         report["decision"] = "nothing to fix (no failed task for the active prompt and model in these logs)"
         return report, write_report(report)
 
-    print("[2 diagnose]")
-    for f in targets:
-        g = diagnose(f, base_text)
-        report["diagnoses"].append(g)
-        report["cost"]["fixer_usd"] += g["cost_usd"]
-        print(f"  {f['task_id']}: {g.get('category')} — {short(g.get('root_cause', ''), 140)}")
-
-    rules = dedupe([g.get("rule") for g in report["diagnoses"] if g.get("prompt_fixable")])
+    if args.resume_candidate:
+        # A run that stopped (quota) before its report: test the same candidate again; every test it already
+        # ran comes from the cache. Its diagnoses are in that run's log, not repeated here.
+        cand = Path(args.resume_candidate)
+        cand = cand if cand.is_absolute() else ROOT_DIR / cand
+        text = cand.read_text(encoding="utf-8")
+        if not text.startswith(base_text.rstrip()) or BLOCK_HEADER not in text:
+            sys.exit(f"{rel(cand)} is not the active prompt plus an AUTOFIX block")
+        rules = [ln[2:].strip() for ln in text.split(BLOCK_HEADER, 1)[1].splitlines() if ln.startswith("- ")]
+        report["resumed_candidate"] = rel(cand)
+        print(f"[2 diagnose] skipped: resuming candidate {cand.name} ({len(rules)} rules; diagnoses in the earlier run's log)")
+    else:
+        print("[2 diagnose]")
+        for f in targets:
+            g = diagnose(f, base_text)
+            report["diagnoses"].append(g)
+            report["cost"]["fixer_usd"] += g["cost_usd"]
+            print(f"  {f['task_id']}: {g.get('category')} — {short(g.get('root_cause', ''), 140)}")
+        rules = dedupe([g.get("rule") for g in report["diagnoses"] if g.get("prompt_fixable")])
 
     runner = None if args.dry_run else Runner(model)
     today = started[:10]
@@ -770,7 +802,8 @@ def run_once(args):
         if not kept:
             entry["note"] = "No rule passed the code guard; nothing to test."
             break
-        cand_text = build_candidate(base_text, kept, today)
+        cand_text = (Path(ROOT_DIR / report["resumed_candidate"]).read_text(encoding="utf-8")
+                     if rnd == 1 and report.get("resumed_candidate") else build_candidate(base_text, kept, today))
         CANDIDATES.mkdir(parents=True, exist_ok=True)
         cand_path = CANDIDATES / f"candidate_{sha8(cand_text)}.txt"
         cand_path.write_text(cand_text, encoding="utf-8")
@@ -871,6 +904,7 @@ def main():
     ap.add_argument("--logs", nargs="+", help=f"run-log JSONL files (default: {', '.join(rel(p) for p in DEFAULT_LOGS)})")
     ap.add_argument("--model", help="agent model for the gate (default: the model of the logged rows)")
     ap.add_argument("--tasks", nargs="+", help="only these failed tasks")
+    ap.add_argument("--resume-candidate", help="test this saved candidate again instead of diagnosing (after a quota stop)")
     ap.add_argument("--log-prompt", help="read log rows of this prompt file (default: the active prompt)")
     ap.add_argument("--gate", choices=["quick", "full"], default="quick")
     ap.add_argument("--k", type=int, default=K_TARGET, help="runs per failed task in the gate")
