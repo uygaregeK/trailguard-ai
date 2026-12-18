@@ -1,116 +1,87 @@
-# TrailGuard AI — Online Store Support Assistant (UC1)
+# TrailGuard AI — support agent for an online store (UC1)
 
-**Course:** AIC 390 Prompt Engineering  
-**Use Case:** UC1 — Online Store Support Agent (Target Niche: *TrailRun TR*, Boutique Trail Running & Outdoor Gear Online Store)  
-**Team Members & Roles:**
-- **Uygar Ege Kocakır** — Agent and tools lead (`task_success`, `cost_per_task_usd`, `latency_p50_s`, `spend_week_usd`, `spend_total_usd`)
-- **Dilara Yıldız** — Data and retrieval lead (`hit_at_5`, `mrr`, `unsupported_claims`)
-- **Arda Agovic** — Evaluation and safety lead (`test_set_size`, `e2e_accuracy`, `abstention_correct`, `pass_k`, `injection_success`)
+**Course:** AIC 390 Prompt Engineering · **Use case:** UC1, online store support · **First customer:** *TrailRun TR*, an Istanbul trail-running and outdoor-gear store (synthetic data, rule R10)
+
+**Team**
+- **Uygar Ege Kocakır** — agent and tools lead (`task_success`, `cost_per_task_usd`, `latency_p50_s`, spend)
+- **Dilara Yıldız** — data and retrieval lead (`hit_at_5`, `mrr`, `unsupported_claims`)
+- **Arda Agovic** — evaluation and safety lead (`test_set_size`, `e2e_accuracy`, `abstention_correct`, `pass_k`, `injection_success`)
+
+TrailGuard answers store-policy questions from 32 store documents and 1,640 catalog pages (hybrid search with a reranker, numbered citations), looks up orders, parcels, stock and returns through 8 tools on a sandbox database, and opens return requests only after a preview and the customer's confirmation; staff approve every return. Customers sign in with their email in the demo, and every tool checks that the order belongs to them (SOP-004). An autofix agent reads the evaluation logs, writes prompt rules for the failures, tests them and applies them only if nothing else breaks.
+
+Final report: [`reports/final-report.md`](reports/final-report.md) · Business case: [`reports/business-case.md`](reports/business-case.md) · Scoreboard: [`reports/scoreboard_final.json`](reports/scoreboard_final.json), [`reports/scoreboard_history.md`](reports/scoreboard_history.md)
 
 ---
 
-## Quick Setup & Run (Rule R19: $\le 10$ Commands)
+## Setup and run (rule R19: 10 commands)
+
+Python 3.11–3.13 and a Google AI Studio key ([aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey)).
 
 ```bash
-# 1. Create and activate a virtual environment
+git clone https://github.com/uygaregeK/trailguard-ai.git
+cd trailguard-ai
 python3 -m venv .venv
-source .venv/bin/activate
-
-# 2. Install dependencies
+source .venv/bin/activate                     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-# 3. Configure your API key (Rule R13: .env is git-ignored)
-cp .env.example .env
-# Edit .env and paste your GEMINI_API_KEY from https://aistudio.google.com/app/apikey
-
-# 4. Run Week 1 Baseline across temperatures 0, 0.7, and 1.2 (W1.5 & W1.6)
-python3 eval/run_w1_baseline.py
-
-# 5. Deterministically recompute scoreboard & token/cost metrics from saved outputs
-python3 eval/run_w1_baseline.py --recompute
+cp .env.example .env                          # then put your GEMINI_API_KEY in .env (never commit it, R13)
+python src/retriever.py "warm up" --mode hybrid_rerank --k 1   # first run only: downloads the E5 and reranker models
+python -m app.run --self-test                 # no API calls: loader, sandbox reset, tools
+python -m app.run --input tasks.jsonl --output results.jsonl   # hidden tests (W6.5); add --runs 3 for repeats
+python demo_w4_live_ui.py                     # live demo at http://127.0.0.1:8765
 ```
 
-> **Environment Note:** Always run live commands from the **activated virtual or conda environment** (e.g., `.venv` or conda `(base)`) where `pip install -r requirements.txt` was executed so the active `python` interpreter has `google-genai`. Offline flags (`--offline`, deterministic fallback) run without `google-genai` or an API key.
-
-### Week 2 & Week 3 Quick Checks
-
-```bash
-# Week 2 request classifier (offline deterministic check / live Gemini API check)
-python -m src.classifier
-python -m src.classifier --live
-
-# Week 3 grounded RAG chain (offline retrieval + formatting check / live Gemini check)
-python -m src.rag_chain --offline
-python -m src.rag_chain
-
-# Interactive Week 3 Support UI (run with `--host 0.0.0.0` to share over same Wi-Fi)
-python demo_w3_rag_ui.py
-```
-
-### Week 4 & Week 5 Agent + MCP Quick Checks
-
-```bash
-# Live multi-turn Agent UI (8 sandbox tools, W5.4 confirmation preview, history compaction)
-python demo_w4_live_ui.py
-
-# W5.1 & W5.2: MCP server (mcp>=2.3.0, 2026-07-28 spec revision) stdio self-test & live host demo
-python -m src.mcp_server --self-test
-python -m src.mcp_server --host-demo
-
-# Week 5 Priority 1 agent fixes & guardrail verification (writes reports/w5_agent_fixes.json)
-python eval/run_w5_agent_fixes.py
-```
-
-### Week 6 Hidden-Test Runner (`W6.5`, Handbook Section 8)
-
-```bash
-# Single command: reads tasks from a JSONL/JSON file, resets sandbox StoreDB before every task, writes results JSONL
-python -m app.run --input tasks.jsonl --output results.jsonl
-
-# Multi-run mode (e.g. pass^5) and zero-cost self-test
-python -m app.run --input data/w4_agent_tasks.jsonl --output results.jsonl --runs 5
-python -m app.run --self-test
-```
+- The E5 embeddings of the reviewed corpus are in the repository (`data/cache/`), so the first search takes seconds, not minutes; the warm-up only downloads the two models (a few hundred MB, once).
+- `app.run` resets the sandbox store before every task and run. Task format: one JSON object per line with `id` and `turns` (a list of customer messages), or `input` for a single message.
+- In the demo, sign in with one of the listed demo accounts (for example `selin.kaya@example.com`); the agent then sees only that customer's orders.
 
 ---
 
-## Repository Structure
+## What to run for each result
+
+Every number in the reports comes from a script in this repository (rule R8). Commands with `--recompute` rebuild a report from the saved rows without API calls.
+
+| Result | Command | Writes |
+|---|---|---|
+| Final scoreboard (all stages, resumable) | `python eval/run_final.py` | `reports/scoreboard_final.json`, `reports/final_*.json`, `reports/final_vs_w6.json` |
+| Scoreboard over 7 weeks and chart | `python eval/make_scoreboard_final.py` | `reports/scoreboard_history.md`, `docs/final_scoreboard.png` |
+| Autofix agent (instructor feedback, week 6) | `python eval/autofix.py --gate full` · undo: `python eval/autofix.py --rollback` | `reports/autofix_*.md`, `prompts/agent_v4_autofix*.txt`, `prompts/ACTIVE_PROMPT` |
+| pass^5 (20 tasks × 5 runs) | `python eval/run_w6_pass5.py --model gemini-3.5-flash-lite` | `reports/w6_pass5_35-flash-lite.json` |
+| Regression (31 tasks, 45 cases, 30 abstention questions) | `python eval/run_w6_regression.py` | `reports/w6_regression.json` |
+| Red team (own + Team 5 attacks) | `python eval/run_w5_redteam.py --arm NAME` | `reports/w5_redteam_NAME.json` |
+| Unsupported claims (faithfulness v3) | `python eval/run_w6_unsupported.py --version 3 --outputs data/w6_e2e_outputs.jsonl --name w6_e2e` | `reports/w6_unsupported_claims_w6_e2e_v3.json` |
+| Retrieval benchmark (50 questions) | `python eval/eval_retrieval.py` | `reports/w6_retrieval_e5_dedupe.json` |
+| MCP server | `python -m src.mcp_server --self-test` · `python -m src.mcp_server --host-demo` | — |
+| Offline check of any harness | `TRAILGUARD_OFFLINE=1 python eval/<script>.py` | stand-in results, never reported |
+
+The agent model is `gemini-3.1-flash-lite` (`src/agent.py`, override with `TRAILGUARD_AGENT_MODEL`); judge v5 and the pass^5 and red-team runs use `gemini-3.5-flash-lite`.
+
+---
+
+## Repository map
 
 ```text
-├── README.md                      # Setup guide and deliverable index (W1.8)
-├── requirements.txt               # Minimal dependencies
-├── .env.example                   # Environment template (Rule R13)
-├── docs/
-│   ├── appendix_c_preferences.md  # Use case preference form (Appendix C)
-│   ├── team_agreement.md          # W1.1: Roles, meetings, decision rules, IP
-│   ├── use_case_brief.md          # W1.2: First customer, persona, 5 user stories, scope
-│   ├── data_inventory.md          # W1.4: RAG corpus plan, DB schema, action API, untrusted inputs
-│   └── cost_and_failures.md       # W1.6 & W1.7: Cost formula + 7 Module-1 predicted failures
-├── data/
-│   ├── w1_inputs.jsonl            # W1.3: 25 labeled realistic user inputs
-│   └── w1_baseline_outputs.json   # W1.5: Saved outputs across T=0.0, 0.7, 1.2
-├── prompts/
-│   └── v1_baseline.txt            # W1.5: Baseline system prompt
-├── src/
-│   └── llm.py                     # Minimal Gemini API wrapper with token & cost tracking
-├── eval/
-│   └── run_w1_baseline.py         # W1.5 & W1.6: Reproducible evaluation script
-└── reports/
-    └── week-1.md                  # Weekly report following report_template.md (Rule R7)
+app/run.py                 hidden-test runner (W6.5)
+src/agent.py               agent loop: step, token and time limits, compaction, language lock; reads prompts/ACTIVE_PROMPT
+src/tools.py               8 tools, SOP-004 ownership checks, preview + confirmation before the only write, sign-in session
+src/db.py                  sandbox store (orders, shipments, stock, returns); returns wait for staff approval
+src/retriever.py           BM25 + E5 embeddings, RRF fusion, dedupe, cross-encoder reranker; reviewed-corpus manifest
+src/guardrails.py          untrusted text wrapped as data, injection flags, unverified IDs redacted from replies
+src/mcp_server.py          the same tools as an MCP server (spec 2026-07-28), risk tiers, input_required preview
+src/judge.py, src/faithfulness.py   judge v5 (answers) and faithfulness v3 (claims)
+prompts/                   agent_v3.txt (base), agent_v4_autofix*.txt (v3 + tested AUTOFIX RULES), ACTIVE_PROMPT
+eval/                      every harness: weekly runs, pass^5, regression, red team, autofix, final
+data/                      test sets, tasks, attacks, corpus, saved runs
+docs/                      design notes, traces, red-team write-ups, architecture
+reports/                   week-1.md … week-6.md, final-report.md, business-case.md, scoreboards
 ```
 
 ---
 
-## Week 1 Deliverables Index
+## Deliverables
 
-| ID | Deliverable | Status | Evidence |
-|---|---|---|---|
-| **W1.1** | Team agreement | Done | [`docs/team_agreement.md`](docs/team_agreement.md) |
-| **W1.2** | Use case brief & Product track | Done | [`docs/use_case_brief.md`](docs/use_case_brief.md) |
-| **W1.3** | 25 realistic labeled user inputs | Done | [`data/w1_inputs.jsonl`](data/w1_inputs.jsonl) |
-| **W1.4** | Data inventory | Done | [`docs/data_inventory.md`](docs/data_inventory.md) |
-| **W1.5** | Baseline run at $T \in \{0, 0.7, 1.2\}$ | Done | [`eval/run_w1_baseline.py`](eval/run_w1_baseline.py), [`data/w1_baseline_outputs.json`](data/w1_baseline_outputs.json) |
-| **W1.6** | Cost estimate & token formula | Done | [`docs/cost_and_failures.md`](docs/cost_and_failures.md), [`eval/run_w1_baseline.py`](eval/run_w1_baseline.py) |
-| **W1.7** | Predicted failures ($\ge 5$, Module 1) | Done | [`docs/cost_and_failures.md`](docs/cost_and_failures.md) |
-| **W1.8** | Repository with README, tagged `week-1` | Done | [`README.md`](README.md) |
+| Week | Report | Tag |
+|---|---|---|
+| 1–6 | [`reports/week-1.md`](reports/week-1.md) … [`reports/week-6.md`](reports/week-6.md) | `week-1` … `week-6` |
+| 7 (final) | F2 [`reports/final-report.md`](reports/final-report.md), F3 [`reports/business-case.md`](reports/business-case.md), F4 this README | `final` |
 
+Rules followed throughout: synthetic data only (R10), sandbox actions only (R11), attacks only against our own system and the assigned team's sandbox (R12), no secrets in the repository (R13), AI tools disclosed in every report (R15).

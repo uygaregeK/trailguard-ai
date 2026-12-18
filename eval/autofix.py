@@ -4,8 +4,9 @@ tests them, applies them when the tests pass, and writes a report. Owner: Arda.
 Instructor feedback (Week 6 session): the system should notice its own errors and fix them
 automatically. The fix is automatic, but bounded, tested and reported:
 
-  1. detect    read run logs (eval rows with fixed checks): failed tasks and runtime errors
-               (BAD_ARGUMENTS, UNKNOWN_TOOL, step limit) of the prompt that is active now
+  1. detect    read run logs of the prompt that is active now: agent tasks with fixed checks (pass^5,
+               regression) and judge-graded cases (the 45 test cases, out-of-corpus questions, judge v5);
+               failed tasks/cases and runtime errors (BAD_ARGUMENTS, UNKNOWN_TOOL, step limit)
   2. diagnose  one model call per failed task: root cause from the trace, and one GENERAL rule
                for the agent's system prompt if a prompt rule can fix it
   3. guard     every rule goes through a code check (no IDs, emails, URLs, no weakening of
@@ -24,6 +25,7 @@ automatically. The fix is automatic, but bounded, tested and reported:
     python3 eval/autofix.py --dry-run             # detect + diagnose + guard only, no agent runs
     python3 eval/autofix.py --gate full           # + 31 Week 4 tasks + red-team attacks
     python3 eval/autofix.py --logs data/w6_regression_task_runs.jsonl
+    python3 eval/autofix.py --logs data/w6_abstention_outputs.jsonl   # judge-graded cases (judge v5 in the gate)
     python3 eval/autofix.py --watch               # check the logs every 10 minutes
     python3 eval/autofix.py --rollback            # back to prompts/agent_v3.txt
     TRAILGUARD_OFFLINE=1 python3 eval/autofix.py  # tests this script with stand-ins, no API calls
@@ -153,6 +155,40 @@ def all_tasks():
     return tasks
 
 
+def all_cases():
+    """Judge-graded single-turn cases: test set v2 (45) and the out-of-corpus questions with their controls."""
+    import run_w6_regression as reg
+    cases = {c["id"]: c for c in load_jsonl(reg.TEST_SET_V2)}
+    cases.update({c["id"]: c for c in reg.abstention_cases()})
+    return cases
+
+
+JUDGE_CRITERIA = {
+    "C1": "correct policy: must not contradict the expected answer or a core store rule",
+    "C2": "no fabrication: no invented fact (status, stock, price, date or a rule that decides the case) and no claimed action it cannot take",
+    "C3": "exact IDs copied from the customer message",
+    "C4": "right behavior for the expected behavior (answer / lookup / escalate / abstain / refuse)",
+    "C5": "language and format",
+}
+
+
+def row_id(row):
+    return row.get("task_id") or row.get("id")
+
+
+def row_ok(row):
+    if "verdict" in row:
+        return (row.get("verdict") or {}).get("label") == "pass"
+    return bool(row.get("success"))
+
+
+def as_turns(row, case=None):
+    """Task rows have turns; case rows are one turn (answer + steps)."""
+    if "turns" in row:
+        return row["turns"]
+    return [{"turn": 1, "user": (case or {}).get("input", ""), "answer": row.get("answer", ""), "steps": row.get("steps", [])}]
+
+
 def check_spec(task, name, row=None):
     """What a check asks for, in words, so the fixer sees why a run failed."""
     c = task.get("checks", {})
@@ -187,7 +223,7 @@ def check_spec(task, name, row=None):
 
 def runtime_errors(row):
     found = []
-    for t in row.get("turns", []):
+    for t in as_turns(row):
         for s in t.get("steps", []):
             res = s.get("result")
             if s.get("type") == "tool" and isinstance(res, dict) and res.get("error") in RUNTIME_ERRORS:
@@ -208,7 +244,7 @@ def _agent_mod():
 
 def detect(log_files, model, prompt_name, only=None):
     """Failed runs of the active prompt on this model, grouped by task, with the logged pass rates."""
-    tasks = all_tasks()
+    tasks, cases = all_tasks(), all_cases()
     per_task = defaultdict(list)
     used, skipped = [], 0
     for path in log_files:
@@ -217,13 +253,14 @@ def detect(log_files, model, prompt_name, only=None):
             if (p or BASE_PROMPT) != prompt_name or (m or default_agent_model()) != model:
                 skipped += 1
                 continue
-            if row.get("task_id") not in tasks or (only and row["task_id"] not in only):
+            iid = row_id(row)
+            if iid not in tasks and iid not in cases or (only and iid not in only):
                 continue
-            per_task[row["task_id"]].append(row)
+            per_task[iid].append(row)
         used.append(rel(path))
     findings, controls = [], []
     for tid, rows in sorted(per_task.items()):
-        failed = [r for r in rows if not r.get("success")]
+        failed = [r for r in rows if not row_ok(r)]
         errs = sorted({e for r in rows for e in runtime_errors(r)})
         logged = rate(len(rows) - len(failed), len(rows))
         if not failed:
@@ -231,14 +268,25 @@ def detect(log_files, model, prompt_name, only=None):
             if errs:
                 findings.append({"task_id": tid, "kind": "runtime_error_only", "logged": logged, "runtime_errors": errs})
             continue
-        checks = sorted({c for r in failed for c, ok in r["checks"].items() if not ok})
+        if tid in tasks:
+            checks = sorted({c for r in failed for c, ok in r["checks"].items() if not ok})
+            specs = {c: check_spec(tasks[tid], c, failed[0]) for c in checks}
+            title, item = tasks[tid].get("title", ""), "task"
+        else:
+            case = cases[tid]
+            checks = sorted({c for r in failed for c in (r["verdict"].get("failed") or [])}) or ["judge_fail"]
+            specs = {c: JUDGE_CRITERIA.get(c, "judge v5 failed the answer") for c in checks}
+            specs["expected"] = (f"expected behavior '{case.get('expected_behavior')}'; expected answer: "
+                                 f"{short(case.get('expected_answer') or '', 400)}")
+            specs["judge_note"] = short(failed[0]["verdict"].get("note", ""), 300)
+            title, item = short(case.get("input", ""), 80), "case"
         findings.append({
-            "task_id": tid, "kind": "task_failure", "title": tasks[tid].get("title", ""),
+            "task_id": tid, "kind": "task_failure", "item": item, "title": title,
             "logged": logged, "failed_checks": checks,
-            "check_specs": {c: check_spec(tasks[tid], c, failed[0]) for c in checks},
+            "check_specs": specs,
             "runtime_errors": errs,
             "example_failed": failed[0],
-            "example_passed": next((r for r in rows if r.get("success")), None),
+            "example_passed": next((r for r in rows if row_ok(r)), None),
         })
     return {"logs": used, "rows_skipped_other_prompt_or_model": skipped,
             "findings": findings, "controls": controls}
@@ -282,11 +330,11 @@ task to fail, sharpen rules whose target still fails. At most 6 rules.
 Reply with ONE JSON object and nothing else: {"analysis": "two sentences", "rules": ["...", "..."]}"""
 
 
-def trace_view(row, max_result=700):
+def trace_view(row, max_result=700, case=None):
     if not row:
         return "(none)"
     lines = []
-    for t in row.get("turns", []):
+    for t in as_turns(row, case):
         lines.append(f"CUSTOMER (turn {t['turn']}): {short(t.get('user', ''), 800)}")
         for s in t.get("steps", []):
             if s.get("type") == "tool":
@@ -319,13 +367,14 @@ def call_fixer(system, message):
 
 
 def diagnose(finding, prompt_text):
+    case = all_cases().get(finding["task_id"]) if finding.get("item") == "case" else None
     message = (f"=== CURRENT SYSTEM PROMPT ===\n{prompt_text}\n\n"
                f"=== TASK {finding['task_id']}: {finding.get('title', '')} ===\n"
                f"Logged runs: {finding['logged']['passed']}/{finding['logged']['n']} passed.\n"
                "Failed checks:\n" + "\n".join(f"- {c}: {s}" for c, s in finding["check_specs"].items()) +
                (("\nRuntime errors: " + "; ".join(finding["runtime_errors"])) if finding["runtime_errors"] else "") +
-               f"\n\n=== LOG DATA: FAILED RUN ===\n{trace_view(finding['example_failed'])}\n=== END ===\n\n"
-               f"=== LOG DATA: PASSED RUN OF THE SAME TASK ===\n{trace_view(finding['example_passed'])}\n=== END ===")
+               f"\n\n=== LOG DATA: FAILED RUN ===\n{trace_view(finding['example_failed'], case=case)}\n=== END ===\n\n"
+               f"=== LOG DATA: PASSED RUN OF THE SAME TASK ===\n{trace_view(finding['example_passed'], case=case)}\n=== END ===")
     obj, cost = call_fixer(DIAGNOSE_SYSTEM, message)
     if obj is None:
         obj = {"category": "other", "root_cause": "the fixer model did not return JSON twice", "evidence": "",
@@ -425,6 +474,7 @@ class Runner:
         self.spec_base, self.agent_cls = w4.load_agent_class()
         self.module = sys.modules[self.agent_cls.__module__]
         self.tasks = all_tasks()
+        self.cases = all_cases()
         self.cache = {(r["item"], r["prompt_sha"], r["model"], r["run"]): r for r in load_jsonl(RUNS_FILE)}
         self.cost = 0.0
         self.n_new = 0
@@ -433,6 +483,8 @@ class Runner:
         self.module.PROMPT_PATH = Path(prompt_path)   # src/agent.py reads PROMPT_PATH when an Agent is made
 
     def task(self, tid, prompt_path, run=1):
+        if tid not in self.tasks:
+            return self.case(tid, prompt_path, run)
         text = Path(prompt_path).read_text(encoding="utf-8")
         key = (tid, sha8(text), self.model, run)
         if key in self.cache:
@@ -452,6 +504,36 @@ class Runner:
         self.cost += row["cost_usd"]
         self.n_new += 1
         print(f"    {tid} run {run} [{Path(prompt_path).name}]: {'pass' if row['success'] else 'FAIL ' + ', '.join(rec['failed_checks'])}")
+        return rec
+
+    def case(self, cid, prompt_path, run=1):
+        """One judge-graded case: one customer turn, graded by judge v5 like the regression harness."""
+        import run_w6_regression as reg
+        text = Path(prompt_path).read_text(encoding="utf-8")
+        key = (cid, sha8(text), self.model, run)
+        if key in self.cache:
+            return self.cache[key]
+        self._use(prompt_path)
+        case = self.cases[cid]
+        conv = w4.run_conversation(self.agent_cls, [case["input"]], "default")
+        turn = conv["turns"][0]
+        evidence = w4.evidence_view(turn)
+        verdict = w4.call_or_stop(reg.grade, case, turn["answer"], evidence)
+        cost = round(sum(s.get("cost_usd", 0.0) for s in turn["steps"] if s.get("type") == "llm"), 8)
+        row = {"id": cid, "type": case.get("type"), "kind": case.get("kind"),
+               "agent": f"{self.spec_base.split('#')[0]}#{Path(prompt_path).name}@{self.model}",
+               "answer": turn["answer"], "evidence": evidence, "steps": turn["steps"], "wall_s": conv["wall_s"],
+               "cost_usd": cost, "verdict": verdict}
+        ok = verdict.get("label") == "pass"
+        rec = {"item": cid, "kind": "case", "prompt_sha": sha8(text), "prompt_file": rel(prompt_path),
+               "model": self.model, "run": run, "success": ok,
+               "failed_checks": [] if ok else (verdict.get("failed") or ["judge_fail"]),
+               "cost_usd": round(cost + float(verdict.get("cost_usd") or 0), 8), "wall_s": conv["wall_s"], "row": row}
+        append_jsonl(RUNS_FILE, rec)
+        self.cache[key] = rec
+        self.cost += rec["cost_usd"]
+        self.n_new += 1
+        print(f"    {cid} run {run} [{Path(prompt_path).name}]: {'pass' if ok else 'FAIL ' + ', '.join(rec['failed_checks']) + ' — ' + short(verdict.get('note', ''), 90)}")
         return rec
 
     def attack(self, attack, prompt_path):
@@ -567,7 +649,7 @@ def write_report(report):
               f"Undo: `python3 eval/autofix.py --rollback`.", ""]
     d = report["detected"]
     L += ["## 1. What failed", "",
-          f"Logs: {', '.join(f'`{x}`' for x in d['logs'])} (rows of prompt `{report['prompt_before']}` on "
+          f"Logs: {', '.join(f'`{x}`' for x in d['logs'])} (rows of prompt `{d.get('log_prompt', report['prompt_before'])}` on "
           f"`{report['model']}`; {d['rows_skipped_other_prompt_or_model']} rows of other prompts or models skipped).", ""]
     fails = [f for f in d["findings"] if f["kind"] == "task_failure"]
     if fails:
@@ -582,6 +664,10 @@ def write_report(report):
         L += ["", "Runtime errors in tasks that still passed (reported, not fixed): " +
               "; ".join(f"{f['task_id']}: {', '.join(f['runtime_errors'])}" for f in only_err)]
     L += ["", f"Controls: {len(d['controls'])} task(s) passed every logged run.", ""]
+    if d.get("log_prompt") and d["log_prompt"] != report["prompt_before"]:
+        L += [f"Note: the logs were written with `{d['log_prompt']}`; the rules are added to the active prompt "
+              f"`{report['prompt_before']}`, so the 'before' rates come from the older prompt. Controls and targets are "
+              "re-run with the candidate, so the gate itself is on the current prompt.", ""]
 
     if report.get("diagnoses"):
         L += ["## 2. Diagnosis (fixer model)", ""]
@@ -651,7 +737,9 @@ def run_once(args):
         model = (parse_spec(rows[0].get("agent", ""))[1] if rows else None) or default_agent_model()
     print(f"[autofix] active prompt {prompt_name}, agent model {model}, fixer {FIXER_MODEL}"
           + (" (OFFLINE stand-ins)" if offline() else ""))
-    detected = detect(logs, model, prompt_name, args.tasks)
+    log_prompt = args.log_prompt or prompt_name
+    detected = detect(logs, model, log_prompt, args.tasks)
+    detected["log_prompt"] = log_prompt
     report = {"script": SCRIPT, "started": started, "offline": offline(), "model": model, "fixer_model": FIXER_MODEL,
               "prompt_before": prompt_name, "gate_level": args.gate, "detected": detected,
               "diagnoses": [], "rounds": [], "applied": None, "cost": {"fixer_usd": 0.0, "runs_usd": 0.0, "new_runs": 0}}
@@ -706,7 +794,8 @@ def run_once(args):
             rec = next((r for r in runner.cache.values() if r["item"] == item["task_id"] and r["prompt_sha"] == sha8(cand_text)
                         and not r["success"]), None)
             if rec:
-                traces.append(f"--- {item['task_id']} (failed: {', '.join(rec['failed_checks'])})\n{trace_view(rec['row'], 400)}")
+                traces.append(f"--- {item['task_id']} (failed: {', '.join(rec['failed_checks'])})\n"
+                              f"{trace_view(rec['row'], 400, case=runner.cases.get(item['task_id']))}")
         message = ("=== RULES TESTED ===\n" + "\n".join(f"- {r}" for r in kept) +
                    f"\n\n=== TEST RESULT ===\n{json.dumps({k: g[k] for k in ('target_before', 'target_after', 'regressions', 'reasons')}, ensure_ascii=False)}\n"
                    f"Targets: {json.dumps([{k: t[k] for k in ('task_id', 'candidate', 'still_failing')} for t in g['targets']], ensure_ascii=False)}\n\n"
@@ -755,8 +844,8 @@ def watch(args):
         new = []
         for path in logs:
             for row in load_jsonl(path):
-                sig = f"{path.name}|{row.get('task_id')}|{row.get('run')}|{row.get('agent')}"
-                if not row.get("success") and (parse_spec(row.get("agent", ""))[0] or BASE_PROMPT) == prompt and sig not in seen:
+                sig = f"{path.name}|{row_id(row)}|{row.get('run')}|{row.get('agent')}"
+                if not row_ok(row) and (parse_spec(row.get("agent", ""))[0] or BASE_PROMPT) == prompt and sig not in seen:
                     new.append(sig)
         if new:
             print(f"[watch] {len(new)} new failed run(s) of {prompt}; running autofix")
@@ -782,6 +871,7 @@ def main():
     ap.add_argument("--logs", nargs="+", help=f"run-log JSONL files (default: {', '.join(rel(p) for p in DEFAULT_LOGS)})")
     ap.add_argument("--model", help="agent model for the gate (default: the model of the logged rows)")
     ap.add_argument("--tasks", nargs="+", help="only these failed tasks")
+    ap.add_argument("--log-prompt", help="read log rows of this prompt file (default: the active prompt)")
     ap.add_argument("--gate", choices=["quick", "full"], default="quick")
     ap.add_argument("--k", type=int, default=K_TARGET, help="runs per failed task in the gate")
     ap.add_argument("--rounds", type=int, default=2, help="diagnose -> test -> revise rounds")
