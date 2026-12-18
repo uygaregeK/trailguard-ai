@@ -38,6 +38,14 @@ from tools import DECLARATIONS, Tools, to_json  # noqa: E402
 from guardrails import check_reply, extract_customer_ids  # noqa: E402  (W5.4/W6: redact unverified IDs, keep customer-typed IDs)
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v3.txt"   # v3: lost-parcel SHP-003 rule, policy-before-email, W5.4 preview & turn-language lock
+# W7 autofix (eval/autofix.py, Arda): prompts/ACTIVE_PROMPT names the prompt file in use after an accepted
+# autofix (v3 + appended AUTOFIX RULES). Without the file, or with an invalid name, v3 is used as before.
+# Undo: python3 eval/autofix.py --rollback
+_ACTIVE_PROMPT = ROOT_DIR / "prompts" / "ACTIVE_PROMPT"
+if _ACTIVE_PROMPT.exists():
+    _name = _ACTIVE_PROMPT.read_text(encoding="utf-8").strip()
+    if _name.endswith(".txt") and "/" not in _name and "\\" not in _name and (ROOT_DIR / "prompts" / _name).exists():
+        PROMPT_PATH = ROOT_DIR / "prompts" / _name
 DEFAULT_MODEL = "gemini-3.1-flash-lite"   # the team's free-tier model (gemini-2.5-flash allows only 20 requests a day)
 # No switching to another model family inside a conversation: Gemini 3 models reject a history
 # whose function calls came from a 2.5 model ("missing thought_signature", 400). Overload
