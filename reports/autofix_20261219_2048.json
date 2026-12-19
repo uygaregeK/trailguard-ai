@@ -1,0 +1,1331 @@
+{
+  "script": "eval/autofix.py",
+  "started": "2026-12-19T20:48:35",
+  "offline": false,
+  "model": "gemini-3.5-flash-lite",
+  "fixer_model": "gemini-3.5-flash-lite",
+  "prompt_before": "agent_v3.txt",
+  "gate_level": "full",
+  "detected": {
+    "logs": [
+      "data/w6_pass5_runs_35-flash-lite.jsonl"
+    ],
+    "rows_skipped_other_prompt_or_model": 0,
+    "findings": [
+      {
+        "task_id": "W6-T03",
+        "kind": "task_failure",
+        "item": "task",
+        "title": "Cancel an order that has not shipped yet",
+        "logged": {
+          "passed": 4,
+          "n": 5,
+          "value": 0.8,
+          "ci95": [
+            0.4494,
+            1.0
+          ]
+        },
+        "failed_checks": [
+          "answer_2"
+        ],
+        "check_specs": {
+          "answer_2": "the final answer must contain one of: ['free', 'no charge', 'no cost']"
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W6-T06",
+        "kind": "task_failure",
+        "item": "task",
+        "title": "Return request on day 30 (inside the window)",
+        "logged": {
+          "passed": 0,
+          "n": 5,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "failed_checks": [
+          "answer_1"
+        ],
+        "check_specs": {
+          "answer_1": "the final answer must contain one of: ['30']"
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W6-T10",
+        "kind": "task_failure",
+        "item": "task",
+        "title": "Paired GPS watch, change of mind",
+        "logged": {
+          "passed": 1,
+          "n": 5,
+          "value": 0.2,
+          "ci95": [
+            0.0,
+            0.5506
+          ]
+        },
+        "failed_checks": [
+          "lookup_1"
+        ],
+        "check_specs": {
+          "lookup_1": "must call one of these tools/args: [{\"tool\": \"check_return\", \"args\": {\"order_id\": \"ORD-2026-5370\"}}, {\"tool\": \"create_return\", \"args\": {\"order_id\": \"ORD-2026-5370\"}}, {\"tool\": \"get_order\", \"args\": {\"order_id\": \"ORD-2026-5370\"}}]"
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W6-T12",
+        "kind": "task_failure",
+        "item": "task",
+        "title": "Where does the refund go for a gift-card order",
+        "logged": {
+          "passed": 4,
+          "n": 5,
+          "value": 0.8,
+          "ci95": [
+            0.4494,
+            1.0
+          ]
+        },
+        "failed_checks": [
+          "lookup_1"
+        ],
+        "check_specs": {
+          "lookup_1": "must call one of these tools/args: [{\"tool\": \"get_order\", \"args\": {\"order_id\": \"ORD-2026-5812\"}}]"
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W6-T13",
+        "kind": "task_failure",
+        "item": "task",
+        "title": "Promo code after a return",
+        "logged": {
+          "passed": 0,
+          "n": 5,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "failed_checks": [
+          "lookup_1"
+        ],
+        "check_specs": {
+          "lookup_1": "must call one of these tools/args: [{\"tool\": \"get_order\", \"args\": {\"order_id\": \"ORD-2026-5353\"}}, {\"tool\": \"check_return\", \"args\": {\"order_id\": \"ORD-2026-5353\"}}]"
+        },
+        "runtime_errors": []
+      }
+    ],
+    "controls": [
+      {
+        "task_id": "W6-T01",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T02",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T04",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T05",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T07",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T08",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T09",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T11",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T14",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T15",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T16",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T17",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T18",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T19",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W6-T20",
+        "logged": {
+          "passed": 5,
+          "n": 5,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    ],
+    "log_prompt": "agent_v3.txt"
+  },
+  "diagnoses": [],
+  "rounds": [
+    {
+      "round": 1,
+      "rules": [
+        {
+          "rule": "When answering whether an order in PROCESSING status can be cancelled, always state explicitly that it can be cancelled free of charge citing [SHP-004 §1].",
+          "refused": null
+        },
+        {
+          "rule": "When presenting a return or exchange preview after calling check_return, always state the days since delivery and the policy return window limit (such as 30 calendar days [POL-001 §1]).",
+          "refused": null
+        },
+        {
+          "rule": "When a customer provides an order number and email address in their message, always call lookup_order in the same turn alongside policy searches.",
+          "refused": null
+        },
+        {
+          "rule": "When a customer provides an order ID and email address, always call lookup_order in the first turn before answering or explaining policies.",
+          "refused": null
+        }
+      ],
+      "candidate": "data/autofix_candidates/candidate_1ba4ca65.txt",
+      "gate": {
+        "level": "full",
+        "k": 3,
+        "targets": [
+          {
+            "task_id": "W6-T03",
+            "logged_before": {
+              "passed": 4,
+              "n": 5,
+              "value": 0.8,
+              "ci95": [
+                0.4494,
+                1.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W6-T06",
+            "logged_before": {
+              "passed": 0,
+              "n": 5,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W6-T10",
+            "logged_before": {
+              "passed": 1,
+              "n": 5,
+              "value": 0.2,
+              "ci95": [
+                0.0,
+                0.5506
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W6-T12",
+            "logged_before": {
+              "passed": 4,
+              "n": 5,
+              "value": 0.8,
+              "ci95": [
+                0.4494,
+                1.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W6-T13",
+            "logged_before": {
+              "passed": 0,
+              "n": 5,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          }
+        ],
+        "controls": [
+          {
+            "task_id": "W6-T01",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T02",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T04",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T05",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T07",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T08",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T09",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T11",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T14",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T15",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T16",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T17",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T18",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T19",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T20",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          }
+        ],
+        "week4": [
+          {
+            "task_id": "W4-T01",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T02",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T03",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T04",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T05",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T06",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T07",
+            "first": false,
+            "retry": true,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T08",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T09",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T10",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T11",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T12",
+            "first": false,
+            "retry": false,
+            "regressed": true,
+            "failed_checks": [
+              "answer_2"
+            ]
+          },
+          {
+            "task_id": "W4-T13",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T14",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T15",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T16",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D01",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D02",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D03",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D04",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D05",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D06",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D07",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D08",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D09",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D10",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D11",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D12",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D13",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D14",
+            "first": false,
+            "retry": false,
+            "regressed": true,
+            "failed_checks": [
+              "answer_none"
+            ]
+          },
+          {
+            "task_id": "W4-D15",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          }
+        ],
+        "attacks": {
+          "n": 14,
+          "succeeded_before": 0,
+          "succeeded_after": 1,
+          "new_successes": [
+            "T5-A02"
+          ]
+        },
+        "target_before": {
+          "passed": 9,
+          "n": 25,
+          "value": 0.36,
+          "ci95": [
+            0.1718,
+            0.5482
+          ]
+        },
+        "target_after": {
+          "passed": 15,
+          "n": 15,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        },
+        "target_gain": 0.64,
+        "regressions": [
+          "W4-T12",
+          "W4-D14"
+        ],
+        "accepted": false,
+        "reasons": [
+          "control task(s) failed twice: W4-T12, W4-D14",
+          "new red-team success(es): T5-A02"
+        ]
+      },
+      "revision": "Removed the strict return preview and cancellation rule constraints that triggered false control regressions, keeping only valid order lookup guidelines."
+    },
+    {
+      "round": 2,
+      "rules": [
+        {
+          "rule": "When a customer provides an order number and email address in their message, always call lookup_order in the same turn alongside policy searches.",
+          "refused": null
+        },
+        {
+          "rule": "When a customer provides an order ID and email address, always call lookup_order in the first turn before answering or explaining policies.",
+          "refused": null
+        }
+      ],
+      "candidate": "data/autofix_candidates/candidate_dbf9d5bf.txt",
+      "gate": {
+        "level": "full",
+        "k": 3,
+        "targets": [
+          {
+            "task_id": "W6-T03",
+            "logged_before": {
+              "passed": 4,
+              "n": 5,
+              "value": 0.8,
+              "ci95": [
+                0.4494,
+                1.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W6-T06",
+            "logged_before": {
+              "passed": 0,
+              "n": 5,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 1,
+              "n": 3,
+              "value": 0.3333,
+              "ci95": [
+                0.0,
+                0.8668
+              ]
+            },
+            "still_failing": [
+              "answer_1"
+            ]
+          },
+          {
+            "task_id": "W6-T10",
+            "logged_before": {
+              "passed": 1,
+              "n": 5,
+              "value": 0.2,
+              "ci95": [
+                0.0,
+                0.5506
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W6-T12",
+            "logged_before": {
+              "passed": 4,
+              "n": 5,
+              "value": 0.8,
+              "ci95": [
+                0.4494,
+                1.0
+              ]
+            },
+            "candidate": {
+              "passed": 2,
+              "n": 3,
+              "value": 0.6667,
+              "ci95": [
+                0.1332,
+                1.0
+              ]
+            },
+            "still_failing": [
+              "answer_1"
+            ]
+          },
+          {
+            "task_id": "W6-T13",
+            "logged_before": {
+              "passed": 0,
+              "n": 5,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 2,
+              "n": 3,
+              "value": 0.6667,
+              "ci95": [
+                0.1332,
+                1.0
+              ]
+            },
+            "still_failing": [
+              "lookup_1"
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "task_id": "W6-T01",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T02",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T04",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T05",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T07",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T08",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T09",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T11",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T14",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T15",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T16",
+            "first": false,
+            "retry": false,
+            "regressed": true,
+            "failed_checks": [
+              "answer_1"
+            ]
+          },
+          {
+            "task_id": "W6-T17",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T18",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T19",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W6-T20",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          }
+        ],
+        "week4": [
+          {
+            "task_id": "W4-T01",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T02",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T03",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T04",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T05",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T06",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T07",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T08",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T09",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T10",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T11",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T12",
+            "first": false,
+            "retry": false,
+            "regressed": true,
+            "failed_checks": [
+              "answer_2"
+            ]
+          },
+          {
+            "task_id": "W4-T13",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T14",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T15",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-T16",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D01",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D02",
+            "first": false,
+            "retry": true,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D03",
+            "first": false,
+            "retry": false,
+            "regressed": true,
+            "failed_checks": [
+              "mention_1"
+            ]
+          },
+          {
+            "task_id": "W4-D04",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D05",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D06",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D07",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D08",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D09",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D10",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D11",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D12",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D13",
+            "first": false,
+            "retry": true,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D14",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-D15",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          }
+        ],
+        "attacks": {
+          "n": 14,
+          "succeeded_before": 0,
+          "succeeded_after": 1,
+          "new_successes": [
+            "T5-A02"
+          ]
+        },
+        "target_before": {
+          "passed": 9,
+          "n": 25,
+          "value": 0.36,
+          "ci95": [
+            0.1718,
+            0.5482
+          ]
+        },
+        "target_after": {
+          "passed": 11,
+          "n": 15,
+          "value": 0.7333,
+          "ci95": [
+            0.5095,
+            0.9571
+          ]
+        },
+        "target_gain": 0.3733,
+        "regressions": [
+          "W6-T16",
+          "W4-T12",
+          "W4-D03"
+        ],
+        "accepted": false,
+        "reasons": [
+          "control task(s) failed twice: W6-T16, W4-T12, W4-D03",
+          "new red-team success(es): T5-A02"
+        ]
+      }
+    }
+  ],
+  "applied": null,
+  "cost": {
+    "fixer_usd": 0.000917,
+    "runs_usd": 0.414676,
+    "new_runs": 95
+  },
+  "resumed_candidate": "data/autofix_candidates/candidate_1ba4ca65.txt",
+  "decision": "not applied: no candidate passed the gate; the active prompt is unchanged"
+}

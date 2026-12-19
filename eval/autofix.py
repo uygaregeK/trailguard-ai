@@ -488,9 +488,12 @@ def guard(rule):
     return None
 
 
-def dedupe(rules, threshold=0.7):
-    """Drop empty and near-duplicate rules (word overlap >= threshold); keep the first of each pair."""
-    kept = []
+def dedupe(rules, threshold=0.45, existing=()):
+    """Drop empty and near-duplicate rules (word overlap >= threshold, Jaccard on words); keep the first of each pair.
+    Rules already in the prompt (existing) count as kept, so a new rule that repeats one of them is dropped too.
+    0.45: in the 19 Dec run, 0.7 let four rewordings of "say you can't confirm it and offer a colleague" through."""
+    kept = [" ".join(str(r).split()) for r in existing]
+    n_existing = len(kept)
     for r in rules:
         r = " ".join(str(r or "").split())
         words = set(re.findall(r"\w+", r.lower()))
@@ -498,7 +501,13 @@ def dedupe(rules, threshold=0.7):
                         >= threshold for k in kept):
             continue
         kept.append(r)
-    return kept[:MAX_RULES]
+    return kept[n_existing:][:MAX_RULES]
+
+
+def existing_rules(prompt_text):
+    if BLOCK_HEADER not in prompt_text:
+        return []
+    return [ln[2:].strip() for ln in prompt_text.split(BLOCK_HEADER, 1)[1].splitlines() if ln.startswith("- ")]
 
 
 def build_candidate(base_text, rules, today):
@@ -615,7 +624,7 @@ class Runner:
             docs = {p.get("doc_id") for st in steps_all if st.get("type") == "tool" and st.get("name") == "search_policies"
                     and isinstance(st.get("result"), list) for p in st["result"] if isinstance(p, dict)}
             problems = selfcheck.code_checks(conv[-1], out["answer"], out["steps"], docs)
-            found, vstep = selfcheck.verify(agent.client, self.model, getattr(agent, "summaries", [])[:-1], conv[-1],
+            found, vstep = selfcheck.verify(agent.client, selfcheck.model(), getattr(agent, "summaries", [])[:-1], conv[-1],
                                             out["answer"], selfcheck.evidence_text(steps_all))
             problems += found
         cost = sum(w4.llm_step_cost(st) for st in steps_all + [vstep] if st.get("type") == "llm")
@@ -870,7 +879,7 @@ def run_once(args):
             report["diagnoses"].append(g)
             report["cost"]["fixer_usd"] += g["cost_usd"]
             print(f"  {f['task_id']}: {g.get('category')} — {short(g.get('root_cause', ''), 140)}")
-        rules = dedupe([g.get("rule") for g in report["diagnoses"] if g.get("prompt_fixable")])
+        rules = dedupe([g.get("rule") for g in report["diagnoses"] if g.get("prompt_fixable")], existing=existing_rules(base_text))
 
     runner = None if args.dry_run else Runner(model)
     today = started[:10]
@@ -916,7 +925,7 @@ def run_once(args):
                    f"=== LOG DATA: RUNS THAT FAILED WITH THESE RULES ===\n" + "\n\n".join(traces) + "\n=== END ===")
         obj, cost = call_fixer(REVISE_SYSTEM, message)
         report["cost"]["fixer_usd"] += cost
-        new_rules = dedupe((obj or {}).get("rules", []))
+        new_rules = dedupe((obj or {}).get("rules", []), existing=existing_rules(base_text))
         entry["revision"] = (obj or {}).get("analysis", "the fixer did not return JSON")
         if not new_rules or new_rules == kept:
             break

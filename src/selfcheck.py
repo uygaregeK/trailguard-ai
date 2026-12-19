@@ -20,7 +20,8 @@ data/selfcheck_log.jsonl, which eval/autofix.py reads: a reply that needed a rep
 and autofix tries a tested rule so the agent gets it right the first time.
 
     TRAILGUARD_SELFCHECK=0            turn it off (eval/autofix.py does, to test the bare prompt)
-    TRAILGUARD_SELFCHECK_MODEL=...    the verifier's model (default: the agent's model)
+    TRAILGUARD_SELFCHECK_MODEL=...    the verifier's model (default gemini-3.1-flash-lite for every run, so the check is
+                                      the same whatever model answers, and its calls use that model's own free quota)
     TRAILGUARD_SELFCHECK_SOURCE=demo  label written into the log (demo, app, eval)
 """
 
@@ -67,6 +68,13 @@ Report only real problems:
 Reply with ONE JSON object and nothing else:
 {"problems": [{"type": "unsupported" | "off_question", "quote": "the exact words from the reply",
 "why": "one sentence"}]}  (an empty list if the reply is fine)"""
+
+
+DEFAULT_MODEL = "gemini-3.1-flash-lite"
+
+
+def model() -> str:
+    return os.getenv("TRAILGUARD_SELFCHECK_MODEL") or DEFAULT_MODEL
 
 
 def enabled() -> bool:

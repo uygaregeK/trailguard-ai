@@ -250,8 +250,7 @@ class Agent:
                 self.seen_docs |= {p.get("doc_id") for p in st["result"] if isinstance(p, dict) and p.get("doc_id")}
         problems = selfcheck.code_checks(message, answer, steps, self.seen_docs)
         evidence = selfcheck.evidence_text(self.history_steps + steps)
-        sc_model = os.getenv("TRAILGUARD_SELFCHECK_MODEL") or self.model
-        found, vstep = selfcheck.verify(self.client, sc_model, self.summaries, message, answer, evidence)
+        found, vstep = selfcheck.verify(self.client, selfcheck.model(), self.summaries, message, answer, evidence)
         steps.append(vstep)
         problems += found
         final, remaining, repaired = answer, [], False
