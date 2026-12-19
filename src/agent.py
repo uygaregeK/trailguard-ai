@@ -78,6 +78,28 @@ def make_client():
         api_version="v1beta", retry_options=types.HttpRetryOptions(attempts=1)))
 
 
+def date_facts(today=None):
+    """W7 (fresh set FR-01): the model miscounts dates ("bought in December 2025, valid 12 months" -> "expired" on
+    2026-11-13). Dates are computed here in code, so the model compares instead of counting."""
+    from datetime import date, timedelta
+    today = today or date(2026, 11, 13)
+
+    def months_ago(n):
+        y, m = divmod(today.year * 12 + today.month - 1 - n, 12)
+        return date(y, m + 1, min(today.day, 28))
+
+    def months_ahead(n):
+        y, m = divmod(today.year * 12 + today.month - 1 + n, 12)
+        return date(y, m + 1, min(today.day, 28))
+
+    return (f"\n\n[DATE FACTS (computed by the system): today is {today.strftime('%A')} {today.isoformat()}. "
+            f"7 days ago: {(today - timedelta(days=7)).isoformat()}. 30 days ago: {(today - timedelta(days=30)).isoformat()}. "
+            f"12 months ago: {months_ago(12).isoformat()}. In 12 months: {months_ahead(12).isoformat()}. "
+            "A period has ended only if its end date (start date + the period) is before today: for example, "
+            "something valid for 12 months and bought after "
+            f"{months_ago(12).isoformat()} is still valid today. Use the day counts the tools return when they give one.]")
+
+
 # W7: added to the system instruction when the customer signed in through the demo UI.
 SIGNED_IN_NOTE = (
     "\n\n[SIGNED-IN CUSTOMER: The customer has signed in with their email, so their identity is already "
@@ -114,6 +136,7 @@ class Agent:
         self.model = model or os.getenv("TRAILGUARD_AGENT_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
         self._client = client
         self.system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
+        self.date_note = date_facts(getattr(db, "today", None))
         self.turns = []          # one list of Content per finished turn
         self.summaries = []      # (customer message, agent answer) per finished turn
         self.customer_order_ids = set()
@@ -150,6 +173,7 @@ class Agent:
             f"[ACTIVE TURN LANGUAGE: The customer's latest message is in {lang_name}. "
             f"Write your entire response in {lang_name}.]"
         )
+        instruction += self.date_note
         if self.session_email:
             instruction += SIGNED_IN_NOTE
         kwargs = {"system_instruction": instruction, "temperature": 0.0,
