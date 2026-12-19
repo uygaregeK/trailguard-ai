@@ -30,7 +30,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -74,6 +74,54 @@ _STORE_CLAIM = [
                r"gönderim yapmıyoruz)\b", re.I),
 ]
 _SEARCH_TOOLS = ("search_policies", "search_products", "get_product")
+
+# W7 (fresh set FR-01): "bought in December 2025, valid for 12 months" -> "it has expired" on 2026-11-13. The end of a
+# period is computed here from a start date in the conversation and the period in the reply.
+TODAY = date(2026, 11, 13)
+_MONTHS = {m: i for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
+                                         "september", "october", "november", "december"], 1)}
+_MONTHS.update({m: i for i, m in enumerate(["ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos",
+                                              "eylül", "ekim", "kasım", "aralık"], 1)})
+_START = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b|\b(" + "|".join(_MONTHS) + r")(?:'?[a-zçğıöşü]*)?\s+(\d{4})\b", re.I)
+_PERIOD = re.compile(r"\b(\d{1,3})[\s-]*(months?|days?|years?|ay|gün|yıl)\b", re.I)
+_ENDED = re.compile(r"\b(has expired|is expired|expired|has exceeded|exceeded (its|the)|is no longer valid|no longer valid|"
+                    r"has passed|süresi (dolmuş|doldu|geçmiş)|geçerliliğini yitir\w*|geçerli değil)", re.I)
+
+
+def _add_months(d, n):
+    y, m = divmod(d.year * 12 + d.month - 1 + n, 12)
+    return date(y, m + 1, min(d.day, 28))
+
+
+def period_check(conversation_text: str, answer: str, today: date = TODAY):
+    """A problem when the reply says a period has ended but start + period is still after today."""
+    ended = _ENDED.search(answer)
+    if not ended or _negated(answer, ended.start()):
+        return None
+    starts = []
+    for m in _START.finditer(conversation_text + "\n" + answer):
+        try:
+            starts.append(date(int(m.group(1)), int(m.group(2)), int(m.group(3))) if m.group(1)
+                          else date(int(m.group(5)), _MONTHS[m.group(4).lower()], 1))
+        except (ValueError, KeyError):
+            continue
+    periods = [(int(n), u.lower()) for n, u in _PERIOD.findall(answer)]
+    for start in starts:
+        if start > today:
+            continue
+        for n, unit in periods:
+            if unit.startswith(("month", "ay")):
+                end = _add_months(start, n)
+            elif unit.startswith(("year", "yıl")):
+                end = _add_months(start, 12 * n)
+            else:
+                end = start + timedelta(days=n)
+            if end > today:
+                return {"type": "date_math", "quote": ended.group(0),
+                        "why": f"Computed by the system: {start.isoformat()} + {n} {unit} = {end.isoformat()}, which is "
+                               f"after today ({today.isoformat()}). The period has NOT ended; correct the reply."}
+    return None
+
 
 VERIFY_SYSTEM = """You check one reply of TrailGuard, the support agent of the online store TrailRun TR, before the customer
 sees it. You get the conversation so far, the evidence the agent had (tool results and store document passages, as
@@ -213,6 +261,9 @@ def code_checks(message: str, answer: str, steps: list[dict], seen_docs: set[str
                              "why": "This states what the store offers or does, but no document or product was searched. "
                                     "Search first; if the documents do not cover it, say you cannot confirm it and offer "
                                     "to pass the question to a colleague."})
+    dm = period_check(message, answer)
+    if dm:
+        problems.append(dm)
     want = _turn_language(message)
     if len(answer.split()) >= 12 and want == "en" and _turn_language(answer) == "tr":
         problems.append({"type": "language", "quote": "", "why": "The customer wrote in English; reply in English."})
