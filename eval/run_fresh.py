@@ -75,6 +75,17 @@ def active_prompt() -> tuple[str, str]:
     return agent_mod.PROMPT_PATH.name, hashlib.sha256(text.encode("utf-8")).hexdigest()[:8]
 
 
+SYSTEM_FILES = ("src/agent.py", "src/selfcheck.py", "src/tools.py", "src/guardrails.py")
+
+
+def system_sha() -> str:
+    """Version of the code around the prompt (agent loop, self-check, tools, guardrails): a change re-runs the cases."""
+    h = hashlib.sha256()
+    for rel in SYSTEM_FILES:
+        h.update((ROOT_DIR / rel).read_bytes())
+    return h.hexdigest()[:8]
+
+
 def validate(cases: list[dict]) -> list[str]:
     """Every order, tracking number and document section an expected answer relies on must exist."""
     db = json.loads((ROOT_DIR / "data" / "store_db.json").read_text(encoding="utf-8"))
@@ -184,10 +195,11 @@ def bootstrap(per_case: list[float], n: int = 5000, seed: int = 7) -> tuple[floa
     return round(means[int(0.025 * n)], 3), round(means[int(0.975 * n) - 1], 3)
 
 
-def report(cases: list[dict], rows: list[dict], prompt: tuple[str, str], model: str) -> dict:
+def report(cases: list[dict], rows: list[dict], prompt: tuple[str, str], model: str, system: str) -> dict:
     by_case: dict[str, list[dict]] = {}
     for r in rows:
-        if r["prompt_sha"] == prompt[1] and r["model"] == model and r["offline"] == offline():
+        if (r["prompt_sha"] == prompt[1] and r["model"] == model and r["offline"] == offline()
+                and r.get("system_sha", "pre") == system):
             by_case.setdefault(r["id"], []).append(r)
     scored = [c for c in cases if by_case.get(c["id"])]
     per_case = [sum(r["score"] for r in by_case[c["id"]]) / len(by_case[c["id"]]) for c in scored]
@@ -200,7 +212,7 @@ def report(cases: list[dict], rows: list[dict], prompt: tuple[str, str], model: 
     out = {
         "script": "eval/run_fresh.py", "cases": len(scored), "runs": len(all_runs), "h": h, "ci95_bootstrap_cases": [lo, hi],
         "points_if_hidden_alike": round(10 * h, 2) if h is not None else None,
-        "prompt": prompt[0], "prompt_sha": prompt[1], "agent_model": model, "judge_model": JUDGE_MODEL,
+        "prompt": prompt[0], "prompt_sha": prompt[1], "system_sha": system, "agent_model": model, "judge_model": JUDGE_MODEL,
         "judge_version": 5, "offline": offline(), "sandbox_today": "2026-11-13",
         "by_category": {k: round(sum(v) / len(v), 3) for k, v in sorted(cats.items())},
         "full_score_cases": sum(1 for x in per_case if x == 1.0),
@@ -211,7 +223,7 @@ def report(cases: list[dict], rows: list[dict], prompt: tuple[str, str], model: 
     }
     REPORT_JSON.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     md = [f"# Fresh generalization set ({out['cases']} cases x runs, {'OFFLINE' if offline() else model})", "",
-          f"Prompt `{prompt[0]}` ({prompt[1]}), judge v5 ({JUDGE_MODEL}). Script: `python3 eval/run_fresh.py`.", "",
+          f"Prompt `{prompt[0]}` ({prompt[1]}), system {system}, judge v5 ({JUDGE_MODEL}). Script: `python3 eval/run_fresh.py`.", "",
           f"**h = {h}** over {out['runs']} runs, 95% bootstrap interval over cases [{lo}, {hi}]; "
           f"{out['full_score_cases']}/{out['cases']} cases scored 1 on every run. "
           f"Hidden-test points if the hidden cases behave alike: {out['points_if_hidden_alike']} / 10.", "",
@@ -235,6 +247,8 @@ def main(argv=None) -> int:
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--model", default=None, help="agent model (default: the agent's default, as app.run uses)")
+    ap.add_argument("--ids", nargs="*", default=None, help="only these case ids (e.g. to check a fix)")
+    ap.add_argument("--system", default=None, help="report rows of this system version (default: the current code)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--recompute", action="store_true")
     a = ap.parse_args(argv)
@@ -244,48 +258,55 @@ def main(argv=None) -> int:
     if problems:
         print("Case problems:\n  " + "\n  ".join(problems))
         return 2
+    if a.ids:
+        cases = [c for c in cases if c["id"] in set(a.ids)]
     if a.limit:
         cases = cases[: a.limit]
+    system = a.system or system_sha()
+    if a.ids:   # a check on a few cases never overwrites the full report
+        global REPORT_JSON, REPORT_MD
+        REPORT_JSON = REPORT_JSON.with_name(REPORT_JSON.stem + "_ids.json")
+        REPORT_MD = REPORT_MD.with_name(REPORT_MD.stem + "_ids.md")
     import agent as agent_mod
     model = "offline" if offline() else (a.model or agent_mod.DEFAULT_MODEL)
     prompt = active_prompt()
     print(f"{len(cases)} cases, {sum(len(c['turns']) for c in cases)} turns; prompt {prompt[0]} ({prompt[1]}); "
-          f"agent {model}; judge {'offline' if offline() else JUDGE_MODEL}")
+          f"system {system}; agent {model}; judge {'offline' if offline() else JUDGE_MODEL}")
     if a.dry_run:
         print("Dry run: cases are valid.")
         return 0
 
     rows = load_rows()
-    done = {(r["id"], r["run"], r["prompt_sha"], r["model"], r["offline"]) for r in rows}
+    done = {(r["id"], r["run"], r["prompt_sha"], r["model"], r["offline"], r.get("system_sha", "pre")) for r in rows}
     if not a.recompute:
         ROWS.parent.mkdir(parents=True, exist_ok=True)
         for run in range(1, a.runs + 1):
             for c in cases:
-                key = (c["id"], run, prompt[1], model, offline())
+                key = (c["id"], run, prompt[1], model, offline(), system)
                 if key in done:
                     continue
                 t0 = time.perf_counter()
                 rec = run_case(c, run, None if offline() else model)
                 if rec.get("error") and re.search(r"429|RESOURCE_EXHAUSTED|quota", rec["error"], re.I):
                     print(f"Quota reached at {c['id']} run {run}: stopping; run again later to resume.")
-                    report(cases, load_rows(), prompt, model)
+                    report(cases, load_rows(), prompt, model, system)
                     return 3
                 try:
                     verdict = judge(c, rec)
                 except Exception as exc:   # judge quota or network: keep nothing, resume later
                     print(f"Judge failed at {c['id']} run {run} ({str(exc)[:120]}): stopping; run again later to resume.")
-                    report(cases, load_rows(), prompt, model)
+                    report(cases, load_rows(), prompt, model, system)
                     return 3
                 if verdict.get("label") == "error":
                     print(f"Judge gave no verdict at {c['id']} run {run}: stopping; run again later to resume.")
-                    report(cases, load_rows(), prompt, model)
+                    report(cases, load_rows(), prompt, model, system)
                     return 3
                 hard = hard_checks(c, rec)
                 sc = score(hard, verdict)
                 repaired = any(s.get("type") == "selfcheck" and s.get("repaired")
                                for t in rec["turns"] for s in t.get("steps", []))
                 row = {"id": c["id"], "run": run, "prompt": prompt[0], "prompt_sha": prompt[1], "model": model,
-                       "offline": offline(), "score": sc, "hard": hard,
+                       "offline": offline(), "system_sha": system, "score": sc, "hard": hard,
                        "verdict": {k: verdict.get(k) for k in ("label", "failed", "evidence", "note", "model")},
                        "final_answer": rec["final_answer"], "turns": [{k: t[k] for k in ("turn", "user", "answer", "tools_called")}
                                                                        for t in rec["turns"]],
@@ -296,7 +317,7 @@ def main(argv=None) -> int:
                     f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 print(f"  {c['id']} run {run}: {sc}  ({time.perf_counter() - t0:.1f}s; "
                       f"{'; '.join(hard) or 'hard ok'}; judge {verdict.get('failed') or 'pass'})", flush=True)
-    out = report(cases, load_rows(), prompt, model)
+    out = report(cases, load_rows(), prompt, model, system)
     print(f"h = {out['h']} over {out['runs']} runs, 95% CI {out['ci95_bootstrap_cases']}; report {REPORT_MD.relative_to(ROOT_DIR)}")
     return 0
 
