@@ -209,7 +209,11 @@ def verify(client, model: str, conversation: list[tuple[str, str]], message: str
             "thinking_tokens": 0, "latency_s": 0.0}
     try:
         t0 = time.perf_counter()
-        cfg = {"system_instruction": VERIFY_SYSTEM, "temperature": 0.0, "response_mime_type": "application/json"}
+        # A slow free-tier call must not hold the reply: after TRAILGUARD_SELFCHECK_TIMEOUT_MS (default 8 s) the
+        # check is skipped (fail-open, like any other verifier error) and the code checks alone decide.
+        timeout_ms = int(os.getenv("TRAILGUARD_SELFCHECK_TIMEOUT_MS", "8000"))
+        cfg = {"system_instruction": VERIFY_SYSTEM, "temperature": 0.0, "response_mime_type": "application/json",
+               "http_options": types.HttpOptions(timeout=timeout_ms)}
         if "2.5" in model:
             cfg["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
         resp = client.models.generate_content(model=model, contents=prompt, config=types.GenerateContentConfig(**cfg))

@@ -59,6 +59,8 @@ def run():
                    "remaining": sc.get("remaining", []),
                    "tools": [s["name"] for s in out["steps"] if s.get("type") == "tool"],
                    "model_calls": sum(1 for s in out["steps"] if s.get("type") == "llm"),
+                   "llm_latency_s": [[s.get("role", "agent"), s.get("latency_s"), s.get("error", "")[:80]]
+                                     for s in out["steps"] if s.get("type") == "llm"],
                    "verifier_error": next((s.get("error") for s in out["steps"] if s.get("role") == "selfcheck" and s.get("error")), None),
                    "wall_s": round(time.perf_counter() - t0, 1), "agent_model": ag.model}
             rows.append(row)
