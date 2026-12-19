@@ -35,6 +35,7 @@ for _p in (str(ROOT_DIR), str(SRC_DIR)):
 
 # Force the fast, responsive demo model before src.llm loads .env (where load_dotenv
 # preserves already-set env vars; avoids 2+ min stalls on overloaded gemini-3.1-flash-lite).
+os.environ.setdefault("TRAILGUARD_SELFCHECK_SOURCE", "demo")   # W7: label of this UI's rows in data/selfcheck_log.jsonl
 os.environ.setdefault("DEMO_GEMINI_MODEL", "gemini-3.1-flash-lite")   # 2.5-flash: 20 free requests a day
 os.environ["GEMINI_MODEL"] = os.environ["DEMO_GEMINI_MODEL"]
 
@@ -264,6 +265,10 @@ def handle_agent_chat(payload: dict[str, Any]) -> dict[str, Any]:
         "latency_s": round(sum(st.get("latency_s", 0) for st in out["steps"] if st["type"] == "llm"), 1),
         "model": agent.model,
         "source_mode": "agent",
+        "selfcheck": next(({"problems": [{"type": p.get("type"), "why": p.get("why", ""), "quote": p.get("quote", "")}
+                                         for p in st.get("problems", [])],
+                            "repaired": st.get("repaired", False), "draft": st.get("draft")}
+                           for st in out["steps"] if st.get("type") == "selfcheck"), None),
     }
     _save_recording(key, {k: v for k, v in result.items() if k != "session_id"})
     return result
@@ -833,6 +838,9 @@ HTML_PAGE = r"""<!DOCTYPE html>
     .quick-btn { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
       border-radius: 999px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
     .quick-btn:hover { border-color: var(--accent); }
+    .sc-badge { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; border: 1px solid; background: none; cursor: default; }
+    .sc-badge.ok { color: #2E7D4F; border-color: #A7D7B8; background: #EEF8F1; }
+    .sc-badge.fixed { color: #92400E; border-color: #F59E0B; background: #FEF3C7; cursor: pointer; }
     .recorded-badge { margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #FEF3C7; color: #92400E;
       border: 1px solid #FCD34D; font-size: 11.5px; }
     .backup-btn { opacity: 0.55; font-size: 12px; }
@@ -1158,7 +1166,14 @@ HTML_PAGE = r"""<!DOCTYPE html>
         ? `Not in official documents · safe ${(data.language || 'en').toUpperCase()} abstention`
         : (docTagList.length ? `Documents: ${docTagList.join(', ')}` : (tools.length ? 'Store database' : 'No tools needed'));
       const statusText = `${source} · ${tools.length} tool call(s) · turn ${data.turn_count || 1} · ${Number(data.latency_s || 0).toFixed(1)}s`;
-      const badge = (data.compacted ? '<span class="compact-badge">older turns compacted</span>' : '') +
+      const sc = data.selfcheck;
+      const scBadge = !sc ? '' : (sc.problems && sc.problems.length
+        ? `<button class="sc-badge fixed" onclick="this.parentElement.nextElementSibling.classList.toggle('hidden')">self-check fixed: ${esc([...new Set(sc.problems.map(p => p.type))].join(', '))}</button>`
+        : '<span class="sc-badge ok">self-check ✓</span>');
+      const scDetail = sc && sc.problems && sc.problems.length ? `<div class="tool-detail hidden">` +
+        sc.problems.map(p => `• ${esc(p.type)}: ${esc(p.why)}${p.quote ? ' — “' + esc(p.quote) + '”' : ''}`).join('\n') +
+        (sc.draft ? `\n\nDraft before the fix:\n${esc(sc.draft)}` : '') + `</div>` : '';
+      const badge = scBadge + (data.compacted ? '<span class="compact-badge">older turns compacted</span>' : '') +
         (data.source_mode === 'recorded' ? `<span class="recorded-badge">recorded answer · ${esc(data.recorded_at || '')} · ${esc(data.recorded_reason || '')}</span>` : '');
 
       container.innerHTML = `
@@ -1166,6 +1181,7 @@ HTML_PAGE = r"""<!DOCTYPE html>
         ${toolsHtml}
         ${chipsHtml}
         <div class="caption">${esc(statusText)}${badge}</div>
+        ${scDetail}
       `;
       container._tools = tools;
       container._sources = data.sources || [];

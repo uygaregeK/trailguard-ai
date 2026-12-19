@@ -161,7 +161,14 @@ def compare_with_week6():
     print(f"Wrote {path.relative_to(ROOT_DIR)}")
 
 
+HOLD = DATA / "final_hold.txt"   # while this file exists, the final runs wait (the system is still changing)
+
+
 def main():
+    if HOLD.exists() and "--recompute" not in sys.argv:
+        print(f"Final runs are on hold: {HOLD.relative_to(ROOT_DIR)} exists ({HOLD.read_text(encoding='utf-8').strip()}).")
+        print("Delete that file when the final system is in place, then run this again.")
+        sys.exit(3)
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--stage", nargs="+", choices=STAGES, default=STAGES)
     ap.add_argument("--recompute", action="store_true", help="no agent or API calls; rebuild from saved rows")

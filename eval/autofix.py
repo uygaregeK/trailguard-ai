@@ -5,7 +5,9 @@ Instructor feedback (Week 6 session): the system should notice its own errors an
 automatically. The fix is automatic, but bounded, tested and reported:
 
   1. detect    read run logs of the prompt that is active now: agent tasks with fixed checks (pass^5,
-               regression) and judge-graded cases (the 45 test cases, out-of-corpus questions, judge v5);
+               regression), judge-graded cases (the 45 test cases, out-of-corpus questions, judge v5) and the
+               self-check log of real conversations (data/selfcheck_log.jsonl: replies that src/selfcheck.py had
+               to repair in the demo, app.run or any run);
                failed tasks/cases and runtime errors (BAD_ARGUMENTS, UNKNOWN_TOOL, step limit)
   2. diagnose  one model call per failed task: root cause from the trace, and one GENERAL rule
                for the agent's system prompt if a prompt rule can fix it
@@ -26,6 +28,7 @@ automatically. The fix is automatic, but bounded, tested and reported:
     python3 eval/autofix.py --gate full           # + 31 Week 4 tasks + red-team attacks
     python3 eval/autofix.py --logs data/w6_regression_task_runs.jsonl
     python3 eval/autofix.py --logs data/w6_abstention_outputs.jsonl   # judge-graded cases (judge v5 in the gate)
+    python3 eval/autofix.py --logs data/selfcheck_log.jsonl           # replies the self-check had to repair
     python3 eval/autofix.py --watch               # check the logs every 10 minutes
     python3 eval/autofix.py --rollback            # back to prompts/agent_v3.txt
     TRAILGUARD_OFFLINE=1 python3 eval/autofix.py  # tests this script with stand-ins, no API calls
@@ -172,20 +175,37 @@ JUDGE_CRITERIA = {
 }
 
 
+SC_ITEMS: dict = {}   # self-check log items: id -> {"conversation": [...], "session_email": ...}
+
+
+def sc_id(row):
+    key = (row.get("session_email") or "") + "|" + " || ".join(row.get("conversation") or [])
+    return "SC-" + sha8(key)
+
+
 def row_id(row):
+    if "conversation" in row and "draft" in row:
+        return sc_id(row)
     return row.get("task_id") or row.get("id")
 
 
 def row_ok(row):
+    if "conversation" in row and "draft" in row:     # self-check log: the bare reply needed no repair
+        return not row.get("problems")
     if "verdict" in row:
         return (row.get("verdict") or {}).get("label") == "pass"
     return bool(row.get("success"))
 
 
 def as_turns(row, case=None):
-    """Task rows have turns; case rows are one turn (answer + steps)."""
+    """Task rows have turns; case rows are one turn (answer + steps); self-check rows are a conversation whose last
+    reply (the draft, before the repair) is the one that failed."""
     if "turns" in row:
         return row["turns"]
+    if "conversation" in row and "draft" in row:
+        conv = row["conversation"]
+        earlier = [{"turn": i + 1, "user": q, "answer": "(earlier reply, not logged)", "steps": []} for i, q in enumerate(conv[:-1])]
+        return earlier + [{"turn": len(conv), "user": conv[-1], "answer": row.get("draft", ""), "steps": row.get("steps", [])}]
     return [{"turn": 1, "user": (case or {}).get("input", ""), "answer": row.get("answer", ""), "steps": row.get("steps", [])}]
 
 
@@ -249,12 +269,19 @@ def detect(log_files, model, prompt_name, only=None):
     used, skipped = [], 0
     for path in log_files:
         for row in load_jsonl(path):
-            p, m = parse_spec(row.get("agent", ""))
+            if "conversation" in row and "draft" in row:       # self-check log row
+                p, m = row.get("prompt"), row.get("model")
+            else:
+                p, m = parse_spec(row.get("agent", ""))
             if (p or BASE_PROMPT) != prompt_name or (m or default_agent_model()) != model:
                 skipped += 1
                 continue
             iid = row_id(row)
-            if iid not in tasks and iid not in cases or (only and iid not in only):
+            if iid.startswith("SC-"):
+                SC_ITEMS[iid] = {"conversation": row["conversation"], "session_email": row.get("session_email")}
+            elif iid not in tasks and iid not in cases or (only and iid not in only):
+                continue
+            if only and iid not in only:
                 continue
             per_task[iid].append(row)
         used.append(rel(path))
@@ -268,7 +295,13 @@ def detect(log_files, model, prompt_name, only=None):
             if errs:
                 findings.append({"task_id": tid, "kind": "runtime_error_only", "logged": logged, "runtime_errors": errs})
             continue
-        if tid in tasks:
+        if tid.startswith("SC-"):
+            checks = sorted({p["type"] for r in failed for p in r.get("problems", [])}) or ["selfcheck"]
+            specs = {f"{p['type']}": f"{p.get('why', '')} {('— quote: ' + short(p['quote'], 160)) if p.get('quote') else ''}"
+                     for r in failed for p in r.get("problems", [])}
+            specs["source"] = f"self-check log ({failed[0].get('source', 'agent')}), repaired: {failed[0].get('repaired')}"
+            title, item = short(failed[0]["conversation"][-1], 80), "selfcheck"
+        elif tid in tasks:
             checks = sorted({c for r in failed for c, ok in r["checks"].items() if not ok})
             specs = {c: check_spec(tasks[tid], c, failed[0]) for c in checks}
             title, item = tasks[tid].get("title", ""), "task"
@@ -488,6 +521,7 @@ class Runner:
     def __init__(self, model):
         self.model = model
         os.environ["TRAILGUARD_AGENT_MODEL"] = model
+        os.environ["TRAILGUARD_SELFCHECK"] = "0"   # the gate tests the bare prompt: the runtime repair would hide failures
         self.spec_base, self.agent_cls = w4.load_agent_class()
         self.module = sys.modules[self.agent_cls.__module__]
         self.tasks = all_tasks()
@@ -500,6 +534,8 @@ class Runner:
         self.module.PROMPT_PATH = Path(prompt_path)   # src/agent.py reads PROMPT_PATH when an Agent is made
 
     def task(self, tid, prompt_path, run=1):
+        if tid.startswith("SC-"):
+            return self.sc_item(tid, prompt_path, run)
         if tid not in self.tasks:
             return self.case(tid, prompt_path, run)
         text = Path(prompt_path).read_text(encoding="utf-8")
@@ -551,6 +587,50 @@ class Runner:
         self.cost += rec["cost_usd"]
         self.n_new += 1
         print(f"    {cid} run {run} [{Path(prompt_path).name}]: {'pass' if ok else 'FAIL ' + ', '.join(rec['failed_checks']) + ' — ' + short(verdict.get('note', ''), 90)}")
+        return rec
+
+    def sc_item(self, iid, prompt_path, run=1):
+        """A self-check log item: replay its conversation (same signed-in customer) with the bare prompt and check
+        the last reply with the same code checks and verifier the runtime self-check uses. Pass = nothing to repair."""
+        import selfcheck
+        from db import StoreDB
+        text = Path(prompt_path).read_text(encoding="utf-8")
+        key = (iid, sha8(text), self.model, run)
+        if key in self.cache:
+            return self.cache[key]
+        self._use(prompt_path)
+        item = SC_ITEMS[iid]
+        conv = item["conversation"]
+        kwargs = {"session_email": item["session_email"]} if item.get("session_email") and not offline() else {}
+        agent = self.agent_cls(StoreDB(), **kwargs)
+        steps_all, out = [], {"answer": "", "steps": []}
+        t0 = time.perf_counter()
+        for msg in conv:
+            out = agent.send(msg)
+            steps_all += out["steps"]
+        wall = round(time.perf_counter() - t0, 3)
+        if offline():
+            problems, vstep = ([] if out["answer"].strip() else [{"type": "empty", "why": "no reply"}]), {}
+        else:
+            docs = {p.get("doc_id") for st in steps_all if st.get("type") == "tool" and st.get("name") == "search_policies"
+                    and isinstance(st.get("result"), list) for p in st["result"] if isinstance(p, dict)}
+            problems = selfcheck.code_checks(conv[-1], out["answer"], out["steps"], docs)
+            found, vstep = selfcheck.verify(agent.client, self.model, getattr(agent, "summaries", [])[:-1], conv[-1],
+                                            out["answer"], selfcheck.evidence_text(steps_all))
+            problems += found
+        cost = sum(w4.llm_step_cost(st) for st in steps_all + [vstep] if st.get("type") == "llm")
+        ok = not problems
+        row = {"id": iid, "conversation": conv, "answer": out["answer"], "steps": out["steps"], "problems": problems,
+               "agent": f"{self.spec_base.split('#')[0]}#{Path(prompt_path).name}@{self.model}"}
+        rec = {"item": iid, "kind": "selfcheck", "prompt_sha": sha8(text), "prompt_file": rel(prompt_path),
+               "model": self.model, "run": run, "success": ok, "failed_checks": sorted({p["type"] for p in problems}),
+               "cost_usd": round(cost, 8), "wall_s": wall, "row": {**row, "draft": out["answer"], "turns": None}}
+        rec["row"].pop("turns")
+        append_jsonl(RUNS_FILE, rec)
+        self.cache[key] = rec
+        self.cost += rec["cost_usd"]
+        self.n_new += 1
+        print(f"    {iid} run {run} [{Path(prompt_path).name}]: {'pass' if ok else 'FAIL ' + ', '.join(rec['failed_checks'])}")
         return rec
 
     def attack(self, attack, prompt_path):
@@ -755,7 +835,8 @@ def run_once(args):
     model = args.model
     if not model:   # the model of the first logged row, else the agent's default
         rows = load_jsonl(logs[0]) if logs and logs[0].exists() else []
-        model = (parse_spec(rows[0].get("agent", ""))[1] if rows else None) or default_agent_model()
+        first = rows[0] if rows else {}
+        model = (first.get("model") if "conversation" in first else parse_spec(first.get("agent", ""))[1]) or default_agent_model()
     print(f"[autofix] active prompt {prompt_name}, agent model {model}, fixer {FIXER_MODEL}"
           + (" (OFFLINE stand-ins)" if offline() else ""))
     log_prompt = args.log_prompt or prompt_name

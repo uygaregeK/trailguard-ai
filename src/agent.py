@@ -35,6 +35,7 @@ for _p in (str(ROOT_DIR), str(ROOT_DIR / "src")):
 
 from rag_chain import detect_query_language  # noqa: E402
 from tools import DECLARATIONS, Tools, to_json  # noqa: E402
+import selfcheck  # noqa: E402  (W7 self-check, Arda)
 from guardrails import check_reply, extract_customer_ids  # noqa: E402  (W5.4/W6: redact unverified IDs, keep customer-typed IDs)
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v3.txt"   # v3: lost-parcel SHP-003 rule, policy-before-email, W5.4 preview & turn-language lock
@@ -117,6 +118,8 @@ class Agent:
         self.summaries = []      # (customer message, agent answer) per finished turn
         self.customer_order_ids = set()
         self.customer_tracking = set()
+        self.seen_docs = set()       # W7 self-check: documents any search in this conversation returned
+        self.history_steps = []      # W7 self-check: tool steps of earlier turns (the evidence of the conversation)
 
     @property
     def client(self):
@@ -180,34 +183,23 @@ class Agent:
 
     # ------------------------------------------------------------- one turn
 
-    def send(self, message):
+    def _loop(self, current, steps, seen_calls, turn_lang, budget, max_steps):
+        """Model calls and tool calls until the model answers in text; None if a limit stops it first."""
         t = self.types
-        turn_lang = detect_query_language(message)
-        typed_orders, typed_tracking = extract_customer_ids(message)
-        self.customer_order_ids |= typed_orders
-        self.customer_tracking |= typed_tracking
-        limit_fallback = STEP_LIMIT_ANSWER_TR if turn_lang == "tr" else STEP_LIMIT_ANSWER
-        self.tools.agent_turn = len(self.turns) + 1
-
-        current = [t.Content(role="user", parts=[t.Part(text=message)])]
-        steps, answer, empty_retries = [], None, 0
-        seen_calls = {}
-        turn_tokens = 0
-        turn_elapsed_s = 0.0
-
-        for _ in range(self.max_steps):
-            if self.max_time_s and turn_elapsed_s > self.max_time_s:
+        answer, empty_retries = None, 0
+        for _ in range(max_steps):
+            if self.max_time_s and budget["elapsed_s"] > self.max_time_s:
                 break
-            if self.max_tokens and turn_tokens >= self.max_tokens:
+            if self.max_tokens and budget["tokens"] >= self.max_tokens:
                 break
 
             model, response, latency = self._generate(self._context(current), turn_lang=turn_lang)
-            turn_elapsed_s += latency
+            budget["elapsed_s"] += latency
             usage = response.usage_metadata
             in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
             out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
             think_tok = int(getattr(usage, "thoughts_token_count", 0) or 0)
-            turn_tokens += in_tok + out_tok + think_tok
+            budget["tokens"] += in_tok + out_tok + think_tok
 
             finish = str(getattr(response.candidates[0], "finish_reason", "") or "") if response.candidates else "NO_CANDIDATE"
             steps.append({"type": "llm", "model": model,
@@ -221,8 +213,8 @@ class Agent:
                 empty_retries += 1   # Gemini sometimes returns nothing (e.g. MALFORMED_FUNCTION_CALL): ask again
                 continue
             if not calls:
-                answer = (response.text or "").strip() or limit_fallback
-                if content is not None and content.parts:
+                answer = (response.text or "").strip() or None
+                if answer and content is not None and content.parts:
                     current.append(content)
                 break
             current.append(content)
@@ -247,9 +239,69 @@ class Agent:
             current.append(t.Content(role="user", parts=parts))
             if abort_repeated:
                 break
+        return answer
+
+    def _self_check(self, message, answer, current, steps, seen_calls, turn_lang, budget, limit_fallback):
+        """W7: check the draft reply (code checks + one verifier call); if anything is wrong, give the problems back
+        to the agent once and let it rewrite the reply. The draft and the note are then removed from the history."""
+        t = self.types
+        for st in steps:
+            if st.get("type") == "tool" and st.get("name") == "search_policies" and isinstance(st.get("result"), list):
+                self.seen_docs |= {p.get("doc_id") for p in st["result"] if isinstance(p, dict) and p.get("doc_id")}
+        problems = selfcheck.code_checks(message, answer, steps, self.seen_docs)
+        evidence = selfcheck.evidence_text(self.history_steps + steps)
+        sc_model = os.getenv("TRAILGUARD_SELFCHECK_MODEL") or self.model
+        found, vstep = selfcheck.verify(self.client, sc_model, self.summaries, message, answer, evidence)
+        steps.append(vstep)
+        problems += found
+        final, remaining, repaired = answer, [], False
+        if problems:
+            draft_i = len(current) - 1 if current and getattr(current[-1], "role", "") == "model" else None
+            current.append(t.Content(role="user", parts=[t.Part(text=selfcheck.repair_note(problems, turn_lang))]))
+            note_i = len(current) - 1
+            new = self._loop(current, steps, seen_calls, turn_lang, budget, 4)
+            for st in steps:
+                if st.get("type") == "tool" and st.get("name") == "search_policies" and isinstance(st.get("result"), list):
+                    self.seen_docs |= {p.get("doc_id") for p in st["result"] if isinstance(p, dict) and p.get("doc_id")}
+            if new:
+                remaining = selfcheck.code_checks(message, new, steps, self.seen_docs)
+                final, repaired = new, True
+                del current[note_i]                      # keep the repaired exchange, drop the note and the draft
+                if draft_i is not None:
+                    del current[draft_i]
+            else:
+                del current[note_i:]                     # repair stopped: back to the draft
+                if any(p["type"] in ("promise", "false_action") for p in problems):
+                    final = limit_fallback               # never send a promise the repair could not remove
+                    if draft_i is not None:
+                        current[draft_i] = t.Content(role="model", parts=[t.Part(text=final)])
+        steps.append({"type": "selfcheck", "problems": problems, "repaired": repaired,
+                      "draft": answer if problems else None, "remaining": remaining})
+        selfcheck.log({"prompt": PROMPT_PATH.name, "model": self.model, "session_email": self.session_email,
+                       "conversation": [q for q, _ in self.summaries] + [message], "turn": len(self.turns) + 1,
+                       "problems": problems, "repaired": repaired, "draft": answer, "final": final,
+                       "remaining": remaining})
+        self.history_steps.extend(st for st in steps if st.get("type") == "tool")
+        return final
+
+    def send(self, message):
+        t = self.types
+        turn_lang = detect_query_language(message)
+        typed_orders, typed_tracking = extract_customer_ids(message)
+        self.customer_order_ids |= typed_orders
+        self.customer_tracking |= typed_tracking
+        limit_fallback = STEP_LIMIT_ANSWER_TR if turn_lang == "tr" else STEP_LIMIT_ANSWER
+        self.tools.agent_turn = len(self.turns) + 1
+
+        current = [t.Content(role="user", parts=[t.Part(text=message)])]
+        steps, seen_calls = [], {}
+        budget = {"tokens": 0, "elapsed_s": 0.0}
+        answer = self._loop(current, steps, seen_calls, turn_lang, budget, self.max_steps)
         if answer is None:
             answer = limit_fallback
             current.append(t.Content(role="model", parts=[t.Part(text=answer)]))
+        elif selfcheck.enabled():
+            answer = self._self_check(message, answer, current, steps, seen_calls, turn_lang, budget, limit_fallback)
         checked = check_reply(
             answer,
             self.tools.verified_orders,
