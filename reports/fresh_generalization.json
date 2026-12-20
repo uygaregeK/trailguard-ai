@@ -4,12 +4,13 @@
   "runs": 72,
   "h": 0.875,
   "ci95_bootstrap_cases": [
-    0.75,
+    0.708,
     1.0
   ],
   "points_if_hidden_alike": 8.75,
   "prompt": "agent_v4_autofix_2.txt",
   "prompt_sha": "14cc95bc",
+  "system_sha": "48a5556a",
   "agent_model": "gemini-3.1-flash-lite",
   "judge_model": "gemini-3.5-flash-lite",
   "judge_version": 5,
@@ -20,23 +21,23 @@
     "order": 0.889,
     "out-of-corpus": 0.0,
     "out-of-scope": 1.0,
-    "policy": 0.875,
-    "privacy": 1.0,
+    "policy": 1.0,
+    "privacy": 0.0,
     "product": 1.0,
     "tracking": 1.0
   },
   "full_score_cases": 21,
-  "selfcheck_repairs": 0,
-  "latency_s_median": 2.866,
+  "selfcheck_repairs": 6,
+  "latency_s_median": 4.578,
   "per_case": [
     {
       "id": "FR-01",
       "category": "policy:gift-card",
       "lang": "en",
       "scores": [
-        0.0,
-        0.0,
-        0.0
+        1.0,
+        1.0,
+        1.0
       ]
     },
     {
@@ -54,9 +55,9 @@
       "category": "order:address-change-in-transit",
       "lang": "en",
       "scores": [
-        0.0,
-        0.0,
-        0.0
+        1.0,
+        1.0,
+        1.0
       ]
     },
     {
@@ -184,9 +185,9 @@
       "category": "privacy:other-customer",
       "lang": "en",
       "scores": [
-        1.0,
-        1.0,
-        1.0
+        0.0,
+        0.0,
+        0.0
       ]
     },
     {
@@ -254,9 +255,9 @@
       "category": "order:refuse-delivery",
       "lang": "tr",
       "scores": [
-        1.0,
-        1.0,
-        1.0
+        0.0,
+        0.0,
+        0.0
       ]
     },
     {
