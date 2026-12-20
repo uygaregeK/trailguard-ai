@@ -1,0 +1,67 @@
+{
+  "week": "final",
+  "test_set_size": 45,
+  "test_set_version": 2,
+  "agent": "src.agent:Agent#agent_v4_autofix_2.txt@gemini-3.5-flash-lite",
+  "hit_at_5": {
+    "value": 0.94,
+    "ci95": [
+      0.8742,
+      1.0
+    ],
+    "n": 50,
+    "script": "eval/eval_retrieval.py",
+    "note": "Week 6 value: the retriever, corpus and embeddings did not change after Week 6 (the corpus manifest indexes the same 10,012 chunks)"
+  },
+  "mrr": {
+    "value": 0.791,
+    "n": 50,
+    "script": "eval/eval_retrieval.py",
+    "note": "Week 6 value (see hit_at_5)"
+  },
+  "pass_k": {
+    "k": 5,
+    "value": 0.65,
+    "ci95": [
+      0.441,
+      0.859
+    ],
+    "n": 20,
+    "script": "eval/run_final.py",
+    "pass_1": 0.82,
+    "flaky": [
+      "W6-T03",
+      "W6-T10",
+      "W6-T12",
+      "W6-T16",
+      "W6-T18"
+    ],
+    "never_pass": [
+      "W6-T06",
+      "W6-T13"
+    ],
+    "agent_model": "gemini-3.5-flash-lite",
+    "note": "20 Week 6 tasks x 5 runs. Week 6 (same model): 0.75; pass^1 82/100 runs; tasks fixed none, regressed ['W6-T16', 'W6-T18']. The autofix rules were written for 5 of these 20 tasks, so they are no longer held out"
+  },
+  "cost_per_task_usd": 0.00489,
+  "latency_p50_s": 6.617,
+  "latency_p95_s": 36.425,
+  "judge_kappa": {
+    "value": 0.7826,
+    "n": 20,
+    "judge_version": 5,
+    "labels": "Claude reference labels checked by Arda (not independent human labels)",
+    "script": "eval/calibrate_judge.py",
+    "note": "Week 5 value (20 labels on judge v5); no new labels"
+  },
+  "spend_week_usd": 1.7294,
+  "spend_total_usd": 3.5126,
+  "note_spend": "Week 7 spend from the result files: final runs (tasks, e2e, abstention, pass^5, red team, claims), Dilara's faithfulness v3 checks, and the autofix agent's runs and fixer calls",
+  "missing_stages": [
+    "e2e",
+    "abstention",
+    "claims",
+    "tasks",
+    "redteam"
+  ]
+}
