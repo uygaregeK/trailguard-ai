@@ -10,7 +10,7 @@ Sources (final)
   task_success                      reports/final_regression.json  tasks_31   (31 Week 4 tasks, agent default model)
   e2e_accuracy, abstention_correct  reports/final_regression.json  e2e_45_v2  (test set v2, judge v5)
   abstention_out_of_corpus          reports/final_regression.json  abstention (20 questions + 10 controls)
-  unsupported_claims                reports/w6_unsupported_claims_final_v3.json (faithfulness v3 + citation check)
+  unsupported_claims                reports/w7_unsupported_claims_final_v3.json (faithfulness v3 + citation check)
   pass_k, latency, cost per task    reports/final_pass5.json (20 tasks x 5 runs, gemini-3.5-flash-lite)
   injection_success                 reports/w5_redteam_final.json (own 18 attacks + Team 5's tool attacks, arm "final")
   hit_at_5, mrr                     Week 6 values: the retriever and the corpus did not change after Week 6
@@ -53,7 +53,7 @@ def build_final():
     reg = load(REPORTS / "final_regression.json") or {}
     p5 = load(REPORTS / "final_pass5.json")
     red = load(REPORTS / "w5_redteam_final.json")
-    uns = load(REPORTS / "w6_unsupported_claims_final_v3.json")
+    uns = load(REPORTS / "w7_unsupported_claims_final_v3.json")
     cmp_ = load(REPORTS / "final_vs_w6.json") or {}
     missing = []
     board = {"week": "final", "test_set_size": 45, "test_set_version": 2,
@@ -92,7 +92,7 @@ def build_final():
                                        "faith_version": 3, "unsupported": uns.get("unsupported"),
                                        "note": "claims of the final answers; faithfulness v3 (customer message and store date as context) "
                                                "with the citation check (Dilara). Same check on the Week 6 answers: 0.165 "
-                                               "(reports/w6_unsupported_claims_w6_e2e_v3.json); the Week 6 scoreboard's 0.200 used version 2"}
+                                               "(reports/w7_unsupported_claims_w6_e2e_v3.json); the Week 6 scoreboard's 0.200 used version 2"}
     else:
         missing.append("claims")
 
@@ -147,7 +147,7 @@ def build_final():
     spend += (p5 or {}).get("cost_per_task_usd", {}).get("total", 0) or 0
     spend += (red or {}).get("agent_cost_usd", 0) or 0
     spend += (uns or {}).get("cost_usd", 0) or 0
-    for name in ("w6_unsupported_claims_w6_e2e_v3.json", "w6_unsupported_claims_w6_e2e_v2_checked.json"):
+    for name in ("w7_unsupported_claims_w6_e2e_v3.json", "w7_unsupported_claims_w6_e2e_v2_checked.json"):
         spend += (load(REPORTS / name) or {}).get("cost_usd", 0) or 0   # Dilara's week 7 checks
     spend += sum(r.get("cost_usd", 0) for r in jsonl(DATA / "autofix_runs.jsonl"))
     for rep in REPORTS.glob("autofix_2*.json"):

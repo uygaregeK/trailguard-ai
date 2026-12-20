@@ -63,7 +63,7 @@
   },
   "model": "gemini-3.1-flash-lite",
   "answers_file": "data/w6_e2e_outputs.jsonl",
-  "rows_file": "data/w6_faithfulness_w6_e2e_v3.jsonl",
+  "rows_file": "data/w7_faithfulness_w6_e2e_v3.jsonl",
   "cost_usd": 0.019914,
   "by_case_type": {
     "normal": {

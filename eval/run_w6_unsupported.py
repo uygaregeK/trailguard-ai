@@ -18,9 +18,9 @@ claim supported / unsupported against the evidence the agent saw.
     python eval/run_w6_unsupported.py --version 3 --outputs data/w6_e2e_outputs.jsonl --name w6_e2e \
         --label-sheet --sheet data/w7_claim_label_sheet.jsonl --labels data/w7_claim_labels_human.jsonl --seed 7
 
-Results are saved per answer in data/w6_faithfulness_<name>_v<version>.jsonl, so
+Results are saved per answer in data/w6_faithfulness_<name>_v<version>.jsonl (w7_ for version 3, Week 7), so
 a second run makes no calls and gives the same numbers (R8). Summary:
-reports/w6_unsupported_claims_<name>_v<version>.json.
+reports/w6_unsupported_claims_<name>_v<version>.json (w7_ for version 3 and the checked version 2, Week 7).
 """
 
 import argparse
@@ -104,9 +104,14 @@ def judge_with_retry(answer, evidence, model, version, pause):
             time.sleep(60)
 
 
+def week_prefix(version, checked=False):
+    """Version 3 and the citation-checked version 2 were added in Week 7 (Dilara): their files carry w7_."""
+    return "w7" if version >= 3 or checked else "w6"
+
+
 def judge_all(outputs, name, version, model, pause=4.5):
     context = load_context() if version >= 3 else None
-    rows_path = DATA / f"w6_faithfulness_{name}_v{version}.jsonl"
+    rows_path = DATA / f"{week_prefix(version)}_faithfulness_{name}_v{version}.jsonl"
     done = {r["id"]: r for r in load_jsonl(rows_path)}
     answers = [r for r in load_jsonl(outputs) if (r.get("answer") or "").strip()]
     for i, r in enumerate(answers, 1):
@@ -248,7 +253,7 @@ def kappa(rows, name, version, labels=HUMAN_LABELS, check_labels=False):
            **({k: (round(v, 4) if isinstance(v, float) else v) for k, v in res.items()} if isinstance(res, dict)
               else {"kappa": res}),
            "confusion": dict(Counter(f"human_{a}__judge_{b}" for a, b in pairs))}
-    path = REPORTS / f"w6_faithfulness_kappa_{name}_v{version}.json"
+    path = REPORTS / f"{week_prefix(version)}_faithfulness_kappa_{name}_v{version}.json"
     if labels != HUMAN_LABELS:
         out["labels_file"] = str(rel(labels))
     path.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -281,7 +286,7 @@ def main():
     summary = summarise(rows, rows_path, outputs, name, args.version, check)
     REPORTS.mkdir(exist_ok=True)
     suffix = "_checked" if check and args.version < 3 else ""
-    out = REPORTS / f"w6_unsupported_claims_{name}_v{args.version}{suffix}.json"
+    out = REPORTS / f"{week_prefix(args.version, bool(suffix))}_unsupported_claims_{name}_v{args.version}{suffix}.json"
     out.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"\nunsupported_claims = {summary['value']} ({summary['unsupported']}/{summary['n']} claims, "
           f"95% CI {summary['ci95']}), {summary['answers_with_any_unsupported']}/{summary['answers_checked']} answers "

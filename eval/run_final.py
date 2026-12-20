@@ -13,7 +13,7 @@ The same harnesses as Week 6, pointed at new files, so Week 6 and final are pair
   abstention 20 out-of-corpus questions + 10 controls, judge v5        agent default    data/final_abstention_outputs.jsonl
   pass5      the 20 Week 6 tasks x 5 runs (pass^5)                     PASS5_MODEL      data/final_pass5_runs.jsonl
   redteam    own 18 attacks + Team 5's attacks, arm "final"            PASS5_MODEL      data/w5_redteam_runs_final.jsonl
-  claims     unsupported claims of the final e2e answers, version 3   faithfulness     data/w6_faithfulness_final_v3.jsonl
+  claims     unsupported claims of the final e2e answers, version 3   faithfulness     data/w7_faithfulness_final_v3.jsonl
 
 The agent default (gemini-3.1-flash-lite, src/agent.py) is what app.run uses for the hidden tests, and the model of
 the Week 6 regression. pass^5 and the red team use gemini-3.5-flash-lite like in Week 6 (the 3.1 free tier allows

@@ -75,7 +75,7 @@ Every number in the reports comes from a script in this repository (rule R8). Co
 | pass^5 (20 tasks × 5 runs) | `python eval/run_w6_pass5.py --model gemini-3.5-flash-lite` | `reports/w6_pass5_35-flash-lite.json` |
 | Regression (31 tasks, 45 cases, 30 abstention questions) | `python eval/run_w6_regression.py` | `reports/w6_regression.json` |
 | Red team (own + Team 5 attacks) | `python eval/run_w5_redteam.py --arm NAME` | `reports/w5_redteam_NAME.json` |
-| Unsupported claims (faithfulness v3) | `python eval/run_w6_unsupported.py --version 3 --outputs data/w6_e2e_outputs.jsonl --name w6_e2e` | `reports/w6_unsupported_claims_w6_e2e_v3.json` |
+| Unsupported claims (faithfulness v3) | `python eval/run_w6_unsupported.py --version 3 --outputs data/w6_e2e_outputs.jsonl --name w6_e2e` | `reports/w7_unsupported_claims_w6_e2e_v3.json` |
 | Retrieval benchmark (50 questions) | `python eval/eval_retrieval.py` | `reports/w6_retrieval_e5_dedupe.json` |
 | MCP server | `python -m src.mcp_server --self-test` · `python -m src.mcp_server --host-demo` | — |
 | Offline check of any harness | `TRAILGUARD_OFFLINE=1 python eval/<script>.py` | stand-in results, never reported |
