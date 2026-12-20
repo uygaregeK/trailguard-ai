@@ -115,7 +115,7 @@ The largest single change is Week 3 to Week 4: retrieval made the system abstain
 
 | Member | Built | Evidence |
 |---|---|---|
-| **Uygar Ege Kocakır** (agent and tools) | Classifier, six-block prompts (W2); RAG chain with citations (W3); agent loop, eight tools, demo UI (W4); MCP server, preview and confirmation (W5); W6.4 fixes, sandbox reset, hidden-test runner (W6); review and merges | `src/agent.py`, `src/tools.py`, `src/mcp_server.py`, `app/run.py`, `prompts/` |
+| **Uygar Ege Kocakır** (agent and tools) | Classifier, six-block prompts (W2); RAG chain with citations (W3); agent loop, eight tools, demo UI (W4); MCP server, preview and confirmation (W5); W6.4 fixes, sandbox reset, hidden-test runner (W6); business case F3, W7 sign-in & MCP review/verification (W7) | `src/agent.py`, `src/tools.py`, `src/mcp_server.py`, `app/run.py`, `prompts/`, `reports/business-case.md` |
 | **Dilara Yıldız** (data and retrieval) | Test cases, hallucination log (W2); corpus, chunking, hybrid retriever (W3); 10,012-chunk catalog, sandbox database (W4); trifecta analysis, guardrails, test set v2 (W5); E5 + dedupe, faithfulness v2–v3, 80 blind claim labels, Beldesk red team, corpus manifest, sign-in (W6–W7) | `src/retriever.py`, `src/db.py`, `src/guardrails.py`, `src/faithfulness.py`, `data/corpus*` |
 | **Arda Agovic** (evaluation and safety) | Test set and harness, judge, statistics (W2); retrieval benchmark, faithfulness judge (W3); agent tasks and harness (W4); 18 attacks, red-team harness, security fixes, judge v5 (W5); pass^5, regression, Team 5 fixes (W6); autofix agent, final measurements, this report (W7) | `eval/`, `src/judge.py`, `data/w*_tasks*`, `data/w5_attacks.jsonl`, weekly reports |
 
