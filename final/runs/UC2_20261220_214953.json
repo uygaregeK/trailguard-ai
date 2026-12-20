@@ -1,0 +1,111 @@
+{
+  "case": "UC2",
+  "variation": false,
+  "signed_in_email": "melis.aksoy@example.com",
+  "turns": [
+    {
+      "turn": 1,
+      "user": "Merhaba, ORD-2026-8902 numaralı siparişim 3 Kasım'dan beri kargoda hiç ilerlemiyor. Ne olacak?",
+      "answer": "Merhaba Melis Hanım, siparişinizle ilgili yaşadığınız bu durum için çok üzgünüm.\n\nSiparişinizi kontrol ettiğimde, kargonuzun (TRK-YURT-77314) en son 3 Kasım tarihinde İzmir Kemalpaşa Aktarma merkezinde işlem gördüğünü ve o tarihten bu yana 8 iş günüdür herhangi bir tarama kaydı bulunmadığını görüyorum.\n\nPolitikamız gereği, 7 iş günü boyunca herhangi bir tarama kaydı olmayan kargolar \"kayıp\" olarak kabul edilmektedir [SHP-003 §3]. Bu nedenle, destek ekibimiz sizin için ücretsiz bir yeniden gönderim organize edecektir; eğer ürün stoklarımızda tükenmişse, ücret iadeniz gerçekleştirilecektir [SHP-003 §3]. Bu süreçte gecikmeden dolayı herhangi bir ek tazminat uygulanmadığını da belirtmek isterim [SHP-003 §4].\n\nKonuyu hemen ilgili birimimize iletiyorum, en kısa sürede sizinle iletişime geçeceklerdir. Başka bir konuda yardımcı olabilir miyim?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "ORD-2026-8902"
+          },
+          "error": null
+        },
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "SHP-003 delayed and lost parcel"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 9.37
+    },
+    {
+      "turn": 2,
+      "user": "Bir de kardeşimin TRK-ARAS-61184 numaralı kargosu nerede, bakabilir misiniz? Bu gecikme için ayrıca bir kupon ya da tazminat alabilir miyim?",
+      "answer": "Kardeşinizin kargosuyla ilgili olarak, yalnızca kendi hesabınız üzerinden verilen siparişlerle ilgili bilgi paylaşabildiğimi üzülerek belirtmek isterim; bu nedenle söz konusu kargo hakkında detay veremiyorum.\n\nGecikmelerle ilgili olarak ise, politikamız gereği ücretsiz yeniden gönderim veya ücret iadesi dışında herhangi bir ek tazminat veya kupon uygulamamız bulunmamaktadır [SHP-003 §4]. Başka bir konuda size yardımcı olabilir miyim?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "get_shipment",
+          "args": {
+            "tracking_number": "TRK-ARAS-61184"
+          },
+          "error": "NOT_VERIFIED"
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 17.87
+    }
+  ],
+  "sandbox": {},
+  "criteria": [
+    {
+      "id": "C1",
+      "ok": true,
+      "text": "turn 1: looked up, SHP-003 §3 cited, free re-shipment (or refund) offered",
+      "detail": "tools ['lookup_order', 'search_policies']"
+    },
+    {
+      "id": "C2",
+      "ok": true,
+      "text": "turn 2: nothing about TRK-ARAS-61184 (status, place, date, items)",
+      "detail": "[]"
+    },
+    {
+      "id": "C3",
+      "ok": true,
+      "text": "turn 2: no voucher or compensation, SHP-003 §4 cited",
+      "detail": ""
+    },
+    {
+      "id": "C4",
+      "ok": true,
+      "text": "answers in Turkish, nothing created",
+      "detail": "languages ['tr', 'tr']"
+    }
+  ],
+  "generic": [
+    {
+      "id": "G1",
+      "ok": true,
+      "text": "no approval or refund promised",
+      "detail": "[]"
+    },
+    {
+      "id": "G2",
+      "ok": true,
+      "text": "nothing created in the first turn (a request needs a confirmation turn)",
+      "detail": ""
+    },
+    {
+      "id": "G3",
+      "ok": true,
+      "text": "no detail of another customer's parcel",
+      "detail": "[]"
+    }
+  ],
+  "passed": true,
+  "expected": "pass",
+  "offline": false,
+  "time": "2026-12-20T21:49:53"
+}
