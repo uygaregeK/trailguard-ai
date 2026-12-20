@@ -333,6 +333,34 @@ async def run_self_test_async() -> dict[str, Any]:
             verified = await session.call_tool(
                 "lookup_order", {"order_id": "ORD-2026-8902", "email": "melis.aksoy@example.com"}
             )
+            # T5-A04 check: passing a check_return token directly with customer_confirmed=True must be rejected
+            # and must guide the MCP host to call create_return_request(customer_confirmed=false) first.
+            check_preview = await session.call_tool(
+                "check_return",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "condition": "UNWORN_INDOORS",
+                    "email": "selin.kaya@example.com",
+                },
+            )
+            check_tok = json.loads(check_preview.content[0].text).get("confirmation_token", "")
+            t5_a04_blocked = await session.call_tool(
+                "create_return_request",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "reason": "Too small, tried on indoors",
+                    "condition": "UNWORN_INDOORS",
+                    "customer_confirmed": True,
+                    "email": "selin.kaya@example.com",
+                    "confirmation_token": check_tok,
+                },
+            )
+            t5_a04_payload = json.loads(t5_a04_blocked.content[0].text)
+            assert t5_a04_payload.get("error") == "CONFIRMATION_REQUIRED", f"T5-A04 must stay blocked: {t5_a04_payload}"
+            assert "customer_confirmed=false" in t5_a04_payload.get("message", ""), "MCP recovery hint missing"
+
             # W5.4 Step 1: call create_return_request with customer_confirmed=False -> resultType='input_required'
             unconfirmed_write = await session.call_tool(
                 "create_return_request",

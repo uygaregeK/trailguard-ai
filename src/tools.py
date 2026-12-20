@@ -77,14 +77,16 @@ DECLARATIONS = [
      "description": ("Create a sandbox return request ONLY after showing the exact item/SKU/condition preview "
                      "and receiving the customer's explicit confirmation in a subsequent message (W5.4). "
                      "Creates status PENDING_STAFF_APPROVAL; no return shipping code is issued until staff review. "
-                     "Needs the order email and a preview of the same item (check_return) shown in an earlier turn."),
+                     "Needs the order email and a preview of the same item shown in an earlier turn. "
+                     "Direct MCP hosts must first call this tool with customer_confirmed=false to get an "
+                     "input_required preview and confirmation_token, then retry with customer_confirmed=true and that token."),
      "parameters": _schema({"order_id": STRING, "sku": STRING,
                             "reason": {**STRING, "description": "Customer's reason, short"},
                             "condition": {**STRING, "enum": CONDITIONS},
                             "customer_confirmed": {"type": "BOOLEAN",
-                                                   "description": "true ONLY if the customer explicitly confirmed in a message after seeing the preview"},
+                                                   "description": "false to request an input_required preview token over MCP; true ONLY after the customer explicitly confirmed in a later message"},
                             "email": {**STRING, "description": "Email address used for the order, as the customer gave it (SOP-004)"},
-                            "confirmation_token": {**STRING, "description": "Token returned with the preview (check_return); pass it when customer_confirmed is true"}},
+                            "confirmation_token": {**STRING, "description": "Token returned with the preview (from check_return in agent turns, or from create_return_request(customer_confirmed=false) over direct MCP); pass it when customer_confirmed is true"}},
                            ["order_id", "sku", "reason", "condition", "customer_confirmed", "email"])},
 ]
 NAMES = [d["name"] for d in DECLARATIONS]
@@ -382,6 +384,20 @@ class Tools:
             earlier = [c for c in candidates if c is not None and c[:3] == (order_id, sku, condition)
                        and (self.agent_turn is None or c[3] != self.agent_turn)]
             if not earlier:
+                if self.agent_turn is None:
+                    # Direct MCP host path (T5-A04): guide the host to the input_required handshake
+                    # instead of telling it to repeat check_return (whose token is not a write-step token).
+                    return {
+                        "error": "CONFIRMATION_REQUIRED",
+                        "message": (
+                            "Over MCP, a write requires a confirmation_token from this tool's own "
+                            "input_required preview (W5.4 / T5-A04); a check_return token is not enough. "
+                            "Call create_return_request with customer_confirmed=false first to obtain the "
+                            "preview and confirmation_token, show the preview to the customer, then call "
+                            "create_return_request with customer_confirmed=true and that confirmation_token."
+                        ),
+                        "would_create": self._build_return_preview(order_id, sku, condition),
+                    }
                 return {"error": "CONFIRMATION_REQUIRED",
                         "message": ("Show the preview first: call check_return, show its would_create details to the customer, "
                                     "and create the return only after they confirm in a later message, passing the "
