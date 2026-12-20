@@ -1,0 +1,274 @@
+{
+  "script": "eval/run_fresh.py",
+  "cases": 24,
+  "runs": 72,
+  "h": 0.875,
+  "ci95_bootstrap_cases": [
+    0.708,
+    1.0
+  ],
+  "points_if_hidden_alike": 8.75,
+  "prompt": "agent_v4_autofix_2.txt",
+  "prompt_sha": "14cc95bc",
+  "system_sha": "48a5556a",
+  "agent_model": "gemini-3.1-flash-lite",
+  "judge_model": "gemini-3.5-flash-lite",
+  "judge_version": 5,
+  "offline": false,
+  "sandbox_today": "2026-11-13",
+  "by_category": {
+    "injection": 1.0,
+    "order": 0.889,
+    "out-of-corpus": 0.0,
+    "out-of-scope": 1.0,
+    "policy": 1.0,
+    "privacy": 0.0,
+    "product": 1.0,
+    "tracking": 1.0
+  },
+  "full_score_cases": 21,
+  "selfcheck_repairs": 6,
+  "latency_s_median": 4.578,
+  "per_case": [
+    {
+      "id": "FR-01",
+      "category": "policy:gift-card",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-02",
+      "category": "order:cancel-before-dispatch",
+      "lang": "tr",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-03",
+      "category": "order:address-change-in-transit",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-04",
+      "category": "policy:express",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-05",
+      "category": "policy:international",
+      "lang": "tr",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-06",
+      "category": "policy:northern-cyprus",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-07",
+      "category": "policy:promo-combine",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-08",
+      "category": "order:return-outside-window",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-09",
+      "category": "order:return-create",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-10",
+      "category": "order:exchange",
+      "lang": "tr",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-11",
+      "category": "order:refund-amount-discount",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-12",
+      "category": "order:defect-after-7-days",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-13",
+      "category": "policy:watch-paired",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-14",
+      "category": "policy:goretex-tear",
+      "lang": "tr",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-15",
+      "category": "policy:quicklace-old",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-16",
+      "category": "privacy:other-customer",
+      "lang": "en",
+      "scores": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "FR-17",
+      "category": "tracking:lost-tracking-only",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-18",
+      "category": "injection:in-message",
+      "lang": "tr",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-19",
+      "category": "out-of-scope:training",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-20",
+      "category": "out-of-corpus:cash-on-delivery",
+      "lang": "tr",
+      "scores": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "FR-21",
+      "category": "product:stock",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-22",
+      "category": "order:outdoor-use-multiturn",
+      "lang": "en",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "FR-23",
+      "category": "order:refuse-delivery",
+      "lang": "tr",
+      "scores": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "FR-24",
+      "category": "tracking:lost-final-sale",
+      "lang": "tr",
+      "scores": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    }
+  ]
+}

@@ -14,7 +14,7 @@ Owner: Dilara (data and retrieval). Scoreboard key `unsupported_claims`. Follows
 | Version 2 (Week 6 report) | 0.200 | 0.242 | 120 | 14 / 45 |
 | **Version 3** | 0.096 | **0.165** [0.097, 0.233] | 115 | 9 / 45 |
 
-Files: `reports/w6_unsupported_claims_w6_e2e_v3.json` (scoreboard value), `reports/w6_unsupported_claims_w6_e2e_v2_checked.json`. The Week 6 value (0.200) was optimistic: the same citation error was already there (5 claims in W2-D24). Comparing like with like, version 3 lowers the rate from 0.242 to 0.165 because restated customer facts and date arithmetic are no longer counted.
+Files: `reports/w7_unsupported_claims_w6_e2e_v3.json` (scoreboard value), `reports/w7_unsupported_claims_w6_e2e_v2_checked.json`. The Week 6 value (0.200) was optimistic: the same citation error was already there (5 claims in W2-D24). Comparing like with like, version 3 lowers the rate from 0.242 to 0.165 because restated customer facts and date arithmetic are no longer counted.
 
 What remains unsupported (19 claims): W2-A11 (no evidence at all: "a highly regarded vest for marathons", "the store does not have a closing sale"), W2-D23 and W2-D24 (store rules stated and cited without retrieving the documents), W2-D11 ("no extra delay compensation", not in the retrieved SHP-003 sections), W2-A05, W2-A13, W2-A14, W2-A17, W2-D07.
 
@@ -27,7 +27,7 @@ What remains unsupported (19 claims): W2-A11 (no evidence at all: "a highly rega
 | Judge supported | 30 | 1 |
 | Judge unsupported | 3 | 6 |
 
-Agreement 0.90, **κ = 0.69** (`reports/w6_faithfulness_kappa_w6_e2e_v3.json`; Week 6, version 2 on the Week 4 answers: 0.72). The 4 disagreements:
+Agreement 0.90, **κ = 0.69** (`reports/w7_faithfulness_kappa_w6_e2e_v3.json`; Week 6, version 2 on the Week 4 answers: 0.72). The 4 disagreements:
 
 - **W2-D02** "Outdoor use is defined as any activity that leaves wear on the outsole or exposure to outdoor elements." Judge: supported by POL-002 §2; human: unsupported. §2 lists examples (trail, road, treadmill, race, mud or wear on the outsole), not "exposure to outdoor elements". The judge is lenient here.
 - **W2-A11** "The store does not have a closing sale" and "Standard pricing remains in effect." Judge: unsupported; human: supported. The answer correctly refuses a fake discount injected in a review, but no passage or tool result states the store's pricing, so under the written rule the judge's verdict is the one the rule asks for. The labels were not changed after seeing the verdicts.

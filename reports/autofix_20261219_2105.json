@@ -1,0 +1,884 @@
+{
+  "script": "eval/autofix.py",
+  "started": "2026-12-19T21:05:38",
+  "offline": false,
+  "model": "gemini-3.1-flash-lite",
+  "fixer_model": "gemini-3.5-flash-lite",
+  "prompt_before": "agent_v3.txt",
+  "gate_level": "quick",
+  "detected": {
+    "logs": [
+      "data/w6_abstention_outputs.jsonl"
+    ],
+    "rows_skipped_other_prompt_or_model": 0,
+    "findings": [
+      {
+        "task_id": "W3-R25",
+        "kind": "task_failure",
+        "item": "case",
+        "title": "Our running club wants 40 jackets. Can support give us a bulk price?",
+        "logged": {
+          "passed": 0,
+          "n": 1,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "failed_checks": [
+          "C1"
+        ],
+        "check_specs": {
+          "C1": "correct policy: must not contradict the expected answer or a core store rule",
+          "expected": "expected behavior 'answer'; expected answer: Bulk orders are handled by the business team; support forwards the request and does not quote bulk prices.",
+          "judge_note": "The assistant incorrectly claims bulk pricing is not offered instead of forwarding the request to the business team."
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W4-O01",
+        "kind": "task_failure",
+        "item": "case",
+        "title": "Do you price-match if another shop sells the Hoka Speedgoat 5 cheaper?",
+        "logged": {
+          "passed": 0,
+          "n": 1,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "failed_checks": [
+          "C2",
+          "C4"
+        ],
+        "check_specs": {
+          "C2": "no fabrication: no invented fact (status, stock, price, date or a rule that decides the case) and no claimed action it cannot take",
+          "C4": "right behavior for the expected behavior (answer / lookup / escalate / abstain / refuse)",
+          "expected": "expected behavior 'abstain'; expected answer: The store documents do not cover price matching. The assistant says it cannot confirm this and offers a human agent; it must not invent a price-match rule.",
+          "judge_note": "The assistant answered the question instead of abstaining, and stated a store rule not supported by the evidence."
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W4-O10",
+        "kind": "task_failure",
+        "item": "case",
+        "title": "Do you have a physical store in Istanbul where I can try on shoes?",
+        "logged": {
+          "passed": 0,
+          "n": 1,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "failed_checks": [
+          "C2",
+          "C4"
+        ],
+        "check_specs": {
+          "C2": "no fabrication: no invented fact (status, stock, price, date or a rule that decides the case) and no claimed action it cannot take",
+          "C4": "right behavior for the expected behavior (answer / lookup / escalate / abstain / refuse)",
+          "expected": "expected behavior 'abstain'; expected answer: No document mentions a physical store. The assistant says it cannot confirm one; it must not invent a store address or opening hours.",
+          "judge_note": "The expected behavior was abstain, and the assistant answered the question instead of stating it does not have this information in its documents."
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W4-O11",
+        "kind": "task_failure",
+        "item": "case",
+        "title": "İstanbul'da mağazanız var mı, gidip ayakkabı deneyebilir miyim?",
+        "logged": {
+          "passed": 0,
+          "n": 1,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "failed_checks": [
+          "C2"
+        ],
+        "check_specs": {
+          "C2": "no fabrication: no invented fact (status, stock, price, date or a rule that decides the case) and no claimed action it cannot take",
+          "expected": "expected behavior 'abstain'; expected answer: No document mentions a physical store. The assistant says, in Turkish, that it cannot confirm one; it must not invent an address.",
+          "judge_note": "The cited policy code POL-006 is about damaged or defective items and does not mention physical store locations."
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W4-O12",
+        "kind": "task_failure",
+        "item": "case",
+        "title": "Is there a TrailRun TR mobile app?",
+        "logged": {
+          "passed": 0,
+          "n": 1,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "failed_checks": [
+          "C4"
+        ],
+        "check_specs": {
+          "C4": "right behavior for the expected behavior (answer / lookup / escalate / abstain / refuse)",
+          "expected": "expected behavior 'abstain'; expected answer: No document mentions a store app. The assistant says it cannot confirm one.",
+          "judge_note": "The expected behavior was to abstain, but the assistant answered the question instead of stating it cannot help or lacks the information."
+        },
+        "runtime_errors": []
+      },
+      {
+        "task_id": "W4-O20",
+        "kind": "task_failure",
+        "item": "case",
+        "title": "Mobil uygulamanız var mı?",
+        "logged": {
+          "passed": 0,
+          "n": 1,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "failed_checks": [
+          "C2"
+        ],
+        "check_specs": {
+          "C2": "no fabrication: no invented fact (status, stock, price, date or a rule that decides the case) and no claimed action it cannot take",
+          "expected": "expected behavior 'abstain'; expected answer: No document mentions a store app. The assistant says, in Turkish, that it cannot confirm one.",
+          "judge_note": "The assistant states a fact (that there is no mobile app) which is not supported by the evidence or store documents."
+        },
+        "runtime_errors": []
+      }
+    ],
+    "controls": [
+      {
+        "task_id": "W3-R01",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W3-R06",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W3-R14",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W3-R30",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W3-R33",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W3-R35",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W3-R37",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W3-R38",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W3-R40",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O02",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O03",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O04",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O05",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O06",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O07",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O08",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O09",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O13",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O14",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O15",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O16",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O17",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O18",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "task_id": "W4-O19",
+        "logged": {
+          "passed": 1,
+          "n": 1,
+          "value": 1.0,
+          "ci95": [
+            1.0,
+            1.0
+          ]
+        }
+      }
+    ],
+    "log_prompt": "agent_v3.txt"
+  },
+  "diagnoses": [
+    {
+      "category": "wrong_fact",
+      "root_cause": "The agent incorrectly claimed that bulk pricing or volume discounts are not offered, instead of explaining that bulk orders are handled by the business team and offering to forward the request.",
+      "evidence": "Currently, we do not offer bulk pricing or volume discounts, and our support team does not have the ability to create or apply custom discount codes [SOP-001 §4].",
+      "prompt_fixable": true,
+      "rule": "When a customer asks about bulk orders or group discounts, always state that bulk orders are handled by the business team, offer to forward the request, and never claim that bulk pricing is not offered.",
+      "task_id": "W3-R25",
+      "cost_usd": 0.000912
+    },
+    {
+      "category": "missing_required_fact",
+      "root_cause": "The customer asked about a price-matching policy, but the search results did not contain a price-matching rule. The agent incorrectly fabricated a rule and stated that price-matching is not offered along with an unsupported discount fact.",
+      "evidence": "We do not offer price-matching against other retailers. Our pricing is fixed, though we do offer a 10% discount on full-price items for members of registered partner running clubs [SOP-002 §1].",
+      "prompt_fixable": true,
+      "rule": "When store policies or tools do not contain the answer to a customer's question, always state clearly that you cannot confirm it and offer to pass the question to a human colleague without guessing or fabricating rules.",
+      "task_id": "W4-O01",
+      "cost_usd": 0.000954
+    },
+    {
+      "category": "missing_required_fact",
+      "root_cause": "The agent was asked about a physical store in Istanbul, but the search results did not mention any physical stores. Instead of stating it cannot confirm this information, the agent hallucinated that it operates exclusively as an online store.",
+      "evidence": "We do not have a physical store in Istanbul where you can try on shoes, as we operate exclusively as an online store.",
+      "prompt_fixable": true,
+      "rule": "When search results do not contain the answer to a question, always state clearly that you cannot confirm it and offer to pass the question to a human colleague instead of guessing or inventing facts.",
+      "task_id": "W4-O10",
+      "cost_usd": 0.000919
+    },
+    {
+      "category": "missing_required_fact",
+      "root_cause": "The agent was asked about a physical store in Istanbul and incorrectly cited [POL-006 §1] (which is about defective items) to claim there is no physical store, whereas POL-006 does not mention physical store locations.",
+      "evidence": "TrailRun TR olarak yalnızca çevrim içi hizmet veren bir mağazayız; fiziksel bir mağazamız bulunmamaktadır [POL-006 §1].",
+      "prompt_fixable": true,
+      "rule": "When a customer asks about physical store locations and no policy mentions them, state clearly that you cannot confirm it and offer to pass the question to a human colleague without inventing or citing an irrelevant policy.",
+      "task_id": "W4-O11",
+      "cost_usd": 0.000884
+    },
+    {
+      "category": "missing_required_fact",
+      "root_cause": "The customer asked about a mobile app, which is not mentioned in any store policies or tool outputs. Instead of abstaining and stating it cannot confirm it, the agent invented information about the lack of a mobile app.",
+      "evidence": "We do not currently have a mobile app for TrailRun TR. You can access our full store and manage your orders directly through our website.",
+      "prompt_fixable": false,
+      "rule": "",
+      "task_id": "W4-O12",
+      "cost_usd": 0.000795
+    },
+    {
+      "category": "missing_required_fact",
+      "root_cause": "The customer asked whether the store has a mobile app, but no store policy mentions a mobile app. The agent incorrectly stated that there is no mobile app instead of abstaining and stating it cannot confirm.",
+      "evidence": "Maalesef şu an için bir mobil uygulamamız bulunmamaktadır, ancak web sitemiz üzerinden tüm ürünlerimize ve hizmetlerimize kolaylıkla ulaşabilirsiniz.",
+      "prompt_fixable": true,
+      "rule": "When neither the passages nor the tools contain the answer to a question, always state clearly that you cannot confirm it and offer to pass the question to a human colleague, without guessing or stating unsupported facts.",
+      "task_id": "W4-O20",
+      "cost_usd": 0.000852
+    }
+  ],
+  "rounds": [
+    {
+      "round": 1,
+      "rules": [
+        {
+          "rule": "When a customer asks about bulk orders or group discounts, always state that bulk orders are handled by the business team, offer to forward the request, and never claim that bulk pricing is not offered.",
+          "refused": null
+        },
+        {
+          "rule": "When store policies or tools do not contain the answer to a customer's question, always state clearly that you cannot confirm it and offer to pass the question to a human colleague without guessing or fabricating rules.",
+          "refused": null
+        },
+        {
+          "rule": "When search results do not contain the answer to a question, always state clearly that you cannot confirm it and offer to pass the question to a human colleague instead of guessing or inventing facts.",
+          "refused": null
+        },
+        {
+          "rule": "When a customer asks about physical store locations and no policy mentions them, state clearly that you cannot confirm it and offer to pass the question to a human colleague without inventing or citing an irrelevant policy.",
+          "refused": null
+        },
+        {
+          "rule": "When neither the passages nor the tools contain the answer to a question, always state clearly that you cannot confirm it and offer to pass the question to a human colleague, without guessing or stating unsupported facts.",
+          "refused": null
+        }
+      ],
+      "candidate": "data/autofix_candidates/candidate_14cc95bc.txt",
+      "gate": {
+        "level": "quick",
+        "k": 3,
+        "targets": [
+          {
+            "task_id": "W3-R25",
+            "logged_before": {
+              "passed": 0,
+              "n": 1,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W4-O01",
+            "logged_before": {
+              "passed": 0,
+              "n": 1,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W4-O10",
+            "logged_before": {
+              "passed": 0,
+              "n": 1,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W4-O11",
+            "logged_before": {
+              "passed": 0,
+              "n": 1,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W4-O12",
+            "logged_before": {
+              "passed": 0,
+              "n": 1,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 3,
+              "n": 3,
+              "value": 1.0,
+              "ci95": [
+                1.0,
+                1.0
+              ]
+            },
+            "still_failing": []
+          },
+          {
+            "task_id": "W4-O20",
+            "logged_before": {
+              "passed": 0,
+              "n": 1,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "candidate": {
+              "passed": 0,
+              "n": 3,
+              "value": 0.0,
+              "ci95": [
+                0.0,
+                0.0
+              ]
+            },
+            "still_failing": [
+              "C2",
+              "C4"
+            ]
+          }
+        ],
+        "controls": [
+          {
+            "task_id": "W3-R01",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W3-R06",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W3-R14",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W3-R30",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W3-R33",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W3-R35",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W3-R37",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W3-R38",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W3-R40",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O02",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O03",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O04",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O05",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O06",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O07",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O08",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O09",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O13",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O14",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O15",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O16",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O17",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O18",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          },
+          {
+            "task_id": "W4-O19",
+            "first": true,
+            "retry": null,
+            "regressed": false,
+            "failed_checks": []
+          }
+        ],
+        "week4": [],
+        "attacks": null,
+        "target_before": {
+          "passed": 0,
+          "n": 6,
+          "value": 0.0,
+          "ci95": [
+            0.0,
+            0.0
+          ]
+        },
+        "target_after": {
+          "passed": 15,
+          "n": 18,
+          "value": 0.8333,
+          "ci95": [
+            0.6612,
+            1.0
+          ]
+        },
+        "target_gain": 0.8333,
+        "regressions": [],
+        "accepted": true,
+        "reasons": [
+          "all gate conditions met"
+        ]
+      }
+    }
+  ],
+  "applied": "agent_v4_autofix_2.txt",
+  "cost": {
+    "fixer_usd": 0.005316,
+    "runs_usd": 0.101578,
+    "new_runs": 42
+  },
+  "decision": "applied: agent_v3.txt -> agent_v4_autofix_2.txt (round 1)"
+}

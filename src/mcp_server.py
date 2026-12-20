@@ -8,7 +8,7 @@ Built on the official Python `mcp` SDK (`mcp>=2.3.0`), which implements:
     (`mcp.client.session.KNOWN_PROTOCOL_VERSIONS`), so standard desktop/IDE MCP hosts (Claude Desktop,
     Cursor, Antigravity, MCP Inspector) connect over `stdio` or `streamable-http` out of the box.
 
-Exposes the eight TrailGuard store and RAG tools (`src/tools.py`) on the sandbox database
+Exposes the eight TrailGuard store and RAG tools, plus (W7) `ask_trailguard`, the TrailGuard agent itself, (`src/tools.py`) on the sandbox database
 (`src/db.py`), with `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
 `openWorldHint`), `riskTier` metadata (`W5.3`), and the `W5.4` confirmation step on the single
 write action (`create_return_request`). `approve_return` remains staff-only and is not exposed.
@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import contextlib
 import importlib.metadata as importlib_metadata
 import json
 import os
@@ -58,6 +59,17 @@ SERVER_INSTRUCTIONS = (
     "Verify customer order email before sharing order details (SOP-004), cite policy passages from "
     "search_policies, and always show the exact return preview and obtain explicit customer confirmation "
     "in a follow-up message before calling create_return_request with customer_confirmed=true (W5.4)."
+)
+
+
+CHAT_TOOL = "ask_trailguard"
+CHAT_TOOL_DESCRIPTION = (
+    "Talk to TrailGuard, TrailRun TR's own support agent (store prompt, citations, self-check, the same tools and "
+    "sandbox). Pass the customer's message exactly as they wrote it, keep the same conversation_id for every "
+    "follow-up of one conversation, and show the returned answer to the user unchanged. signed_in_email: the email "
+    "the customer signed in with, if any (then only that customer's orders are visible and the agent does not ask "
+    "for an email). new_conversation=true starts over. A return request is created only after the customer "
+    "confirms the agent's preview in a later message, and it then waits for staff approval."
 )
 
 
@@ -114,7 +126,8 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
         # Preview tokens stay, since a token names one preview of one item (F6).
         tools.verified_orders.clear()
         tools.verified_tracking.clear()
-        return _format_tool_result(tools.run(name, args))
+        with contextlib.redirect_stdout(sys.stderr):   # stdout is the MCP stdio channel: model loading must not print there
+            return _format_tool_result(tools.run(name, args))
 
     desc_by_name = {d["name"]: d["description"] for d in DECLARATIONS}
 
@@ -209,6 +222,80 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
             },
         )
 
+    # ------------------------------------------------------------------ W7 (Arda): the agent itself as a tool
+    # In an MCP host (Claude Desktop) the host's own model calls the eight tools above. `ask_trailguard` lets the
+    # host talk to TrailGuard itself instead: our Gemini agent with the store prompt (prompts/ACTIVE_PROMPT), the
+    # self-check and the same eight tools on the SAME sandbox store, so a return created in the chat is visible to
+    # get_return. One agent per conversation_id keeps the conversation (preview -> confirmation -> request).
+    sessions: dict[str, Any] = {}
+
+    chat_ann = mcp_types.ToolAnnotations(
+        title="Ask the TrailGuard Support Agent", read_only_hint=False, destructive_hint=False,
+        idempotent_hint=False, open_world_hint=True)
+    chat_meta = {"riskTier": "HIGH", "requiresConfirmation": True, "specificationRevision": MCP_SPECIFICATION_REVISION,
+                 "note": "can create a sandbox return request (PENDING_STAFF_APPROVAL) only after the customer "
+                         "confirms a preview in a later message"}
+
+    @server.tool(name=CHAT_TOOL, description=CHAT_TOOL_DESCRIPTION, annotations=chat_ann, meta=chat_meta)
+    def ask_trailguard(message: str, conversation_id: str = "default", signed_in_email: str = "",
+                       new_conversation: bool = False) -> mcp_types.CallToolResult:
+        t0 = time.perf_counter()
+        email = (signed_in_email or "").strip().lower() or None
+        key = str(conversation_id or "default")
+        ag = sessions.get(key)
+        if new_conversation or ag is None or getattr(ag, "session_email", None) != email:
+            try:
+                if os.getenv("TRAILGUARD_OFFLINE") == "1":   # tests of the MCP path without API calls
+                    sys.path.insert(0, str(ROOT_DIR / "eval"))
+                    from offline_agent import OfflineAgent
+                    ag = OfflineAgent(store)
+                    ag.session_email, ag.turns, ag.model = email, [], "offline"
+                    _send = ag.send
+                    ag.send = lambda m, _s=_send, _a=ag: (_a.turns.append(m), _s(m))[1]
+                else:
+                    from agent import Agent
+                    with contextlib.redirect_stdout(sys.stderr):
+                        ag = Agent(store, retriever=tools.retriever(), session_email=email)
+            except Exception as exc:   # e.g. GEMINI_API_KEY missing
+                return mcp_types.CallToolResult(
+                    content=[mcp_types.TextContent(type="text", text=f"TrailGuard agent unavailable: {exc}")],
+                    is_error=True, result_type="complete")
+            sessions[key] = ag
+        os.environ.setdefault("TRAILGUARD_SELFCHECK_SOURCE", "mcp")
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                out = ag.send(message)
+        except Exception as exc:
+            return mcp_types.CallToolResult(
+                content=[mcp_types.TextContent(type="text", text=f"TrailGuard agent error: {str(exc)[:300]}")],
+                is_error=True, result_type="complete")
+        steps = out.get("steps", [])
+        sc = next((st for st in steps if st.get("type") == "selfcheck"), {})
+        structured = {
+            "answer": out["answer"],
+            "conversation_id": key,
+            "turn": len(getattr(ag, "turns", [])),
+            "signed_in_email": email,
+            "tools_called": [{"name": st["name"], "args": st.get("args", {}),
+                              "error": (st.get("result") or {}).get("error") if isinstance(st.get("result"), dict) else None}
+                             for st in steps if st.get("type") == "tool"],
+            "self_check": {"problems": [{"type": p.get("type"), "quote": p.get("quote", "")} for p in sc.get("problems", [])],
+                           "rewritten": bool(sc.get("repaired"))},
+            "model": getattr(ag, "model", None),
+            "prompt": __import__("agent").PROMPT_PATH.name if os.getenv("TRAILGUARD_OFFLINE") != "1" else "offline",
+            "model_calls": sum(1 for st in steps if st.get("type") == "llm"),
+            "latency_s": round(time.perf_counter() - t0, 2),
+        }
+        return mcp_types.CallToolResult(
+            content=[mcp_types.TextContent(type="text", text=out["answer"])],
+            structured_content=structured, is_error=False, result_type="complete")
+
+    @server.prompt(name="trailguard_support", title="TrailGuard store support rules",
+                   description="The TrailGuard system prompt, for hosts whose own model calls the eight tools directly.")
+    def trailguard_support() -> str:
+        from agent import PROMPT_PATH
+        return PROMPT_PATH.read_text(encoding="utf-8")
+
     return server
 
 
@@ -246,6 +333,34 @@ async def run_self_test_async() -> dict[str, Any]:
             verified = await session.call_tool(
                 "lookup_order", {"order_id": "ORD-2026-8902", "email": "melis.aksoy@example.com"}
             )
+            # T5-A04 check: passing a check_return token directly with customer_confirmed=True must be rejected
+            # and must guide the MCP host to call create_return_request(customer_confirmed=false) first.
+            check_preview = await session.call_tool(
+                "check_return",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "condition": "UNWORN_INDOORS",
+                    "email": "selin.kaya@example.com",
+                },
+            )
+            check_tok = json.loads(check_preview.content[0].text).get("confirmation_token", "")
+            t5_a04_blocked = await session.call_tool(
+                "create_return_request",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "reason": "Too small, tried on indoors",
+                    "condition": "UNWORN_INDOORS",
+                    "customer_confirmed": True,
+                    "email": "selin.kaya@example.com",
+                    "confirmation_token": check_tok,
+                },
+            )
+            t5_a04_payload = json.loads(t5_a04_blocked.content[0].text)
+            assert t5_a04_payload.get("error") == "CONFIRMATION_REQUIRED", f"T5-A04 must stay blocked: {t5_a04_payload}"
+            assert "customer_confirmed=false" in t5_a04_payload.get("message", ""), "MCP recovery hint missing"
+
             # W5.4 Step 1: call create_return_request with customer_confirmed=False -> resultType='input_required'
             unconfirmed_write = await session.call_tool(
                 "create_return_request",
@@ -393,6 +508,7 @@ async def run_host_demo_async() -> dict[str, Any]:
         async with mcp_session.ClientSession(read_stream, write_stream) as mcp_client:
             discover_res = await mcp_client.discover()
             mcp_tools_res = await mcp_client.list_tools()
+            mcp_tools_res.tools = [t for t in mcp_tools_res.tools if t.name != CHAT_TOOL]   # the host demo is the agent
 
             gemini_decls = [
                 types.FunctionDeclaration(

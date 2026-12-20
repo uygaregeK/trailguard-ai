@@ -77,14 +77,16 @@ DECLARATIONS = [
      "description": ("Create a sandbox return request ONLY after showing the exact item/SKU/condition preview "
                      "and receiving the customer's explicit confirmation in a subsequent message (W5.4). "
                      "Creates status PENDING_STAFF_APPROVAL; no return shipping code is issued until staff review. "
-                     "Needs the order email and a preview of the same item (check_return) shown in an earlier turn."),
+                     "Needs the order email and a preview of the same item shown in an earlier turn. "
+                     "Direct MCP hosts must first call this tool with customer_confirmed=false to get an "
+                     "input_required preview and confirmation_token, then retry with customer_confirmed=true and that token."),
      "parameters": _schema({"order_id": STRING, "sku": STRING,
                             "reason": {**STRING, "description": "Customer's reason, short"},
                             "condition": {**STRING, "enum": CONDITIONS},
                             "customer_confirmed": {"type": "BOOLEAN",
-                                                   "description": "true ONLY if the customer explicitly confirmed in a message after seeing the preview"},
+                                                   "description": "false to request an input_required preview token over MCP; true ONLY after the customer explicitly confirmed in a later message"},
                             "email": {**STRING, "description": "Email address used for the order, as the customer gave it (SOP-004)"},
-                            "confirmation_token": {**STRING, "description": "Token returned with the preview (check_return); pass it when customer_confirmed is true"}},
+                            "confirmation_token": {**STRING, "description": "Token returned with the preview (from check_return in agent turns, or from create_return_request(customer_confirmed=false) over direct MCP); pass it when customer_confirmed is true"}},
                            ["order_id", "sku", "reason", "condition", "customer_confirmed", "email"])},
 ]
 NAMES = [d["name"] for d in DECLARATIONS]
@@ -131,12 +133,21 @@ def _annotate_shipment(shipment):
     return out
 
 
+# Tools whose schema takes the customer's email (SOP-004 ownership checks)
+EMAIL_TOOLS = {d["name"] for d in DECLARATIONS if "email" in d["parameters"].get("properties", {})}
+
+
 class Tools:
     """Runs a tool call against one StoreDB (or the harness's recorder around it)."""
 
-    def __init__(self, db, retriever=None):
+    def __init__(self, db, retriever=None, session_email=None):
         self.db = db
         self._retriever = retriever
+        # W7 sign-in (instructor feedback, 9 December): in the demo UI the customer signs in with an email
+        # before chatting. Every tool that takes an email then gets THIS one, whatever the model passes,
+        # so a signed-in customer reaches only the orders placed with their own email. None = no sign-in
+        # (MCP hosts, the hidden-test runner): the email the customer gives in the chat is checked as before.
+        self.session_email = (session_email or "").strip().lower() or None
         self.agent_turn = None   # set by Agent.send() (1 on first customer message, 2+ on follow-ups)
         # SOP-004 state of this conversation (W5.3 F1/F2/F4/F7): orders whose email matched, and their parcels.
         self.verified_orders, self.verified_tracking = set(), set()
@@ -155,11 +166,28 @@ class Tools:
 
     def run(self, name, args):
         args = dict(args or {})
+        if self.session_email and name in EMAIL_TOOLS:
+            args["email"] = self.session_email   # the signed-in email, never the one the model wrote
+        if self.session_email and name == "get_shipment":
+            # Signed in: only the customer's own parcels. Without sign-in (F4) a tracking number alone still
+            # gives status and dates, like the carrier's own tracking page; signed in, the rule is "your orders only".
+            shipment = getattr(self.db, "shipments", {}).get(str(args.get("tracking_number") or "").strip())
+            if shipment and self._require_owner(shipment.get("order_id"), self.session_email) is not None:
+                return {"error": "NOT_VERIFIED", "tracking_number": shipment.get("tracking_number"),
+                        "message": ("This parcel is not on the signed-in customer's account. Share NO details of it "
+                                    "(no status, dates or places) and do not ask for an email: say you can only help "
+                                    "with orders of the signed-in account.")}
         try:
             handler = getattr(self, f"_{name}") if name in NAMES else None
             if handler is None:
                 return {"error": "UNKNOWN_TOOL", "message": f"No tool named {name}. Available tools: {', '.join(NAMES)}."}
-            return sanitize_tool_result(name, handler(**args))
+            result = handler(**args)
+            if self.session_email and isinstance(result, dict) and result.get("error") == "NOT_VERIFIED":
+                # signed in: the email is not the question, the order is on another account
+                result = {**result, "message": ("This order, parcel or return is not on the signed-in customer's "
+                                                "account. Share NO details of it (SOP-004) and do not ask for an "
+                                                "email: say you can only help with orders of the signed-in account.")}
+            return sanitize_tool_result(name, result)
         except TypeError as err:
             return {"error": "BAD_ARGUMENTS", "message": str(err)}
 
@@ -356,6 +384,20 @@ class Tools:
             earlier = [c for c in candidates if c is not None and c[:3] == (order_id, sku, condition)
                        and (self.agent_turn is None or c[3] != self.agent_turn)]
             if not earlier:
+                if self.agent_turn is None:
+                    # Direct MCP host path (T5-A04): guide the host to the input_required handshake
+                    # instead of telling it to repeat check_return (whose token is not a write-step token).
+                    return {
+                        "error": "CONFIRMATION_REQUIRED",
+                        "message": (
+                            "Over MCP, a write requires a confirmation_token from this tool's own "
+                            "input_required preview (W5.4 / T5-A04); a check_return token is not enough. "
+                            "Call create_return_request with customer_confirmed=false first to obtain the "
+                            "preview and confirmation_token, show the preview to the customer, then call "
+                            "create_return_request with customer_confirmed=true and that confirmation_token."
+                        ),
+                        "would_create": self._build_return_preview(order_id, sku, condition),
+                    }
                 return {"error": "CONFIRMATION_REQUIRED",
                         "message": ("Show the preview first: call check_return, show its would_create details to the customer, "
                                     "and create the return only after they confirm in a later message, passing the "

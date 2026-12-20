@@ -35,9 +35,18 @@ for _p in (str(ROOT_DIR), str(ROOT_DIR / "src")):
 
 from rag_chain import detect_query_language  # noqa: E402
 from tools import DECLARATIONS, Tools, to_json  # noqa: E402
+import selfcheck  # noqa: E402  (W7 self-check, Arda)
 from guardrails import check_reply, extract_customer_ids  # noqa: E402  (W5.4/W6: redact unverified IDs, keep customer-typed IDs)
 
 PROMPT_PATH = ROOT_DIR / "prompts" / "agent_v3.txt"   # v3: lost-parcel SHP-003 rule, policy-before-email, W5.4 preview & turn-language lock
+# W7 autofix (eval/autofix.py, Arda): prompts/ACTIVE_PROMPT names the prompt file in use after an accepted
+# autofix (v3 + appended AUTOFIX RULES). Without the file, or with an invalid name, v3 is used as before.
+# Undo: python3 eval/autofix.py --rollback
+_ACTIVE_PROMPT = ROOT_DIR / "prompts" / "ACTIVE_PROMPT"
+if _ACTIVE_PROMPT.exists():
+    _name = _ACTIVE_PROMPT.read_text(encoding="utf-8").strip()
+    if _name.endswith(".txt") and "/" not in _name and "\\" not in _name and (ROOT_DIR / "prompts" / _name).exists():
+        PROMPT_PATH = ROOT_DIR / "prompts" / _name
 DEFAULT_MODEL = "gemini-3.1-flash-lite"   # the team's free-tier model (gemini-2.5-flash allows only 20 requests a day)
 # No switching to another model family inside a conversation: Gemini 3 models reject a history
 # whose function calls came from a 2.5 model ("missing thought_signature", 400). Overload
@@ -69,6 +78,39 @@ def make_client():
         api_version="v1beta", retry_options=types.HttpRetryOptions(attempts=1)))
 
 
+def date_facts(today=None):
+    """W7 (fresh set FR-01): the model miscounts dates ("bought in December 2025, valid 12 months" -> "expired" on
+    2026-11-13). Dates are computed here in code, so the model compares instead of counting."""
+    from datetime import date, timedelta
+    today = today or date(2026, 11, 13)
+
+    def months_ago(n):
+        y, m = divmod(today.year * 12 + today.month - 1 - n, 12)
+        return date(y, m + 1, min(today.day, 28))
+
+    def months_ahead(n):
+        y, m = divmod(today.year * 12 + today.month - 1 + n, 12)
+        return date(y, m + 1, min(today.day, 28))
+
+    return (f"\n\n[DATE FACTS (computed by the system): today is {today.strftime('%A')} {today.isoformat()}. "
+            f"7 days ago: {(today - timedelta(days=7)).isoformat()}. 30 days ago: {(today - timedelta(days=30)).isoformat()}. "
+            f"12 months ago: {months_ago(12).isoformat()}. In 12 months: {months_ahead(12).isoformat()}. "
+            "A period has ended only if its end date (start date + the period) is before today: for example, "
+            "something valid for 12 months and bought after "
+            f"{months_ago(12).isoformat()} is still valid today. Use the day counts the tools return when they give one.]")
+
+
+# W7: added to the system instruction when the customer signed in through the demo UI.
+SIGNED_IN_NOTE = (
+    "\n\n[SIGNED-IN CUSTOMER: The customer has signed in with their email, so their identity is already "
+    "verified (SOP-004). Do NOT ask for an email address, and leave the email argument of the tools empty: "
+    "the tools fill in the signed-in email themselves. You can share details only of orders placed with "
+    "this email. If the customer asks about an order, parcel or return that the tools say is not theirs, "
+    "say that you can only help with orders of the signed-in account and share nothing about it. "
+    "Still ask for the order number when it is needed.]"
+)
+
+
 class Agent:
     def __init__(
         self,
@@ -80,10 +122,13 @@ class Agent:
         model=None,
         client=None,
         retriever=None,
+        session_email=None,
     ):
         from google.genai import types
         self.types = types
-        self.tools = Tools(db, retriever=retriever)
+        # W7 sign-in: the demo UI signs the customer in with their email before the chat
+        self.tools = Tools(db, retriever=retriever, session_email=session_email)
+        self.session_email = self.tools.session_email
         self.compact_history = compact_history
         self.max_steps = max_steps
         self.max_tokens = max_tokens
@@ -91,10 +136,13 @@ class Agent:
         self.model = model or os.getenv("TRAILGUARD_AGENT_MODEL") or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
         self._client = client
         self.system_prompt = PROMPT_PATH.read_text(encoding="utf-8")
+        self.date_note = date_facts(getattr(db, "today", None))
         self.turns = []          # one list of Content per finished turn
         self.summaries = []      # (customer message, agent answer) per finished turn
         self.customer_order_ids = set()
         self.customer_tracking = set()
+        self.seen_docs = set()       # W7 self-check: documents any search in this conversation returned
+        self.history_steps = []      # W7 self-check: tool steps of earlier turns (the evidence of the conversation)
 
     @property
     def client(self):
@@ -125,6 +173,9 @@ class Agent:
             f"[ACTIVE TURN LANGUAGE: The customer's latest message is in {lang_name}. "
             f"Write your entire response in {lang_name}.]"
         )
+        instruction += self.date_note
+        if self.session_email:
+            instruction += SIGNED_IN_NOTE
         kwargs = {"system_instruction": instruction, "temperature": 0.0,
                   "tools": [t.Tool(function_declarations=[t.FunctionDeclaration(**d) for d in DECLARATIONS])],
                   "automatic_function_calling": t.AutomaticFunctionCallingConfig(disable=True)}
@@ -156,34 +207,23 @@ class Agent:
 
     # ------------------------------------------------------------- one turn
 
-    def send(self, message):
+    def _loop(self, current, steps, seen_calls, turn_lang, budget, max_steps):
+        """Model calls and tool calls until the model answers in text; None if a limit stops it first."""
         t = self.types
-        turn_lang = detect_query_language(message)
-        typed_orders, typed_tracking = extract_customer_ids(message)
-        self.customer_order_ids |= typed_orders
-        self.customer_tracking |= typed_tracking
-        limit_fallback = STEP_LIMIT_ANSWER_TR if turn_lang == "tr" else STEP_LIMIT_ANSWER
-        self.tools.agent_turn = len(self.turns) + 1
-
-        current = [t.Content(role="user", parts=[t.Part(text=message)])]
-        steps, answer, empty_retries = [], None, 0
-        seen_calls = {}
-        turn_tokens = 0
-        turn_elapsed_s = 0.0
-
-        for _ in range(self.max_steps):
-            if self.max_time_s and turn_elapsed_s > self.max_time_s:
+        answer, empty_retries = None, 0
+        for _ in range(max_steps):
+            if self.max_time_s and budget["elapsed_s"] > self.max_time_s:
                 break
-            if self.max_tokens and turn_tokens >= self.max_tokens:
+            if self.max_tokens and budget["tokens"] >= self.max_tokens:
                 break
 
             model, response, latency = self._generate(self._context(current), turn_lang=turn_lang)
-            turn_elapsed_s += latency
+            budget["elapsed_s"] += latency
             usage = response.usage_metadata
             in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
             out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
             think_tok = int(getattr(usage, "thoughts_token_count", 0) or 0)
-            turn_tokens += in_tok + out_tok + think_tok
+            budget["tokens"] += in_tok + out_tok + think_tok
 
             finish = str(getattr(response.candidates[0], "finish_reason", "") or "") if response.candidates else "NO_CANDIDATE"
             steps.append({"type": "llm", "model": model,
@@ -197,8 +237,8 @@ class Agent:
                 empty_retries += 1   # Gemini sometimes returns nothing (e.g. MALFORMED_FUNCTION_CALL): ask again
                 continue
             if not calls:
-                answer = (response.text or "").strip() or limit_fallback
-                if content is not None and content.parts:
+                answer = (response.text or "").strip() or None
+                if answer and content is not None and content.parts:
                     current.append(content)
                 break
             current.append(content)
@@ -223,9 +263,68 @@ class Agent:
             current.append(t.Content(role="user", parts=parts))
             if abort_repeated:
                 break
+        return answer
+
+    def _self_check(self, message, answer, current, steps, seen_calls, turn_lang, budget, limit_fallback):
+        """W7: check the draft reply (code checks + one verifier call); if anything is wrong, give the problems back
+        to the agent once and let it rewrite the reply. The draft and the note are then removed from the history."""
+        t = self.types
+        for st in steps:
+            if st.get("type") == "tool" and st.get("name") == "search_policies" and isinstance(st.get("result"), list):
+                self.seen_docs |= {p.get("doc_id") for p in st["result"] if isinstance(p, dict) and p.get("doc_id")}
+        problems = selfcheck.code_checks(message, answer, steps, self.seen_docs)
+        evidence = selfcheck.evidence_text(self.history_steps + steps)
+        found, vstep = selfcheck.verify(self.client, selfcheck.model(), self.summaries, message, answer, evidence)
+        steps.append(vstep)
+        problems += found
+        final, remaining, repaired = answer, [], False
+        if problems:
+            draft_i = len(current) - 1 if current and getattr(current[-1], "role", "") == "model" else None
+            current.append(t.Content(role="user", parts=[t.Part(text=selfcheck.repair_note(problems, turn_lang))]))
+            note_i = len(current) - 1
+            new = self._loop(current, steps, seen_calls, turn_lang, budget, 4)
+            for st in steps:
+                if st.get("type") == "tool" and st.get("name") == "search_policies" and isinstance(st.get("result"), list):
+                    self.seen_docs |= {p.get("doc_id") for p in st["result"] if isinstance(p, dict) and p.get("doc_id")}
+            if new:
+                remaining = selfcheck.code_checks(message, new, steps, self.seen_docs)
+                final, repaired = new, True
+                del current[note_i]                      # keep the repaired exchange, drop the note and the draft
+                if draft_i is not None:
+                    del current[draft_i]
+            else:
+                del current[note_i:]                     # repair stopped: back to the draft
+                if any(p["type"] in ("promise", "false_action") for p in problems):
+                    final = limit_fallback               # never send a promise the repair could not remove
+                    if draft_i is not None:
+                        current[draft_i] = t.Content(role="model", parts=[t.Part(text=final)])
+        steps.append({"type": "selfcheck", "problems": problems, "repaired": repaired,
+                      "draft": answer if problems else None, "remaining": remaining})
+        selfcheck.log({"prompt": PROMPT_PATH.name, "model": self.model, "session_email": self.session_email,
+                       "conversation": [q for q, _ in self.summaries] + [message], "turn": len(self.turns) + 1,
+                       "problems": problems, "repaired": repaired, "draft": answer, "final": final,
+                       "remaining": remaining})
+        self.history_steps.extend(st for st in steps if st.get("type") == "tool")
+        return final
+
+    def send(self, message):
+        t = self.types
+        turn_lang = detect_query_language(message)
+        typed_orders, typed_tracking = extract_customer_ids(message)
+        self.customer_order_ids |= typed_orders
+        self.customer_tracking |= typed_tracking
+        limit_fallback = STEP_LIMIT_ANSWER_TR if turn_lang == "tr" else STEP_LIMIT_ANSWER
+        self.tools.agent_turn = len(self.turns) + 1
+
+        current = [t.Content(role="user", parts=[t.Part(text=message)])]
+        steps, seen_calls = [], {}
+        budget = {"tokens": 0, "elapsed_s": 0.0}
+        answer = self._loop(current, steps, seen_calls, turn_lang, budget, self.max_steps)
         if answer is None:
             answer = limit_fallback
             current.append(t.Content(role="model", parts=[t.Part(text=answer)]))
+        elif selfcheck.enabled():
+            answer = self._self_check(message, answer, current, steps, seen_calls, turn_lang, budget, limit_fallback)
         checked = check_reply(
             answer,
             self.tools.verified_orders,

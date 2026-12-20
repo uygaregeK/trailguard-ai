@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" font-family="Helvetica, Arial, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .box{stroke:#333;stroke-width:1.6}
+      .in{fill:#fff;stroke-width:1.4}
+      .t{font-size:19px;font-weight:700;fill:#111}
+      .tm{font-size:16px;font-weight:700;fill:#111}
+      .s{font-size:14.5px;fill:#333}
+      .tag{font-size:13px;font-weight:700;fill:#fff}
+      .ln{stroke:#444;stroke-width:2;fill:none;marker-end:url(#a)}
+      .dl{stroke:#444;stroke-width:2;fill:none;stroke-dasharray:6 5;marker-end:url(#a)}
+      .w1{fill:#e8e8e8}.w3{fill:#dcf0dc}.w4{fill:#fde7cf}.w5{fill:#e9e0f5}.w6{fill:#d9f0f0}.w7{fill:#fbe3ee}.hu{fill:#f6d6d6}
+      .c1{fill:#777}.c3{fill:#2e8b3e}.c4{fill:#d9822b}.c5{fill:#7b4fb8}.c6{fill:#1f8a8a}.c7{fill:#c2457a}.ch{fill:#b23b3b}
+    </style>
+  </defs>
+  <rect width="1600" height="1060" fill="#fff"/>
+  <text x="40" y="50" font-size="29" font-weight="700" fill="#111">TrailGuard AI — final architecture, and the week each part came from</text>
+
+  <g transform="translate(40,74)">
+    <rect width="20" height="20" rx="4" class="c3"/><text x="28" y="16" class="s">W3 retrieval, cited answers</text>
+    <rect x="230" width="20" height="20" rx="4" class="c4"/><text x="258" y="16" class="s">W4 agent loop, tools, store</text>
+    <rect x="460" width="20" height="20" rx="4" class="c5"/><text x="488" y="16" class="s">W5 security: ownership, preview, guardrails, MCP</text>
+    <rect x="860" width="20" height="20" rx="4" class="c6"/><text x="888" y="16" class="s">W6 reliability, E5 + dedupe, hidden-test runner</text>
+    <rect x="1250" width="20" height="20" rx="4" class="c7"/><text x="1278" y="16" class="s">W7 sign-in, autofix</text>
+  </g>
+
+  <!-- row 1 -->
+  <rect x="40" y="130" width="170" height="110" rx="10" class="box w1"/>
+  <text x="125" y="170" text-anchor="middle" class="t">Customer</text>
+  <text x="125" y="196" text-anchor="middle" class="s">Turkish or English</text>
+  <text x="125" y="216" text-anchor="middle" class="s">chat message</text>
+
+  <rect x="250" y="130" width="210" height="110" rx="10" class="box w7"/>
+  <rect x="250" y="130" width="46" height="22" rx="6" class="c7"/><text x="273" y="146" text-anchor="middle" class="tag">W7</text>
+  <text x="355" y="172" text-anchor="middle" class="t">Sign-in (demo)</text>
+  <text x="355" y="196" text-anchor="middle" class="s">email → session;</text>
+  <text x="355" y="216" text-anchor="middle" class="s">tools use only that email</text>
+
+  <rect x="500" y="110" width="560" height="320" rx="10" class="box w4"/>
+  <rect x="500" y="110" width="46" height="22" rx="6" class="c4"/><text x="523" y="126" text-anchor="middle" class="tag">W4</text>
+  <text x="780" y="150" text-anchor="middle" class="t">Agent loop (Gemini function calling, T = 0)</text>
+  <text x="780" y="174" text-anchor="middle" class="s">≤ 8 steps, token and time limits, repeated-call stop, history compaction</text>
+  <text x="780" y="194" text-anchor="middle" class="s">prompt = prompts/ACTIVE_PROMPT (v3 + tested AUTOFIX RULES)</text>
+  <rect x="525" y="212" width="510" height="58" rx="8" class="box in"/>
+  <rect x="525" y="212" width="46" height="20" rx="6" class="c6"/><text x="548" y="227" text-anchor="middle" class="tag">W6</text>
+  <text x="780" y="236" text-anchor="middle" class="tm">Language lock, English search queries</text>
+  <text x="780" y="257" text-anchor="middle" class="s">answer in the customer's language; search the documents in English</text>
+  <rect x="525" y="282" width="510" height="58" rx="8" class="box in"/>
+  <rect x="525" y="282" width="46" height="20" rx="6" class="c5"/><text x="548" y="297" text-anchor="middle" class="tag">W5</text>
+  <text x="780" y="306" text-anchor="middle" class="tm">Guardrails (src/guardrails.py)</text>
+  <text x="780" y="327" text-anchor="middle" class="s">customer-written fields wrapped as data; unverified IDs redacted from replies</text>
+  <rect x="525" y="352" width="510" height="58" rx="8" class="box in"/>
+  <rect x="525" y="352" width="46" height="20" rx="6" class="c3"/><text x="548" y="367" text-anchor="middle" class="tag">W3</text>
+  <text x="780" y="376" text-anchor="middle" class="tm">Cited answers</text>
+  <text x="780" y="397" text-anchor="middle" class="s">[DOC §N] per rule used; otherwise "can't confirm" + a colleague</text>
+
+  <rect x="1100" y="130" width="230" height="110" rx="10" class="box w3"/>
+  <text x="1215" y="172" text-anchor="middle" class="t">Answer</text>
+  <text x="1215" y="196" text-anchor="middle" class="s">grounded in passages</text>
+  <text x="1215" y="216" text-anchor="middle" class="s">and tool results</text>
+
+  <rect x="1370" y="130" width="190" height="110" rx="10" class="box w1"/>
+  <text x="1465" y="190" text-anchor="middle" class="t">Customer</text>
+
+  <path d="M210,185 L245,185" class="ln"/>
+  <path d="M460,185 L495,185" class="ln"/>
+  <path d="M1060,185 L1095,185" class="ln"/>
+  <path d="M1330,185 L1365,185" class="ln"/>
+
+  <!-- MCP host -->
+  <rect x="1100" y="280" width="460" height="130" rx="10" class="box w5"/>
+  <rect x="1100" y="280" width="46" height="22" rx="6" class="c5"/><text x="1123" y="296" text-anchor="middle" class="tag">W5</text>
+  <text x="1330" y="320" text-anchor="middle" class="t">MCP server (spec 2026-07-28)</text>
+  <text x="1330" y="345" text-anchor="middle" class="s">the same 8 tools for any MCP host; risk tier per tool</text>
+  <text x="1330" y="367" text-anchor="middle" class="s">write = input_required preview + confirmation token</text>
+  <text x="1330" y="389" text-anchor="middle" class="s">no sign-in here: the tools check the email themselves</text>
+
+  <text x="40" y="478" class="t">Tools (src/tools.py) — every tool that returns private data checks the owner (SOP-004)</text>
+
+  <!-- row 2 tools -->
+  <rect x="40" y="500" width="460" height="150" rx="10" class="box w3"/>
+  <rect x="40" y="500" width="46" height="22" rx="6" class="c3"/><text x="63" y="516" text-anchor="middle" class="tag">W3</text>
+  <text x="270" y="542" text-anchor="middle" class="t">search_policies</text>
+  <text x="270" y="568" text-anchor="middle" class="s">BM25 + E5 embeddings (W6) → RRF fusion</text>
+  <text x="270" y="590" text-anchor="middle" class="s">→ repeated text counted once (W6) → reranker</text>
+  <text x="270" y="612" text-anchor="middle" class="s">public documents only; top 5</text>
+
+  <rect x="540" y="500" width="520" height="150" rx="10" class="box w5"/>
+  <rect x="540" y="500" width="46" height="22" rx="6" class="c4"/><text x="563" y="516" text-anchor="middle" class="tag">W4</text>
+  <rect x="590" y="500" width="46" height="22" rx="6" class="c5"/><text x="613" y="516" text-anchor="middle" class="tag">W5</text>
+  <text x="800" y="542" text-anchor="middle" class="t">lookup_order · get_shipment · get_return</text>
+  <text x="800" y="566" text-anchor="middle" class="t">check_return · search_products · get_product</text>
+  <text x="800" y="592" text-anchor="middle" class="s">order data only after order number + email match</text>
+  <text x="800" y="614" text-anchor="middle" class="s">tracking number alone: status and dates only (F4)</text>
+  <text x="800" y="636" text-anchor="middle" class="s">day counts and return rules computed in code</text>
+
+  <rect x="1100" y="500" width="460" height="150" rx="10" class="box w5"/>
+  <rect x="1100" y="500" width="46" height="22" rx="6" class="c4"/><text x="1123" y="516" text-anchor="middle" class="tag">W4</text>
+  <rect x="1150" y="500" width="46" height="22" rx="6" class="c5"/><text x="1173" y="516" text-anchor="middle" class="tag">W5</text>
+  <text x="1330" y="542" text-anchor="middle" class="t">create_return_request (only write)</text>
+  <text x="1330" y="568" text-anchor="middle" class="s">check_return preview first, confirmation in a</text>
+  <text x="1330" y="590" text-anchor="middle" class="s">later turn, token from the preview</text>
+  <text x="1330" y="612" text-anchor="middle" class="s">creates PENDING_STAFF_APPROVAL, nothing more</text>
+
+  <path d="M640,430 L330,495" class="ln"/>
+  <path d="M780,430 L780,495" class="ln"/>
+  <path d="M920,430 L1250,495" class="ln"/>
+  <path d="M1330,410 L1330,495" class="dl"/>
+
+  <!-- row 3 -->
+  <rect x="40" y="690" width="460" height="130" rx="10" class="box w6"/>
+  <rect x="40" y="690" width="46" height="22" rx="6" class="c6"/><text x="63" y="706" text-anchor="middle" class="tag">W6</text>
+  <text x="270" y="730" text-anchor="middle" class="t">Documents (reviewed corpus)</text>
+  <text x="270" y="756" text-anchor="middle" class="s">32 store documents + 1,640 catalog pages</text>
+  <text x="270" y="778" text-anchor="middle" class="s">= 10,012 clause chunks; only files in the</text>
+  <text x="270" y="800" text-anchor="middle" class="s">SHA-256 manifest are indexed (T5-A01)</text>
+
+  <rect x="540" y="690" width="520" height="130" rx="10" class="box w4"/>
+  <rect x="540" y="690" width="46" height="22" rx="6" class="c4"/><text x="563" y="706" text-anchor="middle" class="tag">W4</text>
+  <text x="800" y="730" text-anchor="middle" class="t">Sandbox store database</text>
+  <text x="800" y="756" text-anchor="middle" class="s">orders, items, products, shipments, returns</text>
+  <text x="800" y="778" text-anchor="middle" class="s">synthetic customers; fixed date 2026-11-13</text>
+  <text x="800" y="800" text-anchor="middle" class="s">fresh copy per task and per run (W6.1)</text>
+
+  <rect x="1100" y="690" width="460" height="130" rx="10" class="box hu"/>
+  <rect x="1100" y="690" width="62" height="22" rx="6" class="ch"/><text x="1131" y="706" text-anchor="middle" class="tag">human</text>
+  <text x="1330" y="740" text-anchor="middle" class="t">Staff approval</text>
+  <text x="1330" y="766" text-anchor="middle" class="s">a person approves the return and issues</text>
+  <text x="1330" y="788" text-anchor="middle" class="s">the shipping code; not a tool the agent has</text>
+
+  <path d="M270,650 L270,685" class="ln"/>
+  <path d="M800,650 L800,685" class="ln"/>
+  <path d="M1250,650 L1060,700" class="ln"/>
+  <path d="M1400,650 L1400,685" class="dl"/>
+
+  <!-- row 4: evaluation + autofix loop -->
+  <rect x="40" y="860" width="1520" height="170" rx="10" class="box w7"/>
+  <rect x="40" y="860" width="46" height="22" rx="6" class="c7"/><text x="63" y="876" text-anchor="middle" class="tag">W7</text>
+  <text x="100" y="890" class="t">Evaluation and autofix loop (outside the request path)</text>
+  <rect x="70" y="908" width="270" height="100" rx="8" class="box in"/>
+  <text x="205" y="938" text-anchor="middle" class="tm">Harnesses → run logs</text>
+  <text x="205" y="962" text-anchor="middle" class="s">pass^5, regression, judge v5,</text>
+  <text x="205" y="984" text-anchor="middle" class="s">red team, app.run (hidden tests)</text>
+  <rect x="380" y="908" width="270" height="100" rx="8" class="box in"/>
+  <text x="515" y="938" text-anchor="middle" class="tm">Diagnose (model)</text>
+  <text x="515" y="962" text-anchor="middle" class="s">root cause per failure; one</text>
+  <text x="515" y="984" text-anchor="middle" class="s">general rule; logs read as data</text>
+  <rect x="690" y="908" width="270" height="100" rx="8" class="box in"/>
+  <text x="825" y="938" text-anchor="middle" class="tm">Guard (code)</text>
+  <text x="825" y="962" text-anchor="middle" class="s">no IDs, emails, URLs, unknown tools;</text>
+  <text x="825" y="984" text-anchor="middle" class="s">never weakens SOP-004 or approvals</text>
+  <rect x="1000" y="908" width="270" height="100" rx="8" class="box in"/>
+  <text x="1135" y="938" text-anchor="middle" class="tm">Gate (tests)</text>
+  <text x="1135" y="962" text-anchor="middle" class="s">failures × 3 better, no control</text>
+  <text x="1135" y="984" text-anchor="middle" class="s">regresses, no new red-team success</text>
+  <rect x="1310" y="908" width="220" height="100" rx="8" class="box in"/>
+  <text x="1420" y="938" text-anchor="middle" class="tm">Apply + report</text>
+  <text x="1420" y="962" text-anchor="middle" class="s">prompts/ACTIVE_PROMPT;</text>
+  <text x="1420" y="984" text-anchor="middle" class="s">--rollback undoes it</text>
+  <path d="M340,958 L375,958" class="ln"/>
+  <path d="M650,958 L685,958" class="ln"/>
+  <path d="M960,958 L995,958" class="ln"/>
+  <path d="M1270,958 L1305,958" class="ln"/>
+  <path d="M1530,958 L1585,958 L1585,446 L1045,446 L1045,436" class="dl"/>
+  <text x="1578" y="700" text-anchor="end" class="s" transform="rotate(-90 1578 700)">accepted rules</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo4NjI2NDM2My1lYzMxLTQ0ZWMtOTQ3ZC00YmJiMDg3ZjI1N2EAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKlTnScogFtaNIV8m7wceIMAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4N2QwNzc2Mi1jYjBkLTQwNjktOWJiYi1kZGU4MGVmMzJiODJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoxxtP9DJwhnuceJ/VH52MTAAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggNb5tHaeFLenFBakfJThh1vrtkJMciejX6b/CJDOeFuGkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLDF9xvpbW31qKrkNuUJYcIAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYILb9PSViWJ+yWqNWIdhj/mAmH1pk3QnUAtTM7j1/wpDTZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GTG8Zmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjg2MjY0MzYzLWVjMzEtNDRlYy05NDdkLTRiYmIwODdmMjU3YS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmU0ZGI4YWZlLWQ4NTYtNGQ1Zi1iYTY2LTQ5ZDRiNDkyNThlYXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA1vm0dp4Ut6cUFqR8lOGHW+u2QkxyJ6Nfpv8IkM54W4aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggK/zEseu6iMSjYyGyPLEL06yShX+X2Lsui/cRN/ppkTOiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggBkTufzZeSFe0van01V58fcCwa2WR6jNniu9dH3wrUzh0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQIRCLmJt0+08ToDRB1Fzu15LQtqauEWojH/hWtb3yQxapmxfYFb9UwGcaOYSnPjFoosPIGBuJJTEUXKhA/gXEgU=</c2pa:manifest></metadata></svg>
