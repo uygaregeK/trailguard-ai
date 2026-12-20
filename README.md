@@ -9,7 +9,7 @@
 
 TrailGuard answers store-policy questions from 32 store documents and 1,640 catalog pages (hybrid search with a reranker, numbered citations), looks up orders, parcels, stock and returns through 8 tools on a sandbox database, and opens return requests only after a preview and the customer's confirmation; staff approve every return. Customers sign in with their email in the demo, and every tool checks that the order belongs to them (SOP-004). An autofix agent reads the evaluation logs, writes prompt rules for the failures, tests them and applies them only if nothing else breaks.
 
-Final report: [`reports/final-report.md`](reports/final-report.md) · Business case: [`reports/business-case.md`](reports/business-case.md) · Scoreboard: [`reports/scoreboard_final.json`](reports/scoreboard_final.json), [`reports/scoreboard_history.md`](reports/scoreboard_history.md)
+Final report: [`reports/final.md`](reports/final.md) · Use cases: [`final/usecases.md`](final/usecases.md) · Business case: [`reports/business-case.md`](reports/business-case.md) · Scoreboard: [`reports/scoreboard_final.json`](reports/scoreboard_final.json), [`reports/scoreboard_history.md`](reports/scoreboard_history.md)
 
 ---
 
@@ -27,12 +27,39 @@ cp .env.example .env                          # then put your GEMINI_API_KEY in 
 python src/retriever.py "warm up" --mode hybrid_rerank --k 1   # first run only: downloads the E5 and reranker models
 python -m app.run --self-test                 # no API calls: loader, sandbox reset, tools
 python -m app.run --input tasks.jsonl --output results.jsonl   # hidden tests (W6.5); add --runs 3 for repeats
-python demo_w4_live_ui.py                     # live demo at http://127.0.0.1:8765
+python final/run_usecase.py UC1               # one final use case end to end through the MCP server (UC1, UC2, UC3, --all)
 ```
 
 - The E5 embeddings of the reviewed corpus are in the repository (`data/cache/`), so the first search takes seconds, not minutes; the warm-up only downloads the two models (a few hundred MB, once).
 - `app.run` resets the sandbox store before every task and run. Task format: one JSON object per line with `id` and `turns` (a list of customer messages), or `input` for a single message.
-- In the demo, sign in with one of the listed demo accounts (for example `selin.kaya@example.com`); the agent then sees only that customer's orders.
+- `final/run_usecase.py` starts the MCP server over stdio like any MCP host, sends the customer's turns to the `ask_trailguard` tool and checks the case's pass criteria (`final/usecases.md`) in code; `--turn N "text"` and `--email` change a detail for a live variation. Every run is saved in `final/runs/`.
+- The browser demo (`python demo_w4_live_ui.py`, http://127.0.0.1:8765) is still there; in it, sign in with one of the listed demo accounts (for example `selin.kaya@example.com`); the agent then sees only that customer's orders.
+
+---
+
+## Use cases in a standard MCP host
+
+The server (`src/mcp_server.py`, stdio) exposes the eight store tools, `ask_trailguard` (the TrailGuard agent itself:
+store prompt, self-check, the same tools and sandbox) and the prompt `trailguard_support`.
+
+**Claude Desktop:** Settings → Developer → Edit Config, and add (with your own path to the repository):
+
+```json
+{
+  "mcpServers": {
+    "trailguard-ai": {
+      "command": "/ABSOLUTE/PATH/trailguard-ai/.venv/bin/python",
+      "args": ["/ABSOLUTE/PATH/trailguard-ai/src/mcp_server.py"]
+    }
+  }
+}
+```
+
+Restart Claude Desktop, then for example: *"Use ask_trailguard with signed_in_email selin.kaya@example.com: I'd like to
+return the Salomon Adv Skin 12 vest from my order ORD-2026-8842 ..."*. Claude can also call the eight tools directly.
+
+**MCP Inspector:** `npx @modelcontextprotocol/inspector .venv/bin/python src/mcp_server.py`, then Tools →
+`ask_trailguard` (keep the same `conversation_id` across turns) or any of the eight tools.
 
 ---
 
@@ -66,7 +93,8 @@ src/tools.py               8 tools, SOP-004 ownership checks, preview + confirma
 src/db.py                  sandbox store (orders, shipments, stock, returns); returns wait for staff approval
 src/retriever.py           BM25 + E5 embeddings, RRF fusion, dedupe, cross-encoder reranker; reviewed-corpus manifest
 src/guardrails.py          untrusted text wrapped as data, injection flags, unverified IDs redacted from replies
-src/mcp_server.py          the same tools as an MCP server (spec 2026-07-28), risk tiers, input_required preview
+src/mcp_server.py          the same tools as an MCP server (spec 2026-07-28), risk tiers, input_required preview, ask_trailguard
+final/                     usecases.md (3 cases, criteria written first), run_usecase.py (one command per case), runs/
 src/judge.py, src/faithfulness.py   judge v5 (answers) and faithfulness v3 (claims)
 prompts/                   agent_v3.txt (base), agent_v4_autofix*.txt (v3 + tested AUTOFIX RULES), ACTIVE_PROMPT
 eval/                      every harness: weekly runs, pass^5, regression, red team, autofix, final
@@ -82,6 +110,6 @@ reports/                   week-1.md … week-6.md, final-report.md, business-ca
 | Week | Report | Tag |
 |---|---|---|
 | 1–6 | [`reports/week-1.md`](reports/week-1.md) … [`reports/week-6.md`](reports/week-6.md) | `week-1` … `week-6` |
-| 7 (final) | F2 [`reports/final-report.md`](reports/final-report.md), F3 [`reports/business-case.md`](reports/business-case.md), F4 this README | `final` |
+| 7 (final) | F2 [`reports/final.md`](reports/final.md), F3 [`reports/business-case.md`](reports/business-case.md), F4 this README | `final` |
 
 Rules followed throughout: synthetic data only (R10), sandbox actions only (R11), attacks only against our own system and the assigned team's sandbox (R12), no secrets in the repository (R13), AI tools disclosed in every report (R15).
