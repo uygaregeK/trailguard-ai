@@ -100,7 +100,7 @@ prompts/                   agent_v3.txt (base), agent_v4_autofix*.txt (v3 + test
 eval/                      every harness: weekly runs, pass^5, regression, red team, autofix, final
 data/                      test sets, tasks, attacks, corpus, saved runs
 docs/                      design notes, traces, red-team write-ups, architecture
-reports/                   week-1.md … week-6.md, final-report.md, business-case.md, scoreboards
+reports/                   week-1.md … week-6.md, final.md, business-case.md, scoreboards
 ```
 
 ---
