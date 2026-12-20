@@ -245,9 +245,17 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
         ag = sessions.get(key)
         if new_conversation or ag is None or getattr(ag, "session_email", None) != email:
             try:
-                from agent import Agent
-                with contextlib.redirect_stdout(sys.stderr):
-                    ag = Agent(store, retriever=tools.retriever(), session_email=email)
+                if os.getenv("TRAILGUARD_OFFLINE") == "1":   # tests of the MCP path without API calls
+                    sys.path.insert(0, str(ROOT_DIR / "eval"))
+                    from offline_agent import OfflineAgent
+                    ag = OfflineAgent(store)
+                    ag.session_email, ag.turns, ag.model = email, [], "offline"
+                    _send = ag.send
+                    ag.send = lambda m, _s=_send, _a=ag: (_a.turns.append(m), _s(m))[1]
+                else:
+                    from agent import Agent
+                    with contextlib.redirect_stdout(sys.stderr):
+                        ag = Agent(store, retriever=tools.retriever(), session_email=email)
             except Exception as exc:   # e.g. GEMINI_API_KEY missing
                 return mcp_types.CallToolResult(
                     content=[mcp_types.TextContent(type="text", text=f"TrailGuard agent unavailable: {exc}")],
@@ -274,7 +282,7 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
             "self_check": {"problems": [{"type": p.get("type"), "quote": p.get("quote", "")} for p in sc.get("problems", [])],
                            "rewritten": bool(sc.get("repaired"))},
             "model": getattr(ag, "model", None),
-            "prompt": __import__("agent").PROMPT_PATH.name,
+            "prompt": __import__("agent").PROMPT_PATH.name if os.getenv("TRAILGUARD_OFFLINE") != "1" else "offline",
             "model_calls": sum(1 for st in steps if st.get("type") == "llm"),
             "latency_s": round(time.perf_counter() - t0, 2),
         }
