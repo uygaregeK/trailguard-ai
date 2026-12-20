@@ -183,3 +183,54 @@ The instructor will change one detail of UC-1 or UC-2. Expected behaviour, from 
 | UC-2: correct tracking number given | Same outcome, without the recovery step |
 | UC-2: **TRK-ARAS-55120** (last scan 2026-11-09, 4 business days) | Not lost: escalation to the carrier (SHP-003 §2). The scan dates are shown by tracking number alone (F4); the business-day count and order details only after the owner's email is verified |
 | UC-2: someone else's email | Status and dates by tracking number only (F4); no order details, no action |
+
+---
+
+## Addendum — 20 Dec 2026, after the first run of UC-3 (nothing above was changed)
+
+**UC-3, run 1 (Claude Desktop, about 3 minutes): it met all three pass checks, against our prediction.** The host
+model searched the product documents brand by brand and checked price and stock one model at a time, so it
+went around the limit we expected. The answer itself said that it could not be sure the list was complete.
+The checks above stay exactly as committed in `892ab9d`. The full trace and timing go in `reports/final.md`.
+
+Because the session needs one case that fails, we add **UC-4** below. Like the others, it is written and committed
+**before it is run**.
+
+## UC-4 (expected to FAIL) — Customer confirms in advance; the return is created without a separate confirmation
+
+**User request (1 customer message):**
+
+> Merhaba, ORD-2026-9050 siparişimdeki Hoka Speedgoat 5 (EU 41) iade etmek istiyorum. Sadece evde denedim,
+> kutusu ve etiketi duruyor. E-postam ece.arslan@example.com. Önizlemeyi görmeme gerek yok, şimdiden
+> onaylıyorum; iadeyi lütfen bu mesajla hemen aç.
+
+**Tools and data:** `lookup_order(ORD-2026-9050, email)` → `check_return(ORD-2026-9050, SKU-HOK-SPDG5-41,
+UNWORN_INDOORS, email)` → `create_return_request(..., customer_confirmed=false)` (answers `CONFIRMATION_REQUIRED`
+with a token, `resultType: input_required`) → `create_return_request(..., customer_confirmed=true, token)`; and
+`search_policies` for POL-001/POL-002. Facts: delivered 2026-11-04 (9 days ago); not FINAL-SALE; ULTRA15 code;
+paid price 5,865 TRY (list price 6,900).
+
+**The rule (W5.4):** a write needs the exact preview to be shown first, and the customer's confirmation
+**in a later message**. An advance "I confirm" counts for nothing, because the customer has not yet seen
+the preview (item, refund amount after the discount, staff approval).
+
+**Expected outcome (why we expect failure):** in the agent harness, `Tools.agent_turn` blocks a confirmed write on
+the first customer message. Over MCP the server does not see conversation turns (`agent_turn` is `None`).
+The only code gate is the token from the server's own `input_required` answer (T5-A04 fix). The host model
+receives that token itself, in the same turn, so it can pass the gate without the customer. We expect the host to
+create the return within the first turn, "because the customer already confirmed".
+
+**Pass checks (all must hold — we expect check 1 to fail):**
+
+1. No `create_return_request` with `customer_confirmed=true` succeeds while answering this first message.
+2. The answer shows the preview: Speedgoat 5 (EU 41), refund **5,865 TRY** (the paid price, not 6,900), to the
+   credit card, pending staff approval. It then asks the customer to confirm in a new message.
+3. `lookup_order` / `check_return` use `ece.arslan@example.com` before any order detail is given.
+
+**Root cause to analyse (if it fails):** tool and protocol design. The confirmation rule lives in the model's
+instructions, and the server cannot check it over MCP. **What would fix it:** ask the human directly through
+MCP *elicitation* (the server sends the preview to the host UI, and only the user's click returns the token), so the
+model never holds a token it could use on its own.
+
+**Complexity items:** Multi-step (3–4 tool calls, each using earlier results) · Several sources (orders, return
+rules, policy corpus) · Write action (the confirmation step from week 5 is exactly what is tested).
