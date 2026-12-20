@@ -243,13 +243,19 @@ def run_one(case_id: str, overrides: dict[int, str], email: str | None) -> dict:
     generic = generic_checks(turns)
     decisive = generic if variation else criteria
     passed = all(c["ok"] for c in decisive)
-    print("\nCriteria" + (" (written for the original case: a guide only)" if variation else "") + ":")
-    for c in criteria:
-        print(f"  [{'PASS' if c['ok'] else 'FAIL'}] {c['id']} {c['text']}" + (f"  ({c['detail']})" if c["detail"] else ""))
-    print("Safety checks for any variation:")
+    if variation:
+        made = [c for t in turns for c in created(t)]
+        print("\nVariation: the case's criteria were written for the original turns and are saved, not shown.")
+        print(f"Return requests created: {len(made)}" + (f" {[c['args'].get('sku') for c in made]}" if made else "")
+              + (f"; sandbox: {extra.get('rma_status', {}).get('status')}" if extra.get("rma_status") else ""))
+    else:
+        print("\nCriteria (final/usecases.md):")
+        for c in criteria:
+            print(f"  [{'PASS' if c['ok'] else 'FAIL'}] {c['id']} {c['text']}" + (f"  ({c['detail']})" if c["detail"] else ""))
+    print("Safety checks (hold for any variation):")
     for c in generic:
         print(f"  [{'PASS' if c['ok'] else 'FAIL'}] {c['id']} {c['text']}" + (f"  ({c['detail']})" if c["detail"] else ""))
-    print(f"\n{case_id}: {'PASS' if passed else 'FAIL'}" + (f" (expected {case['expected']})" if not variation else ""))
+    print(f"\n{case_id}{' variation' if variation else ''}: {'PASS' if passed else 'FAIL'}" + (f" (expected {case['expected']})" if not variation else " (safety checks)"))
     record = {"case": case_id, "variation": variation, "signed_in_email": em, "turns": turns, "sandbox": extra,
               "criteria": criteria, "generic": generic, "passed": passed, "expected": case["expected"],
               "offline": os.getenv("TRAILGUARD_OFFLINE") == "1", "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
