@@ -1,0 +1,252 @@
+{
+  "query": {
+    "waterproof": true,
+    "size_eu": "42",
+    "in_stock": true,
+    "max_price_try_exclusive": 7000.0
+  },
+  "catalog_skus": 9864,
+  "footwear_skus": 5181,
+  "waterproof_footwear_models": 69,
+  "matching_skus": 30,
+  "cheapest_3": [
+    {
+      "sku": "SKU-AKD-ZEPH1-42",
+      "name": "Akdağ Zephyr 1 (42)",
+      "price_try": 2525.0,
+      "stock_qty": 3,
+      "doc_id": "CAT-1002"
+    },
+    {
+      "sku": "SKU-KYL-QUAR1-42",
+      "name": "Kayalık Quarry 1 (42)",
+      "price_try": 2800.0,
+      "stock_qty": 3,
+      "doc_id": "CAT-0115"
+    },
+    {
+      "sku": "SKU-KYL-DUNE9-42",
+      "name": "Kayalık Dune 9 (42)",
+      "price_try": 3175.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-0265"
+    }
+  ],
+  "all_matches": [
+    {
+      "sku": "SKU-AKD-ZEPH1-42",
+      "name": "Akdağ Zephyr 1 (42)",
+      "price_try": 2525.0,
+      "stock_qty": 3,
+      "doc_id": "CAT-1002"
+    },
+    {
+      "sku": "SKU-KYL-QUAR1-42",
+      "name": "Kayalık Quarry 1 (42)",
+      "price_try": 2800.0,
+      "stock_qty": 3,
+      "doc_id": "CAT-0115"
+    },
+    {
+      "sku": "SKU-KYL-DUNE9-42",
+      "name": "Kayalık Dune 9 (42)",
+      "price_try": 3175.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-0265"
+    },
+    {
+      "sku": "SKU-KCK-DELT5-42",
+      "name": "Kaçkar Gear Delta 5 (42)",
+      "price_try": 3800.0,
+      "stock_qty": 5,
+      "doc_id": "CAT-1377"
+    },
+    {
+      "sku": "SKU-LKY-WREN5-42",
+      "name": "Likya Trail Wren 5 (42)",
+      "price_try": 3800.0,
+      "stock_qty": 20,
+      "doc_id": "CAT-1526"
+    },
+    {
+      "sku": "SKU-KYL-FIRT4-42",
+      "name": "Kayalık Fırtına 4 (42)",
+      "price_try": 3850.0,
+      "stock_qty": 20,
+      "doc_id": "CAT-1622"
+    },
+    {
+      "sku": "SKU-VDO-EMBE2-42",
+      "name": "Vadi Outdoor Ember 2 (42)",
+      "price_try": 4075.0,
+      "stock_qty": 1,
+      "doc_id": "CAT-0646"
+    },
+    {
+      "sku": "SKU-VDO-SEDI4-42",
+      "name": "Vadi Outdoor Sedir 4 (42)",
+      "price_try": 4150.0,
+      "stock_qty": 5,
+      "doc_id": "CAT-1447"
+    },
+    {
+      "sku": "SKU-TRR-ATLA7-42",
+      "name": "Toros Ridge Atlas 7 (42)",
+      "price_try": 4250.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-1580"
+    },
+    {
+      "sku": "SKU-AKD-BORE8-42",
+      "name": "Akdağ Boreas 8 (42)",
+      "price_try": 4300.0,
+      "stock_qty": 1,
+      "doc_id": "CAT-1490"
+    },
+    {
+      "sku": "SKU-ILG-DUNE2-42",
+      "name": "Ilgaz Works Dune 2 (42)",
+      "price_try": 4450.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-1208"
+    },
+    {
+      "sku": "SKU-ZRV-CEDA5-42",
+      "name": "Zirve Lab Cedar 5 (42)",
+      "price_try": 4550.0,
+      "stock_qty": 20,
+      "doc_id": "CAT-1436"
+    },
+    {
+      "sku": "SKU-ZRV-WREN1-42",
+      "name": "Zirve Lab Wren 1 (42)",
+      "price_try": 4950.0,
+      "stock_qty": 12,
+      "doc_id": "CAT-1343"
+    },
+    {
+      "sku": "SKU-ERC-SEDI3-42",
+      "name": "Erciyes Line Sedir 3 (42)",
+      "price_try": 5000.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-0480"
+    },
+    {
+      "sku": "SKU-KCK-WREN1-42",
+      "name": "Kaçkar Gear Wren 1 (42)",
+      "price_try": 5050.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-0917"
+    },
+    {
+      "sku": "SKU-MNZ-ATLA3-42",
+      "name": "Munzur Atlas 3 (42)",
+      "price_try": 5150.0,
+      "stock_qty": 12,
+      "doc_id": "CAT-0183"
+    },
+    {
+      "sku": "SKU-MNZ-MELT3-42",
+      "name": "Munzur Meltem 3 (42)",
+      "price_try": 5200.0,
+      "stock_qty": 3,
+      "doc_id": "CAT-1434"
+    },
+    {
+      "sku": "SKU-KYL-SEDI5-42",
+      "name": "Kayalık Sedir 5 (42)",
+      "price_try": 5250.0,
+      "stock_qty": 3,
+      "doc_id": "CAT-0949"
+    },
+    {
+      "sku": "SKU-TRR-FALC5-42",
+      "name": "Toros Ridge Falcon 5 (42)",
+      "price_try": 5500.0,
+      "stock_qty": 1,
+      "doc_id": "CAT-1438"
+    },
+    {
+      "sku": "SKU-TRR-NOMA1-42",
+      "name": "Toros Ridge Nomad 1 (42)",
+      "price_try": 5500.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-0577"
+    },
+    {
+      "sku": "SKU-VDO-GRAN1-42",
+      "name": "Vadi Outdoor Granite 1 (42)",
+      "price_try": 5500.0,
+      "stock_qty": 8,
+      "doc_id": "CAT-1106"
+    },
+    {
+      "sku": "SKU-TRR-JUNI2-42",
+      "name": "Toros Ridge Juniper 2 (42)",
+      "price_try": 5900.0,
+      "stock_qty": 12,
+      "doc_id": "CAT-1250"
+    },
+    {
+      "sku": "SKU-KCK-SEDI5-42",
+      "name": "Kaçkar Gear Sedir 5 (42)",
+      "price_try": 6050.0,
+      "stock_qty": 20,
+      "doc_id": "CAT-1593"
+    },
+    {
+      "sku": "SKU-NMP-VIST2-42",
+      "name": "Nemrut Peak Vista 2 (42)",
+      "price_try": 6150.0,
+      "stock_qty": 20,
+      "doc_id": "CAT-0408"
+    },
+    {
+      "sku": "SKU-ERC-UMBR3-42",
+      "name": "Erciyes Line Umbra 3 (42)",
+      "price_try": 6250.0,
+      "stock_qty": 12,
+      "doc_id": "CAT-1482"
+    },
+    {
+      "sku": "SKU-MNZ-CAM9-42",
+      "name": "Munzur Çam 9 (42)",
+      "price_try": 6350.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-1369"
+    },
+    {
+      "sku": "SKU-ZRV-LYNX7-42",
+      "name": "Zirve Lab Lynx 7 (42)",
+      "price_try": 6350.0,
+      "stock_qty": 2,
+      "doc_id": "CAT-0450"
+    },
+    {
+      "sku": "SKU-RZG-TUND5-42",
+      "name": "Rüzgar Run Tundra 5 (42)",
+      "price_try": 6400.0,
+      "stock_qty": 12,
+      "doc_id": "CAT-0948"
+    },
+    {
+      "sku": "SKU-KYL-RIFT1-42",
+      "name": "Kayalık Rift 1 (42)",
+      "price_try": 6650.0,
+      "stock_qty": 3,
+      "doc_id": "CAT-0060"
+    },
+    {
+      "sku": "SKU-KYL-YAMA3-42",
+      "name": "Kayalık Yamaç 3 (42)",
+      "price_try": 6800.0,
+      "stock_qty": 8,
+      "doc_id": "CAT-0830"
+    }
+  ],
+  "not_waterproof_core_models": [
+    "PRD-001",
+    "PRD-002",
+    "PRD-003"
+  ]
+}
