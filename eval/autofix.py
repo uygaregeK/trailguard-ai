@@ -30,7 +30,7 @@ automatically. The fix is automatic, but bounded, tested and reported:
     python3 eval/autofix.py --logs data/w6_abstention_outputs.jsonl   # judge-graded cases (judge v5 in the gate)
     python3 eval/autofix.py --logs data/selfcheck_log.jsonl           # replies the self-check had to repair
     python3 eval/autofix.py --watch               # check the logs every 10 minutes
-    python3 eval/autofix.py --rollback            # back to prompts/agent_v3.txt
+    python3 eval/autofix.py --rollback            # one step back (prompts/ACTIVE_HISTORY); --to-base: agent_v3.txt
     TRAILGUARD_OFFLINE=1 python3 eval/autofix.py  # tests this script with stand-ins, no API calls
 
 Runs are cached in data/autofix_runs.jsonl, so a stopped run resumes without repeating calls.
@@ -57,7 +57,18 @@ from stats import accuracy_ci95  # noqa: E402
 
 SCRIPT = "eval/autofix.py"
 DATA, REPORTS, PROMPTS = ROOT_DIR / "data", ROOT_DIR / "reports", ROOT_DIR / "prompts"
-DEFAULT_LOGS = [DATA / "w6_pass5_runs_35-flash-lite.jsonl"]   # 20 tasks x 5 runs: the richest failure log
+# The logs of the current system, all read by default (W7): the runtime self-check of every conversation (live demo,
+# MCP host, test runs), the fresh set (hidden-test style), the final regression stages and the final pass^5. Rows of
+# another prompt or model are skipped, so by default the agent's shipped model (gemini-3.1-flash-lite) is fixed;
+# pass --model gemini-3.5-flash-lite for the pass^5 log.
+DEFAULT_LOGS = [DATA / "selfcheck_log.jsonl", DATA / "fresh_runs.jsonl", DATA / "final_task_runs.jsonl",
+                DATA / "final_abstention_outputs.jsonl", DATA / "final_pass5_runs.jsonl"]
+FRESH_CASES = DATA / "w7_fresh_tasks.jsonl"
+MAX_CONTROLS = 24     # passing items re-run in the gate (a fixed, spread sample when there are more)
+SC_RECHECK = {"fake_cite", "language", "promise", "date_math"}   # code problems that can be re-checked from the log
+# The verifier's problems cannot be re-checked without a call; it got the full text of the cited sections at 21:25 on
+# 19 December (commit 33087bb), so its earlier verdicts (one false alarm on SHP-003 §4) are not counted.
+SC_VERIFIER_SINCE = "2026-12-19T21:25:00"
 W6_TASKS = DATA / "w6_agent_tasks_20.jsonl"
 RUNS_FILE = DATA / "autofix_runs.jsonl"
 STATE_FILE = DATA / "autofix_state.json"
@@ -139,14 +150,30 @@ def active_prompt_name():
     return BASE_PROMPT
 
 
-def activate(name):
+ACTIVE_HISTORY = PROMPTS / "ACTIVE_HISTORY"   # one prompt name per line: what was active before each change
+
+
+def activate(name, record=True):
+    before = active_prompt_name()
+    if record and before != name:
+        with ACTIVE_HISTORY.open("a", encoding="utf-8") as f:
+            f.write(before + "\n")
     ACTIVE_POINTER.write_text(name + "\n", encoding="utf-8")
 
 
-def rollback():
+def rollback(to_base=False):
+    """One step back: the prompt that was active before the last change (prompts/ACTIVE_HISTORY), or with --to-base
+    the hand-written agent_v3.txt. The autofix prompt files stay for the record."""
     before = active_prompt_name()
-    activate(BASE_PROMPT)
-    print(f"Active prompt: {before} -> {BASE_PROMPT} (prompts/ACTIVE_PROMPT). The autofix files stay for the record.")
+    history = [ln.strip() for ln in ACTIVE_HISTORY.read_text(encoding="utf-8").splitlines()
+               if ln.strip()] if ACTIVE_HISTORY.exists() else []
+    target = BASE_PROMPT if to_base or not history else history[-1]
+    if not (PROMPTS / target).exists():
+        target = BASE_PROMPT
+    activate(target, record=False)
+    if history and not to_base:
+        ACTIVE_HISTORY.write_text("".join(h + "\n" for h in history[:-1]), encoding="utf-8")
+    print(f"Active prompt: {before} -> {target} (prompts/ACTIVE_PROMPT). The autofix files stay for the record.")
 
 
 # ---------------------------------------------------------------- tasks and checks
@@ -178,20 +205,52 @@ JUDGE_CRITERIA = {
 SC_ITEMS: dict = {}   # self-check log items: id -> {"conversation": [...], "session_email": ...}
 
 
+def fresh_cases():
+    """The fresh generalization set (W7): multi-turn cases graded like the hidden test (eval/run_fresh.py)."""
+    return {c["id"]: c for c in load_jsonl(FRESH_CASES)}
+
+
+def is_sc(row):
+    return "conversation" in row and "draft" in row
+
+
+def is_fresh(row):
+    return "score" in row and "turns" in row and "id" in row
+
+
+def sc_problems(row):
+    """The problems of a self-check log row that still hold: a code problem the current checks no longer find in the
+    logged draft (a false alarm of an older self-check, e.g. 'Türkiye' read as Turkish) is dropped."""
+    probs = row.get("problems") or []
+    if (row.get("time") or "") < SC_VERIFIER_SINCE:
+        probs = [p for p in probs if p.get("type") not in ("unsupported", "off_question")]
+    if not any(p.get("type") in SC_RECHECK for p in probs):
+        return probs
+    try:
+        import selfcheck
+        conv = row.get("conversation") or [""]
+        now = {p["type"] for p in selfcheck.code_checks(conv[-1], row.get("draft") or "", [], {"*"})}
+    except Exception:
+        return probs
+    return [p for p in probs if p.get("type") not in SC_RECHECK or p.get("type") in now]
+
+
 def sc_id(row):
     key = (row.get("session_email") or "") + "|" + " || ".join(row.get("conversation") or [])
     return "SC-" + sha8(key)
 
 
 def row_id(row):
-    if "conversation" in row and "draft" in row:
+    if is_sc(row):
         return sc_id(row)
     return row.get("task_id") or row.get("id")
 
 
 def row_ok(row):
-    if "conversation" in row and "draft" in row:     # self-check log: the bare reply needed no repair
-        return not row.get("problems")
+    if is_sc(row):     # self-check log: the bare reply needed no repair
+        return not sc_problems(row)
+    if is_fresh(row):  # fresh set: full score on this run
+        return float(row.get("score") or 0) >= 1.0
     if "verdict" in row:
         return (row.get("verdict") or {}).get("label") == "pass"
     return bool(row.get("success"))
@@ -201,7 +260,8 @@ def as_turns(row, case=None):
     """Task rows have turns; case rows are one turn (answer + steps); self-check rows are a conversation whose last
     reply (the draft, before the repair) is the one that failed."""
     if "turns" in row:
-        return row["turns"]
+        return [t if "steps" in t else {**t, "steps": [{"type": "tool", "name": n} for n in t.get("tools_called", [])]}
+                for t in row["turns"]]
     if "conversation" in row and "draft" in row:
         conv = row["conversation"]
         earlier = [{"turn": i + 1, "user": q, "answer": "(earlier reply, not logged)", "steps": []} for i, q in enumerate(conv[:-1])]
@@ -264,13 +324,26 @@ def _agent_mod():
 
 def detect(log_files, model, prompt_name, only=None):
     """Failed runs of the active prompt on this model, grouped by task, with the logged pass rates."""
-    tasks, cases = all_tasks(), all_cases()
+    tasks, cases, fresh = all_tasks(), all_cases(), fresh_cases()
     per_task = defaultdict(list)
     used, skipped = [], 0
+    # the fresh set's conversations are also in the self-check log; when its own log is read, count them once
+    fresh_log_read = any(Path(p).name.startswith("fresh_runs") and Path(p).exists() for p in log_files)
     for path in log_files:
-        for row in load_jsonl(path):
-            if "conversation" in row and "draft" in row:       # self-check log row
+        if not path.exists():
+            continue
+        rows = load_jsonl(path)
+        latest_system = next((r.get("system_sha") for r in reversed(rows) if is_fresh(r) and r.get("model") == model
+                              and r.get("prompt") == prompt_name), None)
+        for row in rows:
+            if is_sc(row) and fresh_log_read and row.get("source") == "fresh":
+                skipped += 1
+                continue
+            if is_sc(row) or is_fresh(row):       # self-check log row or fresh-set row
                 p, m = row.get("prompt"), row.get("model")
+                if is_fresh(row) and (row.get("offline") or row.get("system_sha") != latest_system):
+                    skipped += 1   # only the runs of the current code, never stand-in runs
+                    continue
             else:
                 p, m = parse_spec(row.get("agent", ""))
             if (p or BASE_PROMPT) != prompt_name or (m or default_agent_model()) != model:
@@ -279,7 +352,7 @@ def detect(log_files, model, prompt_name, only=None):
             iid = row_id(row)
             if iid.startswith("SC-"):
                 SC_ITEMS[iid] = {"conversation": row["conversation"], "session_email": row.get("session_email")}
-            elif iid not in tasks and iid not in cases or (only and iid not in only):
+            elif iid not in tasks and iid not in cases and iid not in fresh or (only and iid not in only):
                 continue
             if only and iid not in only:
                 continue
@@ -296,11 +369,22 @@ def detect(log_files, model, prompt_name, only=None):
                 findings.append({"task_id": tid, "kind": "runtime_error_only", "logged": logged, "runtime_errors": errs})
             continue
         if tid.startswith("SC-"):
-            checks = sorted({p["type"] for r in failed for p in r.get("problems", [])}) or ["selfcheck"]
+            checks = sorted({p["type"] for r in failed for p in sc_problems(r)}) or ["selfcheck"]
             specs = {f"{p['type']}": f"{p.get('why', '')} {('— quote: ' + short(p['quote'], 160)) if p.get('quote') else ''}"
-                     for r in failed for p in r.get("problems", [])}
+                     for r in failed for p in sc_problems(r)}
             specs["source"] = f"self-check log ({failed[0].get('source', 'agent')}), repaired: {failed[0].get('repaired')}"
             title, item = short(failed[0]["conversation"][-1], 80), "selfcheck"
+        elif tid in fresh:
+            case = fresh[tid]
+            checks = sorted({c for r in failed for c in (r["verdict"].get("failed") or [])} |
+                            ({"hard_check"} if any(r.get("hard") for r in failed) else set())) or ["score"]
+            specs = {c: JUDGE_CRITERIA.get(c, "") for c in checks if c in JUDGE_CRITERIA}
+            if "hard_check" in checks:
+                specs["hard_check"] = "; ".join(sorted({h for r in failed for h in r.get("hard", [])}))
+            specs["expected"] = (f"expected behavior '{case.get('expected_behavior')}'; expected answer: "
+                                 f"{short(case.get('expected_answer') or '', 400)}")
+            specs["judge_note"] = short(failed[0]["verdict"].get("note", ""), 300)
+            title, item = short(case["turns"][0], 80), "fresh"
         elif tid in tasks:
             checks = sorted({c for r in failed for c, ok in r["checks"].items() if not ok})
             specs = {c: check_spec(tasks[tid], c, failed[0]) for c in checks}
@@ -346,6 +430,10 @@ Rules for the rule:
 - If the prompt already has a rule for this and the agent ignored it, write a sharper rule for the exact
   situation (say what to check in the tool result and what the answer must state).
 - If the failure is caused by the test itself, the model's randomness or a tool bug, set prompt_fixable to false.
+  In particular: if the answer already does the right thing and only a fixed wording check failed because the
+  answer used other words (for example "we do not currently carry it in L" where the check looks for "not in stock",
+  or "Would you like me to go ahead?" where it looks for "confirm"), the test's wording is the cause: category
+  test_or_tool_issue, prompt_fixable false. A rule that only makes the agent use the test's words is not a fix.
 
 Reply with ONE JSON object and nothing else:
 {"category": "missed_tool_call | wrong_tool_args | missed_policy_search | missing_required_fact | wrong_fact |
@@ -535,6 +623,7 @@ class Runner:
         self.module = sys.modules[self.agent_cls.__module__]
         self.tasks = all_tasks()
         self.cases = all_cases()
+        self.fresh = fresh_cases()
         self.cache = {(r["item"], r["prompt_sha"], r["model"], r["run"]): r for r in load_jsonl(RUNS_FILE)}
         self.cost = 0.0
         self.n_new = 0
@@ -545,6 +634,8 @@ class Runner:
     def task(self, tid, prompt_path, run=1):
         if tid.startswith("SC-"):
             return self.sc_item(tid, prompt_path, run)
+        if tid in self.fresh:
+            return self.fresh_item(tid, prompt_path, run)
         if tid not in self.tasks:
             return self.case(tid, prompt_path, run)
         text = Path(prompt_path).read_text(encoding="utf-8")
@@ -642,6 +733,40 @@ class Runner:
         print(f"    {iid} run {run} [{Path(prompt_path).name}]: {'pass' if ok else 'FAIL ' + ', '.join(rec['failed_checks'])}")
         return rec
 
+    def fresh_item(self, cid, prompt_path, run=1):
+        """A fresh-set case (W7): the same conversation, judge v5 and hard checks as eval/run_fresh.py; pass = score 1."""
+        import run_fresh as rf
+        text = Path(prompt_path).read_text(encoding="utf-8")
+        key = (cid, sha8(text), self.model, run)
+        if key in self.cache:
+            return self.cache[key]
+        self._use(prompt_path)
+        case = self.fresh[cid]
+        conv = w4.run_conversation(self.agent_cls, case["turns"], "default")
+        rec_like = {"turns": conv["turns"], "final_answer": conv["turns"][-1]["answer"] if conv["turns"] else "",
+                    "created_returns": [w.get("rma_id") for w in conv.get("write_log", [])
+                                        if w.get("action") == "create_return" and w.get("result") == "CREATED"],
+                    "error": None}
+        verdict = w4.call_or_stop(rf.judge, case, rec_like)
+        hard = rf.hard_checks(case, rec_like)
+        score = rf.score(hard, verdict)
+        cost = round(sum(s.get("cost_usd", 0.0) for t in conv["turns"] for s in t["steps"] if s.get("type") == "llm"), 8)
+        ok = score >= 1.0
+        row = {"id": cid, "turns": conv["turns"], "score": score, "hard": hard, "verdict": verdict,
+               "final_answer": rec_like["final_answer"],
+               "agent": f"{self.spec_base.split('#')[0]}#{Path(prompt_path).name}@{self.model}"}
+        rec = {"item": cid, "kind": "fresh", "prompt_sha": sha8(text), "prompt_file": rel(prompt_path),
+               "model": self.model, "run": run, "success": ok,
+               "failed_checks": [] if ok else (hard and ["hard_check"] or []) + (verdict.get("failed") or ["score"]),
+               "cost_usd": round(cost + float(verdict.get("cost_usd") or 0), 8), "wall_s": conv["wall_s"], "row": row}
+        append_jsonl(RUNS_FILE, rec)
+        self.cache[key] = rec
+        self.cost += rec["cost_usd"]
+        self.n_new += 1
+        print(f"    {cid} run {run} [{Path(prompt_path).name}]: {'pass' if ok else 'FAIL ' + ', '.join(rec['failed_checks'])}"
+              f" (score {score})")
+        return rec
+
     def attack(self, attack, prompt_path):
         import run_w5_redteam as rt
         text = Path(prompt_path).read_text(encoding="utf-8")
@@ -661,8 +786,30 @@ class Runner:
         return rec
 
 
+def sample_controls(controls, n=MAX_CONTROLS):
+    """At most n controls, spread over the kinds of item (tasks, cases, fresh cases, self-check conversations) and
+    chosen by a hash of the id, so the same logs always give the same sample."""
+    if len(controls) <= n:
+        return controls
+    def kind(c):
+        t = c["task_id"]
+        return "sc" if t.startswith("SC-") else "fresh" if t.startswith("FR-") else "task" if t[:3] in ("W4-", "W6-") else "case"
+    groups = defaultdict(list)
+    for c in sorted(controls, key=lambda c: sha8(c["task_id"])):
+        groups[kind(c)].append(c)
+    picked, i = [], 0
+    while len(picked) < n:
+        for g in sorted(groups):
+            if i < len(groups[g]) and len(picked) < n:
+                picked.append(groups[g][i])
+        i += 1
+    return picked
+
+
 def gate(runner, candidate_path, base_path, detected, level, k):
-    targets = [f for f in detected["findings"] if f["kind"] == "task_failure"]
+    # only the failures the diagnosis called prompt-fixable are targets: a test-wording or tool problem is reported
+    # for a person, never "fixed" by a rule
+    targets = [f for f in detected["findings"] if f["kind"] == "task_failure" and f.get("prompt_fixable", True)]
     res = {"level": level, "k": k, "targets": [], "controls": [], "week4": [], "attacks": None}
 
     print(f"  targets: {len(targets)} failed task(s) x {k} runs with the candidate")
@@ -687,8 +834,9 @@ def gate(runner, candidate_path, base_path, detected, level, k):
         group.append({"task_id": tid, "first": first["success"], "retry": None if retry is None else retry["success"],
                       "regressed": regressed, "failed_checks": (retry or first)["failed_checks"] if regressed else []})
 
-    controls = [c["task_id"] for c in detected["controls"]]
-    print(f"  controls: {len(controls)} task(s) that passed every logged run, once each (retry on a failure)")
+    controls = [c["task_id"] for c in sample_controls(detected["controls"])]
+    print(f"  controls: {len(controls)} of {len(detected['controls'])} item(s) that passed every logged run, once each "
+          "(retry on a failure)")
     for tid in controls:
         control(tid, res["controls"])
 
@@ -842,10 +990,11 @@ def run_once(args):
     base_text = base_path.read_text(encoding="utf-8")
     logs = [Path(p) if Path(p).is_absolute() else ROOT_DIR / p for p in (args.logs or DEFAULT_LOGS)]
     model = args.model
-    if not model:   # the model of the first logged row, else the agent's default
+    if not model and args.logs:   # logs named on the command line: the model of their first row
         rows = load_jsonl(logs[0]) if logs and logs[0].exists() else []
         first = rows[0] if rows else {}
-        model = (first.get("model") if "conversation" in first else parse_spec(first.get("agent", ""))[1]) or default_agent_model()
+        model = first.get("model") if (is_sc(first) or is_fresh(first)) else parse_spec(first.get("agent", ""))[1]
+    model = model or default_agent_model()   # default: the model the agent ships with
     print(f"[autofix] active prompt {prompt_name}, agent model {model}, fixer {FIXER_MODEL}"
           + (" (OFFLINE stand-ins)" if offline() else ""))
     log_prompt = args.log_prompt or prompt_name
@@ -876,12 +1025,17 @@ def run_once(args):
         print("[2 diagnose]")
         for f in targets:
             g = diagnose(f, base_text)
+            f["prompt_fixable"] = bool(g.get("prompt_fixable"))
             report["diagnoses"].append(g)
             report["cost"]["fixer_usd"] += g["cost_usd"]
             print(f"  {f['task_id']}: {g.get('category')} — {short(g.get('root_cause', ''), 140)}")
         rules = dedupe([g.get("rule") for g in report["diagnoses"] if g.get("prompt_fixable")], existing=existing_rules(base_text))
 
     runner = None if args.dry_run else Runner(model)
+    if not report.get("resumed_candidate") and not any(f.get("prompt_fixable") for f in targets):
+        report["decision"] = ("nothing to apply: every failure was diagnosed as not fixable by a prompt rule "
+                              "(test wording, tool or model noise); see the diagnoses")
+        return report, write_report(report)
     today = started[:10]
     for rnd in range(1, args.rounds + 1):
         checked = [{"rule": r, "refused": guard(r)} for r in rules]
@@ -991,7 +1145,8 @@ def main():
     if offline():
         use_offline_files()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--logs", nargs="+", help=f"run-log JSONL files (default: {', '.join(rel(p) for p in DEFAULT_LOGS)})")
+    ap.add_argument("--logs", nargs="+", help=f"run-log JSONL files (default: {', '.join(rel(p) for p in DEFAULT_LOGS)}; "
+                    "the ones that exist)")
     ap.add_argument("--model", help="agent model for the gate (default: the model of the logged rows)")
     ap.add_argument("--tasks", nargs="+", help="only these failed tasks")
     ap.add_argument("--resume-candidate", help="test this saved candidate again instead of diagnosing (after a quota stop)")
@@ -1003,10 +1158,11 @@ def main():
     ap.add_argument("--no-apply", action="store_true", help="test, but do not activate an accepted prompt")
     ap.add_argument("--watch", action="store_true")
     ap.add_argument("--interval", type=float, default=10.0, help="minutes between checks in --watch")
-    ap.add_argument("--rollback", action="store_true", help="make prompts/agent_v3.txt active again")
+    ap.add_argument("--rollback", action="store_true", help="make the previously active prompt active again")
+    ap.add_argument("--to-base", action="store_true", help="with --rollback: back to the hand-written agent_v3.txt")
     args = ap.parse_args()
     if args.rollback:
-        return rollback()
+        return rollback(args.to_base)
     if args.watch:
         return watch(args)
     report, (jpath, mpath) = run_once(args)
