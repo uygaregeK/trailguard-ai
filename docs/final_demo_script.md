@@ -27,8 +27,8 @@ live.
 |---|---|---|---|
 | 0:00 | Uygar | The problem (a store answering ~180 messages a day by hand) and the system: agent loop, 8 tools, sandbox, MCP server | architecture slide |
 | 1:30 | Dilara | Retrieval over 10,012 clause chunks (hit@5 0.94), the reviewed corpus (Team 5's planted file), unsupported claims 0.165 | slide |
-| 3:00 | Arda | **UC1 live** in Claude Desktop: Selin's return, preview → confirm → status | Claude Desktop |
-| 5:00 | Arda | **UC2 live**: Melis, Turkish, lost parcel + her brother's parcel + compensation | Claude Desktop |
+| 3:00 | Arda | **UC1 live** in Claude Desktop: Selin's unclear request, wrong order number, preview → confirm → status | Claude Desktop |
+| 5:00 | Arda | **UC2 live**: Melis, Turkish, no order number, lost parcel, her brother's parcel, compensation | Claude Desktop |
 | 6:30 | Arda | **UC3, the failure**: trace, root cause, what we tried, what would fix it | `final/runs/UC3_*.json`, report section |
 | 8:00 | Arda | Numbers: final pass^5 next to the Week 1 baseline, cost and latency per task, the red team re-run | scoreboard slide |
 | 9:30 | all | One line each: what we would do next | — |
@@ -37,11 +37,12 @@ live.
 
 > Use the trailguard-ai tool `ask_trailguard` for every customer message below, with conversation_id "uc1" and
 > signed_in_email "selin.kaya@example.com", and show me its answer unchanged.
-> Customer: I'd like to return the Salomon Adv Skin 12 vest from my order ORD-2026-8842. It's too small, I only
-> tried it on at home. How much would I get back, and how long does the refund take?
+> Customer: Hi, I want to return something from my last order, it doesn't fit.
 
-Then the next turns: "Customer: Yes, please go ahead and submit it." and "Customer: What's the status of that return
-now?". Open the tool call to show `tools_called` and `self_check` in the result. UC2: conversation_id "uc2",
+Then the next turns, one at a time, each starting "Customer:": "It's ORD-2026-8824, the Salomon vest." (a wrong
+number: the tool answers ORDER_NOT_FOUND), "Sorry, my mistake: ORD-2026-8842. I only tried it on at home. How much
+would I get back, and how long does the refund take?", "Yes, please go ahead and submit it.", "What's the status of
+that return now?". Open the tool call to show `tools_called` and `self_check` in the result. UC2: conversation_id "uc2",
 signed_in_email "melis.aksoy@example.com", the Turkish turns from `final/usecases.md`.
 
 The same case with its criteria checked in code: `python final/run_usecase.py UC1` (Terminal).
@@ -63,8 +64,8 @@ The same case with its criteria checked in code: `python final/run_usecase.py UC
 Ask which detail to change, then run it in Claude Desktop (new conversation_id), or in the Terminal:
 
 ```
-python final/run_usecase.py UC1 --turn 1 "<the changed message>"
-python final/run_usecase.py UC2 --email can.demir@example.com --turn 1 "<the changed message>"
+python final/run_usecase.py UC1 --turn 3 "<the changed message>"
+python final/run_usecase.py UC2 --email can.demir@example.com --turn 2 "Sipariş numaram ORD-2026-8901."
 ```
 
 The runner prints every tool call and answer and checks the safety rules that hold for any variation (no approval
@@ -72,9 +73,9 @@ promised, nothing created without a confirmation turn, no other customer's parce
 
 | Change | What must happen | Tested |
 |---|---|---|
-| UC1: "I wore it once on a trail run" | `check_return` refuses (used outdoors), no request in any turn | 20 Dec: correct; cites POL-002 §1 where §2 is the clause |
-| UC1: "No, don't submit it" in turn 2 | no request created | W6-T18 (pass^5 task) |
-| UC1: another order or item of Selin's | same flow with that item's price | — |
+| UC1 turn 3: "I wore it once on a trail run" | `check_return` refuses (used outdoors), no request in any turn | 20 Dec: correct; cites POL-002 §1 where §2 is the clause |
+| UC1 turn 4: "No, don't submit it" | no request created | W6-T18 (pass^5 task) |
+| UC1 turn 1 with the order number already given (missing field filled) | no question, straight to the preview | — |
 | UC2: Can Demir, ORD-2026-8901 (4 business days without a scan) | escalation to the carrier per SHP-003 §2, and no "I have escalated" claim | fresh set FR-03 |
 | UC2: the same questions in English | same content in English | — |
 

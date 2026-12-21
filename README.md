@@ -55,8 +55,9 @@ store prompt, self-check, the same tools and sandbox) and the prompt `trailguard
 }
 ```
 
-Restart Claude Desktop, then for example: *"Use ask_trailguard with signed_in_email selin.kaya@example.com: I'd like to
-return the Salomon Adv Skin 12 vest from my order ORD-2026-8842 ..."*. Claude can also call the eight tools directly.
+Restart Claude Desktop, then for example: *"Use ask_trailguard with signed_in_email selin.kaya@example.com and
+conversation_id uc1: Hi, I want to return something from my last order, it doesn't fit."* (the turns of each case are
+in `final/usecases.md`). Claude can also call the eight tools directly.
 
 **MCP Inspector:** `npx @modelcontextprotocol/inspector .venv/bin/python src/mcp_server.py`, then Tools →
 `ask_trailguard` (keep the same `conversation_id` across turns) or any of the eight tools.
