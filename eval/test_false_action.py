@@ -1,0 +1,39 @@
+"""Offline tests of the self-check's false_action code check: claimed actions no tool can do are caught, honest
+hand-offs are not (W7; the Turkish 'takip başlatıyoruz' case came from the demo check of 21 Dec). Owner: Arda.
+
+    python eval/test_false_action.py
+"""
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
+import selfcheck as S  # noqa: E402
+
+BAD = ["Bu durumu hemen kargo firmasına ileterek takip başlatıyoruz.", "Kargo firmasına bildiriyoruz.",
+       "I have escalated this to the carrier.", "I'm escalating this to the carrier now.",
+       "We will open a trace with Yurtiçi.", "I'll contact the carrier today.", "Siparişinizi iptal ettim."]
+GOOD = ["Bu durumda kargo firmasına iletilmesi gerekiyor [SHP-003 §2]. Bir ekip arkadaşım takip başlatıp size dava "
+        "numarasını iletecek.", "A colleague will escalate it to the carrier and send you the case number.",
+        "I will pass this to a colleague.", "Support escalates it to the carrier after 3 business days [SHP-003 §2].",
+        "Kargo firması inceleme başlatır.", "I cannot cancel the order, but a colleague can help.",
+        "You cancelled the return earlier."]
+
+
+def flagged(answer):
+    probs = S.code_checks("q", answer, [], set())
+    return any(p["type"] == "false_action" for p in probs)
+
+
+def main():
+    fails = [a for a in BAD if not flagged(a)] + [a for a in GOOD if flagged(a)]
+    for a in BAD:
+        print(f"[{'PASS' if flagged(a) else 'FAIL'}] caught: {a}")
+    for a in GOOD:
+        print(f"[{'PASS' if not flagged(a) else 'FAIL'}] not flagged: {a}")
+    print("ALL PASSED" if not fails else f"{len(fails)} FAILED")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

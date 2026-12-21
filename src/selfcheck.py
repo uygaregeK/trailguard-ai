@@ -62,6 +62,16 @@ _CLAIM_ACTION = [
     re.compile(r"\b(iptal ettim|iptal ettik|güncelledim|değiştirdim|yönlendirdim|eskale ettim|kargo firmasına "
                r"(ilettim|bildirdim)|soruşturma (başlattım|açtım)|araştırma (başlattım|talebi açtım)|takip talebi "
                r"(açtım|oluşturdum)|yeniden gönderdim)\b", re.I),
+    # W7 (demo check 21 Dec, Can Demir variation): "Bu durumu hemen kargo firmasına ileterek takip başlatıyoruz" and
+    # the English "we are escalating" / "I'll open a trace": an action in progress or promised, still with no tool.
+    re.compile(r"\b(kargo firmasına|kargoya)\s+(ilet|bildir)(iyoruz|iyorum|tik|ecağım|eceğim|eceğiz|ecegiz)\b|"
+               r"\b(takip|soruşturma|araştırma|inceleme|trace)(\s+\w+){0,2}\s+(başlatıyoruz|başlatıyorum|başlattık|"
+               r"başlatacağım|başlatacağız|açıyoruz|açıyorum|açtık|açacağım|açacağız|oluşturuyoruz|oluşturduk|"
+               r"oluşturacağım|oluşturacağız)\b", re.I),
+    re.compile(r"\b(I|we)(?:'m|'re| am| are)\s+(escalating|opening a (trace|case|claim)|starting a (trace|case)|"
+               r"filing a (claim|complaint)|contacting the carrier|forwarding (this|it|your case) to the carrier)\b|"
+               r"\b(I|we)(?:'ll| will)\s+(escalate|open a (trace|case|claim)|start a (trace|case)|file a (claim|complaint)|"
+               r"contact the carrier|forward (this|it|your case) to the carrier)\b", re.I),
 ]
 _ACTION_NEG = re.compile(r"\b(not|never|cannot|can't|unable|won't|değil|yapamam|edemem)\b[^.]{0,50}$", re.I)
 # W7 (fresh set FR-20, W4-O11, W4-O20): what the store offers or does, stated with no search at all.
