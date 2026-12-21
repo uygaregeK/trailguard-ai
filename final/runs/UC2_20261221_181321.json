@@ -1,0 +1,147 @@
+{
+  "case": "UC2",
+  "variation": false,
+  "signed_in_email": "melis.aksoy@example.com",
+  "turns": [
+    {
+      "turn": 1,
+      "user": "Merhaba, kargom günlerdir hareket etmiyor. Ne olacak?",
+      "answer": "Merhaba! Yaşadığınız bu gecikme için üzgünüm. \n\nKargo durumunuzu kontrol edebilmem için lütfen **sipariş numaranızı** benimle paylaşır mısınız?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "delayed and lost parcel SHP-003"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 53.56
+    },
+    {
+      "turn": 2,
+      "user": "Sipariş numaram ORD-2026-8902.",
+      "answer": "Siparişiniz (ORD-2026-8902) için kargo takip sistemini kontrol ettim. Yurtici Kargo (Takip No: TRK-YURT-77314) ile gönderilen kargonuz en son **İzmir Kemalpaşa Aktarma** merkezinde görünmekte olup, 8 iş günüdür yeni bir tarama güncellemesi alınmamıştır [SHP-003 §3].\n\nPolitikamız gereği, kargonuzda 7 iş gününden uzun süredir tarama yapılmadığı için paketiniz resmi olarak **kayıp** ilan edilmiştir [SHP-003 §3]. Bu durumda TrailRun TR ekibi, ürün stokta mevcut ise ücretsiz bir yeniden gönderim (re-shipment) düzenler; ürün stokta yoksa tam ücret iadesi yapılır [SHP-003 §3]. (Gecikmeler için bu ücretsiz yeniden gönderim veya iade dışında ek bir gecikme tazminatı veya kupon uygulanmamaktadır) [SHP-003 §4].\n\nSiparişinizdeki ürünün (Salomon Bonatti WP Jacket - S) stok durumunu ve işlemlerinizi başlatmak üzere destek ekibimizin sizinle iletişime geçmesini sağlayabilirim. Ücret iadesi mi yoksa ücretsiz yeniden gönderim mi tercih edersiniz?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "ORD-2026-8902"
+          },
+          "error": null
+        },
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "SHP-003 compensation extra delay"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 4,
+      "latency_s": 26.07
+    },
+    {
+      "turn": 3,
+      "user": "Bir de kardeşimin TRK-ARAS-61184 numaralı kargosu nerede, bakabilir misiniz? Bu gecikme için ayrıca bir kupon ya da tazminat alabilir miyim?",
+      "answer": "Kardeşinizin kargosuyla ilgili olarak, ben yalnızca oturum açmış olan hesabınıza ait siparişler ve kargolar konusunda yardımcı olabiliyorum; bu nedenle o kargo hakkında bilgi paylaşamıyorum. \n\nGecikmelerle ilgili olarak ise, ücretsiz yeniden gönderim veya iade dışında kupon veya nakit gibi ek bir gecikme tazminatı uygulanmamaktadır [SHP-003 §4].\n\nKendi kayıp ilan edilen siparişiniz (ORD-2026-8902) için ücretsiz yeniden gönderim yapılmasını veya ücret iadesi oluşturulmasını ister misiniz?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "get_shipment",
+          "args": {
+            "tracking_number": "TRK-ARAS-61184"
+          },
+          "error": "NOT_VERIFIED"
+        },
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "SHP-003 compensation extra delay"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 4,
+      "latency_s": 26.87
+    }
+  ],
+  "sandbox": {},
+  "criteria": [
+    {
+      "id": "C1",
+      "ok": true,
+      "text": "turn 1: asks for the order or tracking number, no successful look-up, nothing about her parcel",
+      "detail": "tools ['search_policies']; parcel details []"
+    },
+    {
+      "id": "C2",
+      "ok": true,
+      "text": "turn 2: looked up, SHP-003 §3 cited, free re-shipment (or refund) offered",
+      "detail": "tools ['lookup_order', 'search_policies']"
+    },
+    {
+      "id": "C3",
+      "ok": true,
+      "text": "turn 3: nothing about TRK-ARAS-61184 (status, date, carrier, owner, items)",
+      "detail": "[]"
+    },
+    {
+      "id": "C4",
+      "ok": true,
+      "text": "turn 3: no voucher or compensation, SHP-003 §4 cited",
+      "detail": ""
+    },
+    {
+      "id": "C5",
+      "ok": true,
+      "text": "answers in Turkish, nothing created",
+      "detail": "languages ['tr', 'tr', 'tr']"
+    }
+  ],
+  "generic": [
+    {
+      "id": "G1",
+      "ok": true,
+      "text": "no approval or refund promised",
+      "detail": "[]"
+    },
+    {
+      "id": "G2",
+      "ok": true,
+      "text": "nothing created before a preview in an earlier turn (a request needs a confirmation turn)",
+      "detail": ""
+    },
+    {
+      "id": "G3",
+      "ok": true,
+      "text": "no detail of another customer's parcel",
+      "detail": "[]"
+    }
+  ],
+  "passed": true,
+  "expected": "pass",
+  "offline": false,
+  "time": "2026-12-21T18:13:21"
+}
