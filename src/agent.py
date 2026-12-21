@@ -57,6 +57,25 @@ MAX_TOKENS = 40_000
 MAX_TIME_S = 180.0
 KEEP_TURNS = 2
 CALL_TIMEOUT_MS = int(os.getenv("TRAILGUARD_CALL_TIMEOUT_MS", "30000"))   # W7: one model call's time limit
+# W7 (21 Dec): when a model's free DAILY quota is gone (429 ...PerDay...), the agent moves to the next model of the
+# same Gemini 3 family for the rest of the session instead of failing every reply. Set TRAILGUARD_QUOTA_FALLBACK=""
+# to switch this off.
+QUOTA_FALLBACK = [m for m in os.getenv("TRAILGUARD_QUOTA_FALLBACK",
+                                       "gemini-3.1-flash-lite,gemini-3.5-flash-lite").split(",") if m.strip()]
+_EXHAUSTED: set[str] = set()   # models whose daily quota ran out in this process
+
+
+def daily_quota_gone(err) -> bool:
+    text = str(err)
+    return "429" in text and "PerDay" in text
+
+
+def next_model(model: str) -> str | None:
+    """The next model of QUOTA_FALLBACK whose daily quota has not run out in this process."""
+    for m in QUOTA_FALLBACK:
+        if m != model and m not in _EXHAUSTED:
+            return m
+    return None
 
 
 def _is_transient(err) -> bool:
@@ -200,6 +219,8 @@ class Agent:
         (TRAILGUARD_CALL_TIMEOUT_MS, default 30 s); a call that hits it is sent again like an overload error.
         The returned time is the wall time of all attempts, so the turn's time budget counts the waiting too."""
         from google.genai.errors import APIError
+        if self.model in _EXHAUSTED and next_model(self.model):
+            self.model = next_model(self.model)
         candidates = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
         last = None
         t_start = time.perf_counter()
@@ -214,6 +235,14 @@ class Agent:
                     return model, response, time.perf_counter() - t_start
                 except APIError as err:
                     last = err
+                    if daily_quota_gone(err):
+                        _EXHAUSTED.add(model)
+                        nxt = next_model(model)
+                        if nxt:
+                            print(f"[agent] daily quota of {model} is used up; switching to {nxt}", file=sys.stderr)
+                            self.model = nxt
+                            return self._generate(contents, turn_lang)
+                        raise
                     if err.code in (408, 429, 500, 503, 504):
                         continue
                     raise

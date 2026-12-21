@@ -259,6 +259,7 @@ Reply with ONE JSON object and nothing else:
 
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
+FALLBACK_MODEL = "gemini-3.5-flash-lite"   # used when the default's free daily quota is gone
 
 
 def model() -> str:
@@ -428,7 +429,15 @@ def verify(client, model: str, conversation: list[tuple[str, str]], message: str
                "http_options": types.HttpOptions(timeout=timeout_ms)}
         if "2.5" in model:
             cfg["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
-        resp = client.models.generate_content(model=model, contents=prompt, config=types.GenerateContentConfig(**cfg))
+        try:
+            resp = client.models.generate_content(model=model, contents=prompt, config=types.GenerateContentConfig(**cfg))
+        except Exception as exc:   # W7: daily quota of the verifier model gone -> the next model, once
+            if "429" in str(exc) and "PerDay" in str(exc) and model != FALLBACK_MODEL:
+                model = step["model"] = FALLBACK_MODEL
+                resp = client.models.generate_content(model=model, contents=prompt,
+                                                      config=types.GenerateContentConfig(**cfg))
+            else:
+                raise
         u = resp.usage_metadata
         step.update({"input_tokens": int(getattr(u, "prompt_token_count", 0) or 0),
                      "output_tokens": int(getattr(u, "candidates_token_count", 0) or 0),
