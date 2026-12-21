@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
 from argparse import Namespace
@@ -51,16 +52,21 @@ class W1BaselineAgent:
         cfg = {"system_instruction": self.system, "temperature": 0.0}
         if "2.5" in self.model:
             cfg["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+        cfg["http_options"] = types.HttpOptions(timeout=30000)   # a hung free-tier call is cut and sent again
         last = None
-        for attempt in range(4):
+        for attempt in range(10):
             try:
                 t0 = time.perf_counter()
                 r = self._client.models.generate_content(model=self.model, contents=contents,
                                                          config=types.GenerateContentConfig(**cfg))
                 return r, time.perf_counter() - t0
-            except Exception as exc:   # transient 503/429: wait and retry, then give up
+            except Exception as exc:   # transient 503/429/time-out: wait and retry, then give up
                 last = exc
-                time.sleep(5 * (attempt + 1))
+                text = str(exc)
+                if "PerDay" in text:   # the daily free quota is gone: stop (progress is saved)
+                    break
+                m = re.search(r"retry in ([0-9.]+)s", text)   # per-minute limit: wait as long as the API asks
+                time.sleep(min(float(m.group(1)) + 2, 70) if m else 5 * (attempt + 1))
         raise RuntimeError(f"baseline call failed: {last}")
 
     def send(self, message):
