@@ -107,7 +107,7 @@ checks, a stronger verifier, a pilot on real TrailRun TR messages with staff lab
 
 | Member | Main work | Hours |
 |---|---|---|
-| Uygar Ege Kocakır | agent loop, eight tools, preview and confirmation, MCP server, demo UI, hidden-test runner, merges | ⟦H_UYGAR⟧ |
+| Uygar Ege Kocakır | agent loop, eight tools, preview and confirmation, MCP server and its routing, demo UI, hidden-test runner, business case (F3), reviews and merges | ⟦H_UYGAR⟧ |
 | Dilara Yıldız | corpus, hybrid retriever, sandbox database, guardrails, faithfulness checks, corpus manifest, sign-in, red team against Beldesk | ⟦H_DILARA⟧ |
 | Arda Agovic | test sets, judges, task and attack harnesses, security fixes, pass^5, self-check, autofix agent, use cases, this report | ⟦H_ARDA⟧ |
 

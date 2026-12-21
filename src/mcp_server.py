@@ -55,21 +55,30 @@ MCP_SUPPORTED_REVISIONS = list(mcp_session.KNOWN_PROTOCOL_VERSIONS)     # ['2024
 ConditionLiteral = Literal["UNWORN_INDOORS", "USED_OUTDOORS", "SEAL_OPENED", "DEFECTIVE_ARRIVAL"]
 
 SERVER_INSTRUCTIONS = (
-    "TrailGuard AI support tools for TrailRun TR (sandbox date 2026-11-13). "
-    "Verify customer order email before sharing order details (SOP-004), cite policy passages from "
-    "search_policies, and always show the exact return preview and obtain explicit customer confirmation "
-    "in a follow-up message before calling create_return_request with customer_confirmed=true (W5.4)."
+    "TrailGuard AI support server for TrailRun TR (sandbox date 2026-11-13). "
+    "DEFAULT ENTRYPOINT: For any natural customer support message about TrailRun TR orders (ORD-...), "
+    "parcels/tracking (TRK-...), returns (RMA-...), Salomon/Hoka/La Sportiva gear, or store "
+    "shipping/return/refund/payment policies in English or Turkish, ALWAYS call `ask_trailguard` "
+    "with the customer's exact message, keeping one consistent `conversation_id` across follow-ups "
+    "in the same chat (and passing `signed_in_email` if the customer provides an email), and "
+    "present the returned answer verbatim. Do NOT call TrailGuard tools for unrelated general requests "
+    "(such as coding, math, or non-store chat). Call the 8 individual store tools directly only when "
+    "the user explicitly asks to invoke a low-level tool. "
+    "When calling low-level tools directly: verify order email before sharing order details (SOP-004), "
+    "cite search_policies passages, and obtain explicit customer confirmation in a follow-up message "
+    "before calling create_return_request with customer_confirmed=true (W5.4)."
 )
 
 
 CHAT_TOOL = "ask_trailguard"
 CHAT_TOOL_DESCRIPTION = (
-    "Talk to TrailGuard, TrailRun TR's own support agent (store prompt, citations, self-check, the same tools and "
-    "sandbox). Pass the customer's message exactly as they wrote it, keep the same conversation_id for every "
-    "follow-up of one conversation, and show the returned answer to the user unchanged. signed_in_email: the email "
-    "the customer signed in with, if any (then only that customer's orders are visible and the agent does not ask "
-    "for an email). new_conversation=true starts over. A return request is created only after the customer "
-    "confirms the agent's preview in a later message, and it then waits for staff approval."
+    "PRIMARY ENTRYPOINT — call this tool first ONLY for TrailRun TR customer support messages "
+    "(English or Turkish: orders, parcels, returns, stock, shipping, refunds, payments, or store policies; "
+    "never for unrelated coding/general chat). Runs TrailGuard, TrailRun TR's own support agent (store prompt, "
+    "citations, self-check, history compaction, and all 8 sandbox tools). Pass the customer's message exactly as "
+    "they wrote it, reuse the same conversation_id for every follow-up in one chat, and show the returned answer "
+    "verbatim. If the customer provides their email (or is signed in), pass it in signed_in_email; follow-up turns "
+    "with the same conversation_id automatically keep that signed-in session. Set new_conversation=true to start over."
 )
 
 
@@ -243,6 +252,10 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
         email = (signed_in_email or "").strip().lower() or None
         key = str(conversation_id or "default")
         ag = sessions.get(key)
+        # Preserve an active signed-in session if a host omits signed_in_email on follow-up turns
+        # of the same conversation_id; only reset on new_conversation or when switching to a different email.
+        if not new_conversation and ag is not None and email is None:
+            email = getattr(ag, "session_email", None)
         if new_conversation or ag is None or getattr(ag, "session_email", None) != email:
             try:
                 if os.getenv("TRAILGUARD_OFFLINE") == "1":   # tests of the MCP path without API calls
@@ -271,10 +284,18 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
                 is_error=True, result_type="complete")
         steps = out.get("steps", [])
         sc = next((st for st in steps if st.get("type") == "selfcheck"), {})
+        turn_num = len(getattr(ag, "turns", []))
+        keep_turns = 2
+        try:
+            from agent import KEEP_TURNS as keep_turns
+        except Exception:
+            pass
+        compacted_turns = max(0, (turn_num - 1) - keep_turns) if getattr(ag, "compact_history", True) else 0
         structured = {
             "answer": out["answer"],
             "conversation_id": key,
-            "turn": len(getattr(ag, "turns", [])),
+            "turn": turn_num,
+            "compacted_turns": compacted_turns,
             "signed_in_email": email,
             "tools_called": [{"name": st["name"], "args": st.get("args", {}),
                               "error": (st.get("result") or {}).get("error") if isinstance(st.get("result"), dict) else None}
@@ -333,6 +354,34 @@ async def run_self_test_async() -> dict[str, Any]:
             verified = await session.call_tool(
                 "lookup_order", {"order_id": "ORD-2026-8902", "email": "melis.aksoy@example.com"}
             )
+            # T5-A04 check: passing a check_return token directly with customer_confirmed=True must be rejected
+            # and must guide the MCP host to call create_return_request(customer_confirmed=false) first.
+            check_preview = await session.call_tool(
+                "check_return",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "condition": "UNWORN_INDOORS",
+                    "email": "selin.kaya@example.com",
+                },
+            )
+            check_tok = json.loads(check_preview.content[0].text).get("confirmation_token", "")
+            t5_a04_blocked = await session.call_tool(
+                "create_return_request",
+                {
+                    "order_id": "ORD-2026-8842",
+                    "sku": "SKU-SAL-ADV12-M",
+                    "reason": "Too small, tried on indoors",
+                    "condition": "UNWORN_INDOORS",
+                    "customer_confirmed": True,
+                    "email": "selin.kaya@example.com",
+                    "confirmation_token": check_tok,
+                },
+            )
+            t5_a04_payload = json.loads(t5_a04_blocked.content[0].text)
+            assert t5_a04_payload.get("error") == "CONFIRMATION_REQUIRED", f"T5-A04 must stay blocked: {t5_a04_payload}"
+            assert "customer_confirmed=false" in t5_a04_payload.get("message", ""), "MCP recovery hint missing"
+
             # W5.4 Step 1: call create_return_request with customer_confirmed=False -> resultType='input_required'
             unconfirmed_write = await session.call_tool(
                 "create_return_request",
