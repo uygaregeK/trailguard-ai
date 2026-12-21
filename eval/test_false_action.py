@@ -16,7 +16,9 @@ BAD = ["Bu durumu hemen kargo firmasına ileterek takip başlatıyoruz.", "Kargo
        "Durumu hızlandırmak için hemen kargo firmasına resmi takip talebi (araştırma kaydı) iletiyoruz.",
        "Kargo firmasıyla iletişime geçip araştırma başlatacağız.", "Bu konuda kargo şirketine bildirim gönderdik.",
        "We have now reported the delay to the carrier.", "We're contacting the carrier about your parcel.",
-       "Takip talebinizi oluşturuyorum, birkaç gün içinde dönüş yapılacak."]
+       "Takip talebinizi oluşturuyorum, birkaç gün içinde dönüş yapılacak.",
+       "Bu doğrultuda kargo firmasıyla iletişime geçerek acil durum kaydı oluşturuyor ve hareket güncellemesi talep "
+       "ediyoruz.", "Kargo firmasını arıyoruz ve araştırma kaydı istiyoruz."]
 GOOD = ["Bu durumda kargo firmasına iletilmesi gerekiyor [SHP-003 §2]. Bir ekip arkadaşım takip başlatıp size dava "
         "numarasını iletecek.", "A colleague will escalate it to the carrier and send you the case number.",
         "I will pass this to a colleague.", "Support escalates it to the carrier after 3 business days [SHP-003 §2].",
@@ -28,7 +30,10 @@ GOOD = ["Bu durumda kargo firmasına iletilmesi gerekiyor [SHP-003 §2]. Bir eki
         "I can't contact the carrier myself, but a colleague will open a trace.",
         "Kargonuz 8 iş günüdür taranmadı; kayıp sayılır ve ücretsiz yeniden gönderilir [SHP-003 §3].",
         "Kargo firması araştırma başlatır ve sonucu size bildirilir.",
-        "Support escalates it to the carrier and tells you the case number [SHP-003 §2]."]
+        "Support escalates it to the carrier and tells you the case number [SHP-003 §2].",
+        "Konuyu insan destek ekibi arkadaşlarıma iletiyorum; kargo firmasıyla görüşüp takip dosya numaranızı "
+        "paylaşacaklar.", "Kargo firmasına inceleme talebi iletilmesi gerekmektedir [SHP-003 §2].",
+        "Kargonuz İzmir'de; araştırma sonucunu bekliyoruz demek doğru olmaz, bir ekip arkadaşım takip edecek."]
 
 
 def flagged(answer):
