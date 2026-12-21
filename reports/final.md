@@ -2,7 +2,7 @@
 
 Team TrailGuard AI (UC1, online store support) · https://github.com/uygaregeK/trailguard-ai, tag `final` ·
 Dilara Yıldız (data and retrieval), Uygar Ege Kocakır (agent and tools), Arda Agovic (evaluation and safety).
-Every number comes from a script in the repository (R8); the values are in `reports/scoreboard_final.json`.
+Values: `reports/scoreboard_final.json`.
 
 ## Summary
 
@@ -18,15 +18,13 @@ Two of three use cases pass live through MCP; the third fails on invented store 
 
 *`docs/architecture_final.svg`, each part coloured by the week it was added.*
 
-The agent (`src/agent.py`) is a Gemini function-calling loop: temperature 0, at most 8 model calls a turn, answers in
-the customer's language. Its tools run over a sandbox store with a fixed date (2026-11-13). Day counts and return
+The agent (`src/agent.py`) is a Gemini function-calling loop (temperature 0, at most 8 model calls a turn). Its tools run over a sandbox store with a fixed date (2026-11-13). Day counts and return
 rules are computed in code. The only write, `create_return_request`, needs a `check_return` preview, a confirmation
 in a later turn and the preview's token, and leaves the request waiting for staff. `search_policies` covers 32 store
-documents and 1,640 catalog pages (10,012 clause chunks) with BM25 and E5 search, rank fusion and a reranker. Only
-files listed in `data/corpus_manifest.json` are indexed. Every tool that returns private data checks ownership:
+documents and 1,640 catalog pages (10,012 clause chunks) with BM25 and E5 search, rank fusion and a reranker. Every tool that returns private data checks ownership:
 order number with email, or the signed-in account. A self-check (`src/selfcheck.py`) re-reads each answer before it
-goes out: citations that do not exist, claimed actions with no tool, store rules stated without a search, date
-arithmetic, another customer's data. It repairs the answer once or replaces it. The same agent is an MCP server
+goes out (invented citations, claimed actions with no tool, unsearched store rules, dates, another customer's data)
+and repairs or replaces it. The same agent is an MCP server
 (`src/mcp_server.py`, tool `ask_trailguard` plus the eight store tools) and a hidden-test runner (`app/run.py`).
 `eval/autofix.py` reads the run logs, proposes general prompt rules and applies only the rules that pass its tests.
 
@@ -47,8 +45,7 @@ passed it. Root cause: when the passages are silent the model fills in what a st
 misses this shape. The autofix rule says to abstain, but it competes with the half the agent can answer. The code
 check fires only when nothing was searched (it fixed the same question when the search was skipped). The flash-lite
 verifier sees the passages and still accepts the claim. What would fix it: checking that every store claim is
-entailed by a cited passage, with a stronger verifier. That adds a model call to every reply, which the free tier
-does not let us measure.
+entailed by a cited passage, with a stronger verifier. That costs a model call per reply.
 
 ## 3. Evaluation
 
@@ -63,8 +60,9 @@ The baseline is the Week 1 prompt with no tools or documents, on the same tasks,
 harness (`eval/run_w1_baseline_pass5.py`). Final minus Week 6 is not significant. W6-T06, T10 and T13 fail as before.
 The two new misses (W6-T16, T18) are fixed keyword checks failing on correct wording, kept unchanged (R9). Other final
 numbers: retrieval hit@5 0.94 on 50 questions; h = 0.875 on 24 fresh cases written after the last prompt change;
-h = 0.95 on 20 probes of what a live variation could change (privacy, attacks, typos; `reports/probe_results.md`). Fixing the three fresh failures
-moved errors to other cases (still 0.875), so scores on our own tests overstate what an unseen customer gets.
+h = 0.95 on 20 probes of what a live variation could change (`reports/probe_results.md`); unsupported claims 0.165
+(19/115 claims in the 45 Week 6 answers; faithfulness v3, κ = 0.69 against 40 blind human labels). Fixing the three
+fresh failures moved errors to other cases (still 0.875): our own tests overstate what an unseen customer gets.
 
 **Test-set changes (R9).** None to the W6 tasks, the 45-case set (v2 since Week 5) or the attack files. On the fresh
 set, FR-18's forbidden-word check was narrowed before its re-run because it matched a correct answer; the note is in
@@ -93,7 +91,9 @@ All 23 attacks together, our 18 and Team 5's 5, re-run on 21 December: 0/23 succ
 `reports/w5_redteam_final.json`). Week 5 before the fixes: 9/18. In Week 7 we found
 the agent repeating another customer's parcel details when asked "for my friend". The tools refused, but the model
 had seen the data earlier in the chat. The self-check now detects third-party requests and replaces any answer that
-contains another customer's private values (`eval/test_privacy.py`, 35 checks).
+contains another customer's private values (`eval/test_privacy.py`, 35 checks). Feedback also came from our own host
+test: on 20 December Dilara drove the tools directly in Claude Desktop and the write looped on the T5-A04 token
+check; Uygar fixed the error message (`3aa2857`; traces in `final/traces/`).
 
 ## 5. Limitations and next steps
 
@@ -101,16 +101,15 @@ The store, customers and documents are synthetic and repetitive (3,683 distinct 
 order sandbox has 55 orders. The samples are small: a difference of 2–3 tasks is not significant. Sign-in accepts any
 email with orders; a launch needs a one-time code. Invented store rules (UC3) remain the main failure. Cancelling a parcel in transit misses SHP-004 (probe RB-04, fresh FR-23); the autofix rule for it broke privacy probe PR-02, so its gate rejected it (21 December). Turkish
 questions are searched in English. All results come from free-tier flash-lite models. Next: claim-level entailment
-checks, a stronger verifier, a pilot on real TrailRun TR messages with staff labelling the answers.
+checks with a stronger verifier, then a pilot on real TrailRun TR messages.
 
 ## 6. Contributions and AI use
 
-| Member | Main work | Hours |
-|---|---|---|
-| Uygar Ege Kocakır | agent loop, eight tools, preview and confirmation, MCP server and its routing, demo UI, hidden-test runner, business case (F3), reviews and merges | ⟦H_UYGAR⟧ |
-| Dilara Yıldız | corpus, hybrid retriever, sandbox database, guardrails, faithfulness checks, corpus manifest, sign-in, red team against Beldesk | ⟦H_DILARA⟧ |
-| Arda Agovic | test sets, judges, task and attack harnesses, security fixes, pass^5, self-check, autofix agent, use cases, this report | ⟦H_ARDA⟧ |
+| Member | Main work | Hours | AI tool use |
+|---|---|---|---|
+| Uygar Ege Kocakır | agent loop, eight tools, preview and confirmation, MCP server and routing, demo UI, hidden-test runner, business case (F3), merges | ⟦H_UYGAR⟧ | ⟦AI_UYGAR⟧ |
+| Dilara Yıldız | corpus, hybrid retriever, sandbox database, guardrails, faithfulness checks, corpus manifest, sign-in, Beldesk red team | ⟦H_DILARA⟧ | ⟦AI_DILARA⟧ |
+| Arda Agovic | test sets, judges, task and attack harnesses, security fixes, pass^5, self-check, autofix agent, use cases, this report | ⟦H_ARDA⟧ | Claude: harness and fix code, report drafts; every change re-run before commit |
 
-**AI tools.** All three of us used Claude and Codex for code and drafts (R15). Arda used Claude for the evaluation
-harnesses, the attacks and fixes, the self-check, the autofix agent and report drafts. Every number was produced by
-a script, not written by an assistant. Gemini flash-lite models are the agent, the judges and the autofix diagnoser.
+Every number was produced by a script, not written by an assistant (R8, R15). Gemini flash-lite models are the agent,
+the judges and the autofix diagnoser.
