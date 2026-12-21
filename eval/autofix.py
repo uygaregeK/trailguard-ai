@@ -614,6 +614,12 @@ def build_candidate(base_text, rules, today):
 # ---------------------------------------------------------------- 4. verify
 
 
+def pin_model(agent_module, model):
+    """Turn the agent's daily-quota model fallback off: only `model` may answer (see Runner)."""
+    if hasattr(agent_module, "QUOTA_FALLBACK"):
+        agent_module.QUOTA_FALLBACK = [model]
+
+
 class Runner:
     """Runs tasks and red-team attacks with a given prompt file; results cached by (item, prompt hash, model, run)."""
 
@@ -623,6 +629,10 @@ class Runner:
         os.environ["TRAILGUARD_SELFCHECK"] = "0"   # the gate tests the bare prompt: the runtime repair would hide failures
         self.spec_base, self.agent_cls = w4.load_agent_class()
         self.module = sys.modules[self.agent_cls.__module__]
+        # W7 (21 Dec): the agent now moves to another model when one model's daily quota is gone. The gate must test
+        # the candidate on the model it was asked for, so that fallback is off here: a used-up quota stops the run
+        # (progress saved, nothing applied) instead of silently mixing two models' results.
+        pin_model(self.module, model)
         self.tasks = all_tasks()
         self.cases = all_cases()
         self.fresh = fresh_cases()

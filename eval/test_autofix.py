@@ -309,6 +309,21 @@ def probe_rows_are_read_and_replayed():
 
 
 @test
+def gate_keeps_one_model_when_quota_runs_out():
+    """The agent moves to another model when a daily quota is gone; the gate must not (21 Dec)."""
+    import agent as real_agent   # src/agent.py
+    saved = list(real_agent.QUOTA_FALLBACK)
+    try:
+        assert real_agent.next_model("gemini-3.1-flash-lite") == "gemini-3.5-flash-lite"
+        af.pin_model(real_agent, "gemini-3.1-flash-lite")
+        assert real_agent.next_model("gemini-3.1-flash-lite") is None
+        runner = af.Runner("gemini-3.1-flash-lite")   # the offline stand-in has no fallback: nothing to pin
+        assert getattr(runner.module, "QUOTA_FALLBACK", ["gemini-3.1-flash-lite"]) == ["gemini-3.1-flash-lite"]
+    finally:
+        real_agent.QUOTA_FALLBACK = saved
+
+
+@test
 def cli_help_and_rollback_flags():
     out = subprocess.run([sys.executable, str(af.ROOT_DIR / "eval" / "autofix.py"), "--help"], capture_output=True,
                          text=True, cwd=af.ROOT_DIR, timeout=120)
