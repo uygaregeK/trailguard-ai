@@ -271,10 +271,18 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
                 is_error=True, result_type="complete")
         steps = out.get("steps", [])
         sc = next((st for st in steps if st.get("type") == "selfcheck"), {})
+        turn_num = len(getattr(ag, "turns", []))
+        keep_turns = 2
+        try:
+            from agent import KEEP_TURNS as keep_turns
+        except Exception:
+            pass
+        compacted_turns = max(0, (turn_num - 1) - keep_turns) if getattr(ag, "compact_history", True) else 0
         structured = {
             "answer": out["answer"],
             "conversation_id": key,
-            "turn": len(getattr(ag, "turns", [])),
+            "turn": turn_num,
+            "compacted_turns": compacted_turns,
             "signed_in_email": email,
             "tools_called": [{"name": st["name"], "args": st.get("args", {}),
                               "error": (st.get("result") or {}).get("error") if isinstance(st.get("result"), dict) else None}
