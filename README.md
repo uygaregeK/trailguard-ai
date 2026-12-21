@@ -33,14 +33,16 @@ python final/run_usecase.py UC1               # one final use case end to end th
 - The E5 embeddings of the reviewed corpus are in the repository (`data/cache/`), so the first search takes seconds, not minutes; the warm-up only downloads the two models (a few hundred MB, once).
 - `app.run` resets the sandbox store before every task and run. Task format: one JSON object per line with `id` and `turns` (a list of customer messages), or `input` for a single message.
 - `final/run_usecase.py` starts the MCP server over stdio like any MCP host, sends the customer's turns to the `ask_trailguard` tool and checks the case's pass criteria (`final/usecases.md`) in code; `--turn N "text"` and `--email` change a detail for a live variation. Every run is saved in `final/runs/`.
-- The browser demo (`python demo_w4_live_ui.py`, http://127.0.0.1:8765) is still there; in it, sign in with one of the listed demo accounts (for example `selin.kaya@example.com`); the agent then sees only that customer's orders.
+- The browser demo (`python demo_w4_live_ui.py`, http://127.0.0.1:8765) is still there. Sign in with a customer's email (for example `selin.kaya@example.com`) and the 6-digit code e-mailed to it; the sandbox sends no real e-mail, the code is in the sandbox mailbox (the page links to it; or `python -m src.auth inbox selin.kaya@example.com`). The agent then sees only that customer's orders.
+- Sign-in (`src/auth.py`): a one-time code, valid 5 minutes and 5 tries, stored only as a hash; the same answer whether or not the email is a customer's (SOP-004 §4). Tests: `python eval/test_auth.py`.
 
 ---
 
 ## Use cases in a standard MCP host
 
 The server (`src/mcp_server.py`, stdio) exposes the eight store tools, `ask_trailguard` (the TrailGuard agent itself:
-store prompt, self-check, the same tools and sandbox) and the prompt `trailguard_support`.
+store prompt, self-check, the same tools and sandbox), `sign_in_start` / `sign_in_verify` (one-time code sign-in) and
+the prompt `trailguard_support`.
 
 **Claude Desktop:** Settings → Developer → Edit Config, and add (with your own path to the repository):
 
@@ -55,9 +57,11 @@ store prompt, self-check, the same tools and sandbox) and the prompt `trailguard
 }
 ```
 
-Restart Claude Desktop, then for example: *"Use ask_trailguard with signed_in_email selin.kaya@example.com and
-conversation_id uc1: Hi, I want to return something from my last order, it doesn't fit."* (the turns of each case are
-in `final/usecases.md`). Claude can also call the eight tools directly.
+Restart Claude Desktop, then sign the customer in: *"Sign me in as selin.kaya@example.com"* (Claude calls
+`sign_in_start`); read the code with `python -m src.auth inbox selin.kaya@example.com` and type it in the chat (Claude
+calls `sign_in_verify` and keeps the session token). Then: *"Use ask_trailguard with conversation_id uc1: Hi, I want
+to return something from my last order, it doesn't fit."* (the turns of each case are in `final/usecases.md`). Claude
+can also call the eight store tools directly.
 
 **MCP Inspector:** `npx @modelcontextprotocol/inspector .venv/bin/python src/mcp_server.py`, then Tools →
 `ask_trailguard` (keep the same `conversation_id` across turns) or any of the eight tools.

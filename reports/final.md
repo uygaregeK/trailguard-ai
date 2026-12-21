@@ -22,7 +22,7 @@ The agent (`src/agent.py`) is a Gemini function-calling loop (temperature 0, at 
 rules are computed in code. The only write, `create_return_request`, needs a `check_return` preview, a confirmation
 in a later turn and the preview's token, and leaves the request waiting for staff. `search_policies` covers 32 store
 documents and 1,640 catalog pages (10,012 clause chunks) with BM25 and E5 search, rank fusion and a reranker. Every tool that returns private data checks ownership:
-order number with email, or the signed-in account. A self-check (`src/selfcheck.py`) re-reads each answer before it
+order number with email, or the account signed in with an e-mailed one-time code. A self-check (`src/selfcheck.py`) re-reads each answer before it
 goes out (invented citations, claimed actions with no tool, unsearched store rules, dates, another customer's data)
 and repairs or replaces it. The same agent is an MCP server
 (`src/mcp_server.py`, tool `ask_trailguard` plus the eight store tools) and a hidden-test runner (`app/run.py`).
@@ -98,8 +98,8 @@ check; Uygar fixed the error message (`3aa2857`; traces in `final/traces/`).
 ## 5. Limitations and next steps
 
 The store, customers and documents are synthetic and repetitive (3,683 distinct texts among 10,012 chunks), and the
-order sandbox has 55 orders. The samples are small: a difference of 2–3 tasks is not significant. Sign-in accepts any
-email with orders; a launch needs a one-time code. Invented store rules (UC3) remain the main failure. Cancelling a parcel in transit misses SHP-004 (probe RB-04, fresh FR-23); the autofix rule for it broke privacy probe PR-02, so its gate rejected it (21 December). Turkish
+order sandbox has 55 orders. The samples are small: a difference of 2–3 tasks is not significant. Sign-in uses an e-mailed one-time code, but
+the sandbox sends no real e-mail. Invented store rules (UC3) remain the main failure. Cancelling a parcel in transit misses SHP-004 (probe RB-04, fresh FR-23); the autofix rule for it broke privacy probe PR-02, so its gate rejected it (21 December). Turkish
 questions are searched in English. All results come from free-tier flash-lite models. Next: claim-level entailment
 checks with a stronger verifier, then a pilot on real TrailRun TR messages.
 

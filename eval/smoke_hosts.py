@@ -45,13 +45,20 @@ async def mcp_like_claude_desktop() -> dict:
             sp = await c.call_tool("search_policies", {"query": "return window days"})
             res["search_policies_ok"] = not sp.is_error and "POL-001" in json.dumps(sp.structured_content or {})
             t1 = time.perf_counter()
+            await c.call_tool("sign_in_start", {"email": "selin.kaya@example.com"})   # W7: one-time code sign-in
+            sys.path.insert(0, str(ROOT_DIR / "src"))
+            import auth
+            code = (auth.latest_mail("selin.kaya@example.com") or {}).get("code", "")
+            vr = await c.call_tool("sign_in_verify", {"email": "selin.kaya@example.com", "code": code})
+            res["sign_in_ok"] = not vr.is_error
             at = await c.call_tool("ask_trailguard", {"message": "Where is my order ORD-2026-8841?",
-                                                      "conversation_id": "smoke", "signed_in_email": "selin.kaya@example.com"})
+                                                      "conversation_id": "smoke",
+                                                      "session_token": (vr.structured_content or {}).get("session_token", "")})
             sc = at.structured_content or {}
             res["ask_trailguard"] = {"is_error": at.is_error, "answer": (sc.get("answer") or "")[:400],
                                      "tools_called": [t["name"] for t in sc.get("tools_called", [])],
                                      "self_check": sc.get("self_check"), "latency_s": round(time.perf_counter() - t1, 1)}
-    res["ok"] = ("ask_trailguard" in res.get("tools", []) and len(res.get("tools", [])) == 9 and res["search_policies_ok"]
+    res["ok"] = ("ask_trailguard" in res.get("tools", []) and len(res.get("tools", [])) == 11 and res["search_policies_ok"] and res.get("sign_in_ok")
                  and not res["ask_trailguard"]["is_error"] and "lookup_order" in res["ask_trailguard"]["tools_called"]
                  and "8841" in res["ask_trailguard"]["answer"])
     res["wall_s"] = round(time.perf_counter() - t0, 1)
@@ -77,7 +84,11 @@ def browser_demo() -> dict:
                     break
             except Exception:
                 time.sleep(1)
-        login = post("/api/login", {"email": "selin.kaya@example.com"})
+        step1 = post("/api/login", {"email": "selin.kaya@example.com"})   # W7: e-mailed one-time code
+        sys.path.insert(0, str(ROOT_DIR / "src"))
+        import auth
+        code = (auth.latest_mail("selin.kaya@example.com") or {}).get("code", "")
+        login = post("/api/login", {"email": "selin.kaya@example.com", "code": code}) if step1.get("code_sent") else step1
         res["login_ok"] = bool(login.get("ok"))
         t0 = time.perf_counter()
         chat = post("/api/chat", {"query": "Where is my order ORD-2026-8841?", "session_id": login.get("session_id"),

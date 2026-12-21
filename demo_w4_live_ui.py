@@ -48,6 +48,7 @@ from src.retriever import HybridRetriever
 from src.rag_chain import is_abstention_response
 from src.agent import Agent, KEEP_TURNS  # Week 4 agent (Uygar)
 from db import StoreDB  # sandbox store (Dilara)
+import auth  # W7: one-time-code sign-in (src/auth.py)
 import re
 import uuid
 
@@ -161,20 +162,41 @@ def _orders_of(email: str) -> list[dict[str, Any]]:
 
 
 def handle_login(payload: dict[str, Any]) -> dict[str, Any]:
-    """W7 sign-in (instructor feedback): the customer gives their email before the chat. The agent's
-    tools then use this email for every ownership check, so the chat never asks for it again.
-    Sandbox stand-in: a real store would confirm the email with a password or a one-time code."""
+    """W7 sign-in with a one-time code (src/auth.py). Step 1 {email}: a 6-digit code is e-mailed to the address
+    (sandbox mailbox, /inbox); the answer is the same for customers and non-customers (SOP-004 §4). Step 2
+    {email, code}: the right code opens a session. The agent's tools then use this verified email for every
+    ownership check, so the chat never asks for it again."""
     email = str(payload.get("email") or "").strip().lower()
     if not _EMAIL.match(email):
         return {"ok": False, "error": "Please enter a valid email address."}
+    code = str(payload.get("code") or "").strip()
+    if not code:
+        sent = auth.start(email)
+        if "error" in sent:
+            return {"ok": False, "error": sent["message"]}
+        return {"ok": True, "code_sent": True, "message": sent["message"]}
+    res = auth.verify(email, code)
+    if "error" in res:
+        return {"ok": False, "error": res["message"]}
     orders = _orders_of(email)
-    if not orders:
-        return {"ok": False, "error": "No customer account with this email in the sandbox store."}
     session_id = str(uuid.uuid4())
     with _SESSIONS_LOCK:
         _SESSIONS[session_id] = Agent(StoreDB(), compact_history=True, session_email=email)
         _SESSION_EMAIL[session_id] = email
     return {"ok": True, "session_id": session_id, "email": _mask(email), "orders": orders}
+
+
+def inbox_page(email: str) -> str:
+    """The sandbox mailbox: the e-mail the customer would receive (no real e-mail is sent)."""
+    import html as _html
+    m = auth.latest_mail(email)
+    body = (f"<p><b>To:</b> {_html.escape(m['to'])}<br><b>Date:</b> {_html.escape(m['time'])}<br>"
+            f"<b>Subject:</b> {_html.escape(m['subject'])}</p><p style='font-size:18px'>{_html.escape(m['body'])}</p>"
+            if m else f"<p>No e-mail to {_html.escape(email)} yet.</p>")
+    return ("<!doctype html><meta charset='utf-8'><title>Sandbox mailbox</title>"
+            "<body style='font-family:system-ui;max-width:560px;margin:40px auto;color:#1f2937'>"
+            "<h2>Sandbox mailbox</h2><p style='color:#6b7280'>Stands in for the customer's e-mail app; "
+            "the store sends no real e-mail in this sandbox.</p>" + body + "</body>")
 
 
 def logout_session(payload: dict[str, Any]) -> dict[str, Any]:
@@ -854,15 +876,21 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <div id="login-screen" class="login-screen">
     <form class="login-card" onsubmit="signIn(event)">
       <h1>Sign in to TrailRun TR Support</h1>
-      <p>Sign in with the email you used for your orders. The assistant then shows only your own orders and never asks for your email in the chat.</p>
+      <p>Sign in with the email you used for your orders and the 6-digit code we e-mail you. The assistant then shows only your own orders and never asks for your email in the chat.</p>
       <label for="login-email">Email</label>
       <input id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required />
+      <div id="code-step" class="hidden">
+        <label for="login-code">6-digit code from your e-mail</label>
+        <input id="login-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" />
+        <div class="login-note" id="code-msg"></div>
+        <a id="inbox-link" href="#" target="_blank" rel="noopener">Open the sandbox mailbox</a>
+      </div>
       <div id="login-error" class="login-error" role="alert"></div>
-      <button id="login-btn" class="login-btn" type="submit">Sign in</button>
+      <button id="login-btn" class="login-btn" type="submit">Send me a code</button>
       <div class="login-note">Sandbox store with synthetic customers. Demo accounts:
         <button type="button" onclick="fillDemo(0)">selin.kaya@example.com</button>,
         <button type="button" onclick="fillDemo(1)">melis.aksoy@example.com</button>.
-        A real store would confirm the email with a password or a one-time code.</div>
+        We e-mail you a one-time code (here: to the sandbox mailbox).</div>
     </form>
   </div>
 
@@ -958,8 +986,14 @@ HTML_PAGE = r"""<!DOCTYPE html>
       document.getElementById('login-email').focus();
     }
 
+    let CODE_STEP = false;
     function showSignIn(message) {
       SESSION = null;
+      CODE_STEP = false;
+      document.getElementById('code-step').classList.add('hidden');
+      document.getElementById('login-code').value = '';
+      document.getElementById('login-email').readOnly = false;
+      document.getElementById('login-btn').textContent = 'Send me a code';
       document.getElementById('login-screen').classList.remove('hidden');
       document.getElementById('account').classList.add('hidden');
       document.getElementById('signout-btn').classList.add('hidden');
@@ -971,14 +1005,25 @@ HTML_PAGE = r"""<!DOCTYPE html>
       e.preventDefault();
       const btn = document.getElementById('login-btn');
       const email = document.getElementById('login-email').value.trim();
+      const code = document.getElementById('login-code').value.trim();
       btn.disabled = true;
       document.getElementById('login-error').textContent = '';
       try {
         const data = await fetch('/api/login', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email })
+          body: JSON.stringify(CODE_STEP ? { email, code } : { email })
         }).then(r => r.json());
         if (!data.ok) { document.getElementById('login-error').textContent = data.error || 'Sign-in failed.'; return; }
+        if (data.code_sent) {   // step 1 done: ask for the code
+          CODE_STEP = true;
+          document.getElementById('code-step').classList.remove('hidden');
+          document.getElementById('code-msg').textContent = data.message;
+          document.getElementById('inbox-link').href = '/inbox?email=' + encodeURIComponent(email);
+          document.getElementById('login-email').readOnly = true;
+          btn.textContent = 'Verify code';
+          document.getElementById('login-code').focus();
+          return;
+        }
         SESSION = data.session_id;
         ACCOUNT = email.split('@')[0].split('.')[0].toLowerCase();
         renderChips();
@@ -1246,6 +1291,14 @@ class SupportUIHandler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
         elif self.path == "/api/meta":
             self._send_json(200, build_home_meta())
+        elif self.path.startswith("/inbox"):
+            from urllib.parse import parse_qs, urlparse
+            raw = inbox_page((parse_qs(urlparse(self.path).query).get("email") or [""])[0]).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
         else:
             self._send_json(404, {"error": "Not found"})
 

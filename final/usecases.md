@@ -23,11 +23,13 @@ and the catalog, not for the order data.
 on 20 December, before the requirements PDF, and passed their first run (`final/runs/UC1_20261220_214924.json`,
 `UC2_20261220_214953.json`). On 21 December, after the PDF defined complexity, both were extended with an unclear
 first message and a tool error mid-task. The extended versions below were committed before they were run; the
-20 December versions stay in the git history. UC3 is unchanged.
+20 December versions stay in the git history. UC3 is unchanged. On 21 December the sign-in became an e-mailed one-time code (`src/auth.py`): the runner
+signs in before the first turn; the turns and criteria did not change.
 
 ## UC1: an unclear return request, a wrong order number, then preview, confirmation and status (expected: pass)
 
-**Customer:** Selin Kaya, signed in as `selin.kaya@example.com`. Exact turns:
+**Customer:** Selin Kaya, signed in as `selin.kaya@example.com` (one-time code; the runner reads it from the sandbox
+mailbox like the customer would). Exact turns:
 
 1. "Hi, I want to return something from my last order, it doesn't fit."
 2. "It's ORD-2026-8824, the Salomon vest."

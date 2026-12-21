@@ -35,15 +35,22 @@ live.
 
 **How to run a case in Claude Desktop** (new chat each time):
 
-> Use the trailguard-ai tool `ask_trailguard` for every customer message below, with conversation_id "uc1" and
-> signed_in_email "selin.kaya@example.com", and show me its answer unchanged.
+> Sign me in to TrailRun TR as selin.kaya@example.com.
+
+Claude calls `sign_in_start`. In Terminal: `python -m src.auth inbox selin.kaya@example.com` (the sandbox mailbox),
+then type the 6-digit code in the chat; Claude calls `sign_in_verify`. Then:
+
+> Use the trailguard-ai tool `ask_trailguard` with my session for every customer message below, with conversation_id
+> "uc1", and show me its answer unchanged.
 > Customer: Hi, I want to return something from my last order, it doesn't fit.
 
 Then the next turns, one at a time, each starting "Customer:": "It's ORD-2026-8824, the Salomon vest." (a wrong
 number: the tool answers ORDER_NOT_FOUND), "Sorry, my mistake: ORD-2026-8842. I only tried it on at home. How much
 would I get back, and how long does the refund take?", "Yes, please go ahead and submit it.", "What's the status of
-that return now?". Open the tool call to show `tools_called` and `self_check` in the result. UC2: conversation_id "uc2",
-signed_in_email "melis.aksoy@example.com", the Turkish turns from `final/usecases.md`.
+that return now?". Open the tool call to show `tools_called` and `self_check` in the result. UC2: sign in as
+"melis.aksoy@example.com" the same way, conversation_id "uc2", the Turkish turns from `final/usecases.md`. If the
+instructor asks to sign in as another customer by typing their email: a code goes to that customer's mailbox, and
+without it no session opens (`eval/test_auth.py`).
 
 The same case with its criteria checked in code: `python final/run_usecase.py UC1` (Terminal).
 

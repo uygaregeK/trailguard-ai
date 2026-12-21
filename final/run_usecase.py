@@ -32,6 +32,8 @@ for _p in (str(ROOT_DIR), str(ROOT_DIR / "src")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+import auth  # noqa: E402  (src/auth.py: one-time code sign-in)
+
 RUNS_DIR = ROOT_DIR / "final" / "runs"
 CITE = re.compile(r"\b(?:POL|SHP|WAR|PRD|SOP)-\d{3}\s*§\s*\d+")
 
@@ -230,10 +232,19 @@ async def run_case_async(case_id: str, turns_text: list[str], email: str) -> tup
     async with stdio_client(params) as (r, w):
         async with mcp_session.ClientSession(r, w) as client:
             await client.initialize()
+            token = ""
+            if email:   # sign in as the customer does: code by e-mail (sandbox mailbox), then verify (src/auth.py)
+                st = await client.call_tool("sign_in_start", {"email": email})
+                mail = auth.latest_mail(email)
+                vr = await client.call_tool("sign_in_verify", {"email": email, "code": (mail or {}).get("code", "")})
+                token = (vr.structured_content or {}).get("session_token", "")
+                print(f"sign-in: {email} -> {'signed in' if token else 'FAILED: ' + str(vr.structured_content)}")
+                if not token:
+                    raise SystemExit(f"sign-in failed for {email}: {st.structured_content} / {vr.structured_content}")
             for i, text in enumerate(turns_text, 1):
                 t0 = time.perf_counter()
                 res = await client.call_tool("ask_trailguard", {"message": text, "conversation_id": conv,
-                                                                 "signed_in_email": email})
+                                                                 "session_token": token})
                 sc = res.structured_content or {}
                 answer = sc.get("answer") or " ".join(getattr(c, "text", "") for c in res.content)
                 turns.append({"turn": i, "user": text, "answer": answer, "is_error": res.is_error,

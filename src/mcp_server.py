@@ -45,6 +45,7 @@ from mcp.server.caching import CacheHint  # noqa: E402
 import mcp.types as mcp_types  # noqa: E402
 
 from db import StoreDB  # noqa: E402
+import auth  # noqa: E402
 from tools import DECLARATIONS, TOOL_ANNOTATIONS, Tools, to_json  # noqa: E402
 
 MCP_SDK_PACKAGE = "mcp"
@@ -60,8 +61,11 @@ SERVER_INSTRUCTIONS = (
     "parcels/tracking (TRK-...), returns (RMA-...), Salomon/Hoka/La Sportiva gear, or store "
     "shipping/return/refund/payment policies in English or Turkish, ALWAYS call `ask_trailguard` "
     "with the customer's exact message, keeping one consistent `conversation_id` across follow-ups "
-    "in the same chat (and passing `signed_in_email` if the customer provides an email), and "
-    "present the returned answer verbatim. Do NOT call TrailGuard tools for unrelated general requests "
+    "in the same chat, and "
+    "present the returned answer verbatim. SIGN-IN: when the customer wants to act as a signed-in customer, call "
+    "`sign_in_start` with their email, ask them for the 6-digit code from their e-mail (never guess or look it up), "
+    "call `sign_in_verify`, and pass the returned `session_token` to `ask_trailguard`. Without a session the "
+    "agent still answers, but shares order details only with the order number and its email. Do NOT call TrailGuard tools for unrelated general requests "
     "(such as coding, math, or non-store chat). Call the 8 individual store tools directly only when "
     "the user explicitly asks to invoke a low-level tool. "
     "When calling low-level tools directly: verify order email before sharing order details (SOP-004), "
@@ -77,8 +81,9 @@ CHAT_TOOL_DESCRIPTION = (
     "never for unrelated coding/general chat). Runs TrailGuard, TrailRun TR's own support agent (store prompt, "
     "citations, self-check, history compaction, and all 8 sandbox tools). Pass the customer's message exactly as "
     "they wrote it, reuse the same conversation_id for every follow-up in one chat, and show the returned answer "
-    "verbatim. If the customer provides their email (or is signed in), pass it in signed_in_email; follow-up turns "
-    "with the same conversation_id automatically keep that signed-in session. Set new_conversation=true to start over."
+    "verbatim. For a signed-in customer pass the session_token from sign_in_verify (a bare signed_in_email is not "
+    "accepted: the customer must prove the address with the e-mailed code); follow-up turns with the same "
+    "conversation_id keep that session. Set new_conversation=true to start over."
 )
 
 
@@ -231,6 +236,35 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
             },
         )
 
+    # ------------------------------------------------------------------ W7 (Arda): customer sign-in (src/auth.py)
+    auth_ann = mcp_types.ToolAnnotations(title="Customer sign-in", read_only_hint=False, destructive_hint=False,
+                                         idempotent_hint=False, open_world_hint=False)
+
+    def _auth_error(code: str, msg: str) -> mcp_types.CallToolResult:
+        return mcp_types.CallToolResult(content=[mcp_types.TextContent(type="text", text=msg)],
+                                        structured_content={"error": code, "message": msg},
+                                        is_error=True, result_type="complete")
+
+    @server.tool(name="sign_in_start", annotations=auth_ann,
+                 description="Start a customer sign-in: e-mails a 6-digit one-time code to the address (sandbox "
+                             "mailbox). Then ask the customer for the code and call sign_in_verify. The answer is the "
+                             "same whether or not the address belongs to a customer.")
+    def sign_in_start(email: str) -> mcp_types.CallToolResult:
+        res = auth.start(email, db=store)
+        return mcp_types.CallToolResult(content=[mcp_types.TextContent(type="text", text=res["message"])],
+                                        structured_content=res, is_error="error" in res, result_type="complete")
+
+    @server.tool(name="sign_in_verify", annotations=auth_ann,
+                 description="Finish a customer sign-in with the 6-digit code the customer received. Returns a "
+                             "session_token to pass to ask_trailguard. Codes expire after 5 minutes and 5 wrong tries.")
+    def sign_in_verify(email: str, code: str) -> mcp_types.CallToolResult:
+        res = auth.verify(email, code)
+        if "error" in res:
+            return _auth_error(res["error"], res["message"])
+        text = f"Signed in as {res['email']}. Pass session_token to ask_trailguard for this customer's turns."
+        return mcp_types.CallToolResult(content=[mcp_types.TextContent(type="text", text=text)],
+                                        structured_content=res, is_error=False, result_type="complete")
+
     # ------------------------------------------------------------------ W7 (Arda): the agent itself as a tool
     # In an MCP host (Claude Desktop) the host's own model calls the eight tools above. `ask_trailguard` lets the
     # host talk to TrailGuard itself instead: our Gemini agent with the store prompt (prompts/ACTIVE_PROMPT), the
@@ -246,16 +280,26 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
                          "confirms a preview in a later message"}
 
     @server.tool(name=CHAT_TOOL, description=CHAT_TOOL_DESCRIPTION, annotations=chat_ann, meta=chat_meta)
-    def ask_trailguard(message: str, conversation_id: str = "default", signed_in_email: str = "",
-                       new_conversation: bool = False) -> mcp_types.CallToolResult:
+    def ask_trailguard(message: str, conversation_id: str = "default", session_token: str = "",
+                       signed_in_email: str = "", new_conversation: bool = False) -> mcp_types.CallToolResult:
         t0 = time.perf_counter()
-        email = (signed_in_email or "").strip().lower() or None
         key = str(conversation_id or "default")
         ag = sessions.get(key)
-        # Preserve an active signed-in session if a host omits signed_in_email on follow-up turns
-        # of the same conversation_id; only reset on new_conversation or when switching to a different email.
-        if not new_conversation and ag is not None and email is None:
-            email = getattr(ag, "session_email", None)
+        # W7 (Arda): who the customer is comes only from a session token issued by sign_in_verify after the e-mailed
+        # one-time code. signed_in_email alone (text a host or a model wrote) no longer signs anyone in.
+        email = None
+        if session_token:
+            email = auth.session_email(session_token)
+            if email is None:
+                return _auth_error("SESSION_INVALID", "This session has expired or is not valid. Sign in again: "
+                                   "call sign_in_start with the customer's email, then sign_in_verify with the code.")
+        elif not new_conversation and ag is not None:
+            email = getattr(ag, "session_email", None)   # follow-up turn of an already signed-in conversation
+        claimed = (signed_in_email or "").strip().lower()
+        if claimed and claimed != (email or ""):
+            return _auth_error("AUTH_REQUIRED", f"{claimed} is not signed in here. To act as a signed-in customer, "
+                               "call sign_in_start with the email, ask the customer for the 6-digit code from their "
+                               "e-mail, call sign_in_verify and pass the returned session_token.")
         if new_conversation or ag is None or getattr(ag, "session_email", None) != email:
             try:
                 if os.getenv("TRAILGUARD_OFFLINE") == "1":   # tests of the MCP path without API calls

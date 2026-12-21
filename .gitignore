@@ -38,3 +38,8 @@ data/cache/*
 # hidden-test run, would otherwise embed 10,012 chunks on its first search. The file name is a hash of
 # the model name and every chunk text, so it is used only while the corpus is unchanged.
 !data/cache/embeddings_2158daf1da5e2b49.npy
+
+# W7 sign-in state and the sandbox mailbox (codes, session hashes): local only
+data/auth_state.json
+data/auth_state.tmp
+data/sandbox_outbox.jsonl
