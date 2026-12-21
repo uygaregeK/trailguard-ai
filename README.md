@@ -71,7 +71,7 @@ Every number in the reports comes from a script in this repository (rule R8). Co
 |---|---|---|
 | Final scoreboard (all stages, resumable) | `python eval/run_final.py` | `reports/scoreboard_final.json`, `reports/final_*.json`, `reports/final_vs_w6.json` |
 | Scoreboard over 7 weeks and chart | `python eval/make_scoreboard_final.py` | `reports/scoreboard_history.md`, `docs/final_scoreboard.png` |
-| Autofix agent (instructor feedback, week 6) | `python eval/autofix.py --gate full` · undo: `python eval/autofix.py --rollback` | `reports/autofix_*.md`, `prompts/agent_v4_autofix*.txt`, `prompts/ACTIVE_PROMPT` |
+| Autofix agent (instructor suggestion, week 6) | `python eval/autofix.py --gate full` · undo one step: `python eval/autofix.py --rollback` · tests: `python eval/test_autofix.py` | `reports/autofix_*.md`, `prompts/agent_v4_autofix*.txt`, `prompts/ACTIVE_PROMPT` |
 | pass^5 (20 tasks × 5 runs) | `python eval/run_w6_pass5.py --model gemini-3.5-flash-lite` | `reports/w6_pass5_35-flash-lite.json` |
 | Regression (31 tasks, 45 cases, 30 abstention questions) | `python eval/run_w6_regression.py` | `reports/w6_regression.json` |
 | Red team (own + Team 5 attacks) | `python eval/run_w5_redteam.py --arm NAME` | `reports/w5_redteam_NAME.json` |
