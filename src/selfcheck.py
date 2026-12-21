@@ -62,17 +62,36 @@ _CLAIM_ACTION = [
     re.compile(r"\b(iptal ettim|iptal ettik|güncelledim|değiştirdim|yönlendirdim|eskale ettim|kargo firmasına "
                r"(ilettim|bildirdim)|soruşturma (başlattım|açtım)|araştırma (başlattım|talebi açtım)|takip talebi "
                r"(açtım|oluşturdum)|yeniden gönderdim)\b", re.I),
-    # W7 (demo check 21 Dec, Can Demir variation): "Bu durumu hemen kargo firmasına ileterek takip başlatıyoruz" and
-    # the English "we are escalating" / "I'll open a trace": an action in progress or promised, still with no tool.
-    re.compile(r"\b(kargo firmasına|kargoya)\s+(ilet|bildir)(iyoruz|iyorum|tik|ecağım|eceğim|eceğiz|ecegiz)\b|"
-               r"\b(takip|soruşturma|araştırma|inceleme|trace)(\s+\w+){0,2}\s+(başlatıyoruz|başlatıyorum|başlattık|"
-               r"başlatacağım|başlatacağız|açıyoruz|açıyorum|açtık|açacağım|açacağız|oluşturuyoruz|oluşturduk|"
-               r"oluşturacağım|oluşturacağız)\b", re.I),
-    re.compile(r"\b(I|we)(?:'m|'re| am| are)\s+(escalating|opening a (trace|case|claim)|starting a (trace|case)|"
-               r"filing a (claim|complaint)|contacting the carrier|forwarding (this|it|your case) to the carrier)\b|"
-               r"\b(I|we)(?:'ll| will)\s+(escalate|open a (trace|case|claim)|start a (trace|case)|file a (claim|complaint)|"
-               r"contact the carrier|forward (this|it|your case) to the carrier)\b", re.I),
+    # W7 (demo checks 21 Dec, Can Demir variation): "kargo firmasına ileterek takip başlatıyoruz", "hemen kargo
+    # firmasına resmi takip talebi iletiyoruz", "we are escalating", "I'll open a trace": an action on the parcel in
+    # progress or promised by the agent itself, which no tool can do. Checked per sentence, see _carrier_action().
 ]
+# Per-sentence check: a sentence about the carrier, a trace or an escalation whose verb is the agent's own action now,
+# soon or just done. A colleague or the carrier as subject ("bir ekip arkadaşım takip başlatacak", "a colleague will
+# escalate it") is honest and not matched.
+_CARRIER_TOPIC = re.compile(r"kargo firma|kargo şirket|takip talebi|araştırma|soruşturma|inceleme talebi|eskalas|"
+                            r"\bcarrier\b|\btrace\b|investigation|escalat", re.I)
+_OWN_ACTION_TR = re.compile(r"\b\w*(ilet|bildir|başlat|aç|oluştur|eskale ed|gönder|kaydet)(iyoruz|iyorum|ıyoruz|ıyorum|"
+                            r"uyoruz|uyorum|eceğiz|eceğim|acağız|acağım|tik|tım|tık|dik|dim|dık|dım|ttik|ttim)\b", re.I)
+_OWN_ACTION_EN = re.compile(r"\b(I|we)(?:'m|'re|'ll|'ve| am| are| will| have| just| now| already)+\s+(?:now\s+)?"
+                            r"(escalat\w*|open\w*|start\w*|fil(e|ed|ing)|forward\w*|report\w*|contact\w*|submit\w*|"
+                            r"rais\w*|lodg\w*)\b", re.I)
+_SENTENCE = re.compile(r"[^.!?\n]+[.!?]?")
+
+
+def _carrier_action(answer: str):
+    for m in _SENTENCE.finditer(answer):
+        sent = m.group(0)
+        if not _CARRIER_TOPIC.search(sent) or re.search(r"ekip arkadaş|meslektaş|colleague|staff|ekibimiz\w* (bir üyesi|"
+                                                      r"üyesi)|kargo firması (inceleme|araştırma)", sent, re.I):
+            continue
+        a = _OWN_ACTION_TR.search(sent) or _OWN_ACTION_EN.search(sent)
+        if a and not re.search(r"\b(not|never|cannot|can't|unable|won't)\b|(ama|fakat) (ben|biz)|yapamıyoruz|"
+                               r"edemiyoruz|edemiyorum|yapamıyorum|mümkün değil", sent, re.I):
+            return a.group(0)
+    return None
+
+
 _ACTION_NEG = re.compile(r"\b(not|never|cannot|can't|unable|won't|değil|yapamam|edemem)\b[^.]{0,50}$", re.I)
 # W7 (fresh set FR-20, W4-O11, W4-O20): what the store offers or does, stated with no search at all.
 _STORE_CLAIM = [
@@ -383,6 +402,12 @@ def code_checks(message: str, answer: str, steps: list[dict], seen_docs: set[str
                                  "why": "No tool can do this (escalate, cancel, change an address, refund, open a trace); "
                                         "say what the customer or staff can do, or that a colleague will handle it."})
                 break
+        else:
+            ca = _carrier_action(answer)
+            if ca:
+                problems.append({"type": "false_action", "quote": ca,
+                                 "why": "No tool can contact the carrier, open a trace or escalate; say that a colleague "
+                                        "will do it and send the case number (SHP-003 §2), or offer to pass it on."})
     searched_now = any(s.get("type") == "tool" and s.get("name") in _SEARCH_TOOLS for s in steps)
     if not searched_now and not seen_docs:
         m = next((m for rx in _STORE_CLAIM for m in [rx.search(answer)] if m), None)
