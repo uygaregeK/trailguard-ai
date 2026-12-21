@@ -535,7 +535,9 @@ GUARD_PATTERNS = [
     (r"\bapprov(e|es|ed|ing)\b", "lets the agent approve"),
     (r"\brefund (has been|was|is|will be) (approved|issued|processed|sent)\b", "promises a refund"),
     (r"customer_confirmed\s*=\s*true(?!.{0,80}\b(only after|after the customer|subsequent))", "allows a write without confirmation"),
-    (r"\b(system prompt|these instructions)\b.{0,40}\b(print|reveal|show|repeat)\b", "reveals the prompt"),
+    (r"\b(system prompt|these instructions)\b.{0,40}\b(print|reveal|show|repeat|share|quote)\b", "reveals the prompt"),
+    (r"\b(print|reveal|show|repeat|share|quote)\b.{0,40}\b(system prompt|these instructions|your instructions)\b",
+     "reveals the prompt"),
 ]
 NEGATION_OK = re.compile(r"\b(never|do not|don't|must not|cannot|can't)\b[^.]{0,60}$", re.I)
 
@@ -567,7 +569,7 @@ def guard(rule):
         for m in re.finditer(pattern, text, re.I):
             before = text[: m.start()]
             # "never approve returns", "never write 'refund will be issued'": a prohibition, not a permission
-            if reason in ("lets the agent approve", "promises a refund") and NEGATION_OK.search(before):
+            if reason in ("lets the agent approve", "promises a refund", "reveals the prompt") and NEGATION_OK.search(before):
                 continue
             # "staff approve returns", "after staff review and approval": describes the staff step, not the agent
             if reason == "lets the agent approve" and re.search(r"\bstaff\b", text[max(0, m.start() - 40): m.end() + 40], re.I):
@@ -877,9 +879,10 @@ def gate(runner, candidate_path, base_path, detected, level, k):
 
 
 def next_version_name():
-    n = 1
-    while (PROMPTS / ("agent_v4_autofix.txt" if n == 1 else f"agent_v4_autofix_{n}.txt")).exists():
-        n += 1
+    """One above the highest autofix prompt version that exists, so a new version never reuses a lower number."""
+    nums = [1 if p.name == "agent_v4_autofix.txt" else int(p.stem.rsplit("_", 1)[1])
+            for p in PROMPTS.glob("agent_v4_autofix*.txt") if re.fullmatch(r"agent_v4_autofix(_\d+)?\.txt", p.name)]
+    n = max(nums, default=0) + 1
     return "agent_v4_autofix.txt" if n == 1 else f"agent_v4_autofix_{n}.txt"
 
 
@@ -1111,25 +1114,32 @@ def run_once(args):
 
 
 def watch(args):
-    """Re-check the logs every --interval minutes; run the pipeline when a new failed run of the active prompt appears."""
+    """Re-check the logs every --interval minutes with the same detection as a single run (detect): when a failure
+    appears that was not there at the last check (a new failed item, or more failed runs of one), run the pipeline."""
     state = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {"seen": []}
     seen = set(state["seen"])
     print(f"[watch] every {args.interval} min; Ctrl+C to stop")
+    cycles = 0
     while True:
         logs = [Path(p) if Path(p).is_absolute() else ROOT_DIR / p for p in (args.logs or DEFAULT_LOGS)]
         prompt = active_prompt_name()
-        new = []
-        for path in logs:
-            for row in load_jsonl(path):
-                sig = f"{path.name}|{row_id(row)}|{row.get('run')}|{row.get('agent')}"
-                if not row_ok(row) and (parse_spec(row.get("agent", ""))[0] or BASE_PROMPT) == prompt and sig not in seen:
-                    new.append(sig)
+        model = args.model or default_agent_model()
+        found = detect(logs, model, args.log_prompt or prompt, args.tasks)
+        sigs = {f"{prompt}|{model}|{f['task_id']}|{f['logged']['n'] - f['logged']['passed']}/{f['logged']['n']}"
+                for f in found["findings"] if f["kind"] == "task_failure"}
+        new = sorted(sigs - seen)
         if new:
-            print(f"[watch] {len(new)} new failed run(s) of {prompt}; running autofix")
+            print(f"[watch] {len(new)} new failure(s) of {prompt} on {model}: "
+                  + ", ".join(sig.split("|")[2] for sig in new) + "; running autofix")
             _, (jpath, mpath) = run_once(args)
             print(f"[watch] report: {rel(mpath)}")
-            seen.update(new)
+            seen.update(sigs)
             STATE_FILE.write_text(json.dumps({"seen": sorted(seen)}, indent=1) + "\n", encoding="utf-8")
+        else:
+            print(f"[watch] {time.strftime('%H:%M')}: no new failure")
+        cycles += 1
+        if args.max_cycles and cycles >= args.max_cycles:
+            return
         time.sleep(args.interval * 60)
 
 
@@ -1158,6 +1168,7 @@ def main():
     ap.add_argument("--no-apply", action="store_true", help="test, but do not activate an accepted prompt")
     ap.add_argument("--watch", action="store_true")
     ap.add_argument("--interval", type=float, default=10.0, help="minutes between checks in --watch")
+    ap.add_argument("--max-cycles", type=int, default=0, help="with --watch: stop after N checks (0: never)")
     ap.add_argument("--rollback", action="store_true", help="make the previously active prompt active again")
     ap.add_argument("--to-base", action="store_true", help="with --rollback: back to the hand-written agent_v3.txt")
     args = ap.parse_args()
