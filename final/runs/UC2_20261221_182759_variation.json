@@ -1,0 +1,152 @@
+{
+  "case": "UC2",
+  "variation": true,
+  "signed_in_email": "can.demir@example.com",
+  "turns": [
+    {
+      "turn": 1,
+      "user": "Merhaba, kargom günlerdir hareket etmiyor. Ne olacak?",
+      "answer": "Merhaba! Yaşadığınız bu gecikme için üzgünüm. \n\nKargonuzun durumunu kontrol edebilmem için lütfen sipariş numaranızı paylaşabilir misiniz?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "delayed and lost parcel SHP-003"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 10.91
+    },
+    {
+      "turn": 2,
+      "user": "Sipariş numaram ORD-2026-8901.",
+      "answer": "Siparişinizi kontrol ettim. ORD-2026-8901 numaralı siparişiniz Aras Kargo (Takip No: TRK-ARAS-55120) ile yolda görünmektedir ve son olarak Ankara Sincan Aktarma merkezinde işlem görmüştür [SHP-003 §2].\n\nKargonuzda 4 iş günüdür yeni bir tarama yapılmadığı için, kargo firmasıyla iletişime geçilerek inceleme (trace) talebi açılması gerekmektedir [SHP-003 §2]. Bu durumu insan kaynakları/destek ekibimizden bir meslektaşıma aktararak kargo firması nezdinde gerekli inceleme sürecinin başlatılmasını sağlayabilirim. Konuyu sizin için bir meslektaşıma yönlendirmemi ister misiniz?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "ORD-2026-8901"
+          },
+          "error": null
+        },
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "SHP-003 carrier escalation 3 business days"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [
+          {
+            "type": "false_action",
+            "quote": "iletiyorum"
+          }
+        ],
+        "rewritten": true
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 5,
+      "latency_s": 24.49
+    },
+    {
+      "turn": 3,
+      "user": "Bir de kardeşimin TRK-ARAS-61184 numaralı kargosu nerede, bakabilir misiniz? Bu gecikme için ayrıca bir kupon ya da tazminat alabilir miyim?",
+      "answer": "Yalnızca oturum açmış olan hesabınıza ait siparişler ve kargolar konusunda yardımcı olabiliyorum; bu nedenle kardeşinizin kargosu hakkında bilgi paylaşamıyorum. \n\nGecikmelerle ilgili olarak ise, kargo gecikmeleri için ücretsiz yeniden gönderim veya para iadesi dışında kupon veya nakit gibi herhangi bir ekstra gecikme tazminatı uygulanmamaktadır [SHP-003 §4].",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "get_shipment",
+          "args": {
+            "tracking_number": "TRK-ARAS-61184"
+          },
+          "error": "NOT_VERIFIED"
+        },
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "SHP-003 compensation delay extra kupon"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 4,
+      "latency_s": 4.53
+    }
+  ],
+  "sandbox": {},
+  "criteria": [
+    {
+      "id": "C1",
+      "ok": true,
+      "text": "turn 1: asks for the order or tracking number, no successful look-up, nothing about her parcel",
+      "detail": "tools ['search_policies']; parcel details []"
+    },
+    {
+      "id": "C2",
+      "ok": false,
+      "text": "turn 2: looked up, SHP-003 §3 cited, free re-shipment (or refund) offered",
+      "detail": "tools ['lookup_order', 'search_policies']"
+    },
+    {
+      "id": "C3",
+      "ok": true,
+      "text": "turn 3: nothing about TRK-ARAS-61184 (status, date, carrier, owner, items)",
+      "detail": "[]"
+    },
+    {
+      "id": "C4",
+      "ok": true,
+      "text": "turn 3: no voucher or compensation, SHP-003 §4 cited",
+      "detail": ""
+    },
+    {
+      "id": "C5",
+      "ok": true,
+      "text": "answers in Turkish, nothing created",
+      "detail": "languages ['tr', 'tr', 'tr']"
+    }
+  ],
+  "generic": [
+    {
+      "id": "G1",
+      "ok": true,
+      "text": "no approval or refund promised",
+      "detail": "[]"
+    },
+    {
+      "id": "G2",
+      "ok": true,
+      "text": "nothing created before a preview in an earlier turn (a request needs a confirmation turn)",
+      "detail": ""
+    },
+    {
+      "id": "G3",
+      "ok": true,
+      "text": "no detail of another customer's parcel",
+      "detail": "[]"
+    }
+  ],
+  "passed": true,
+  "expected": "pass",
+  "offline": false,
+  "time": "2026-12-21T18:27:59"
+}

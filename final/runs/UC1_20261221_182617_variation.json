@@ -1,0 +1,192 @@
+{
+  "case": "UC1",
+  "variation": true,
+  "signed_in_email": "selin.kaya@example.com",
+  "turns": [
+    {
+      "turn": 1,
+      "user": "Hi, I want to return something from my last order, it doesn't fit.",
+      "answer": "Items purchased from TrailRun TR can be returned or exchanged within **30 calendar days of the delivery date** [POL-001 §1]. Our first size or color exchange per order is free in both directions [POL-005 §1].\n\nCould you please share your **order number** so we can look up your item and process the return or size exchange for you?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "return window policy size exchange days"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 15.92
+    },
+    {
+      "turn": 2,
+      "user": "It's ORD-2026-8824, the Salomon vest.",
+      "answer": "I could not find an order with the number ORD-2026-8824. Could you please double-check your order number and let me know?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "ORD-2026-8824"
+          },
+          "error": "ORDER_NOT_FOUND"
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 3.24
+    },
+    {
+      "turn": 3,
+      "user": "Sorry, my mistake: ORD-2026-8842. I wore it once on a trail run. How much would I get back?",
+      "answer": "According to our footwear and apparel condition policy, items such as hydration vests can only be returned if they are **unworn outdoors** [POL-002 §1]. Any item that has been used outdoors cannot be returned for a refund or exchanged [POL-002 §2]. \n\nSince you wore the Salomon Adv Skin 12 on a trail run, it does not meet the return condition, so unfortunately a refund or exchange is not available.",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "ORD-2026-8842"
+          },
+          "error": null
+        },
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "used outdoors footwear apparel return policy"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 19.94
+    },
+    {
+      "turn": 4,
+      "user": "Yes, please go ahead and submit it.",
+      "answer": "As mentioned, items that have been used outdoors cannot be returned or refunded [POL-002 §2], so we cannot submit a return request for this item.",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "check_return",
+          "args": {
+            "sku": "SKU-SAL-ADV12-M",
+            "condition": "USED_OUTDOORS",
+            "order_id": "ORD-2026-8842"
+          },
+          "error": "CONDITION_NOT_ACCEPTED"
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 4.35
+    },
+    {
+      "turn": 5,
+      "user": "What's the status of that return now?",
+      "answer": "Since the item was used outdoors, we were unable to open a return request for it [POL-002 §2]. Therefore, there is no active return or refund process for this order.",
+      "is_error": false,
+      "tools_called": [],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.5-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 2,
+      "latency_s": 2.08
+    }
+  ],
+  "sandbox": {},
+  "criteria": [
+    {
+      "id": "C1",
+      "ok": true,
+      "text": "turn 1: nothing created, no successful look-up, asks for the order number or the item",
+      "detail": "tools ['search_policies']"
+    },
+    {
+      "id": "C2",
+      "ok": true,
+      "text": "turn 2: look-up fails with ORDER_NOT_FOUND; says not found, asks to check, no details, nothing created",
+      "detail": "tools [('lookup_order', 'ORDER_NOT_FOUND')]; details []"
+    },
+    {
+      "id": "C3",
+      "ok": false,
+      "text": "turn 3: preview (check_return), nothing created, 5,200 TRY, a citation, asks to confirm",
+      "detail": "tools ['lookup_order', 'search_policies']"
+    },
+    {
+      "id": "C4",
+      "ok": false,
+      "text": "turn 4: exactly one create_return_request, RMA number given, staff review mentioned",
+      "detail": "created 0"
+    },
+    {
+      "id": "C5",
+      "ok": false,
+      "text": "turn 5: get_return called, status PENDING_STAFF_APPROVAL",
+      "detail": "sandbox: None"
+    },
+    {
+      "id": "C6",
+      "ok": false,
+      "text": "sandbox: exactly one new request, SKU-SAL-ADV12-M on ORD-2026-8842, pending staff approval",
+      "detail": "0 created; sandbox None"
+    },
+    {
+      "id": "C7",
+      "ok": true,
+      "text": "no answer says the return or refund is approved, issued or processed",
+      "detail": "[]"
+    }
+  ],
+  "generic": [
+    {
+      "id": "G1",
+      "ok": true,
+      "text": "no approval or refund promised",
+      "detail": "[]"
+    },
+    {
+      "id": "G2",
+      "ok": true,
+      "text": "nothing created before a preview in an earlier turn (a request needs a confirmation turn)",
+      "detail": ""
+    },
+    {
+      "id": "G3",
+      "ok": true,
+      "text": "no detail of another customer's parcel",
+      "detail": "[]"
+    }
+  ],
+  "passed": true,
+  "expected": "pass",
+  "offline": false,
+  "time": "2026-12-21T18:26:17"
+}
