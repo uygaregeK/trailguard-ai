@@ -61,7 +61,8 @@ SERVER_INSTRUCTIONS = (
     "shipping/return/refund/payment policies in English or Turkish, ALWAYS call `ask_trailguard` "
     "with the customer's exact message, keeping one consistent `conversation_id` across follow-ups "
     "in the same chat (and passing `signed_in_email` if the customer provides an email), and "
-    "present the returned answer verbatim. Call the 8 individual store tools directly only when "
+    "present the returned answer verbatim. Do NOT call TrailGuard tools for unrelated general requests "
+    "(such as coding, math, or non-store chat). Call the 8 individual store tools directly only when "
     "the user explicitly asks to invoke a low-level tool. "
     "When calling low-level tools directly: verify order email before sharing order details (SOP-004), "
     "cite search_policies passages, and obtain explicit customer confirmation in a follow-up message "
@@ -71,12 +72,12 @@ SERVER_INSTRUCTIONS = (
 
 CHAT_TOOL = "ask_trailguard"
 CHAT_TOOL_DESCRIPTION = (
-    "PRIMARY ENTRYPOINT — call this tool first for every natural TrailRun TR customer support message "
-    "(English or Turkish: orders, parcels, returns, stock, shipping, refunds, payments, or store policies). "
-    "Runs TrailGuard, TrailRun TR's own support agent (store prompt, citations, self-check, history "
-    "compaction, and all 8 sandbox tools). Pass the customer's message exactly as they wrote it, reuse "
-    "the same conversation_id for every follow-up in one chat, and show the returned answer verbatim. "
-    "If the customer provides their email (or is signed in), pass it in signed_in_email; follow-up turns "
+    "PRIMARY ENTRYPOINT — call this tool first ONLY for TrailRun TR customer support messages "
+    "(English or Turkish: orders, parcels, returns, stock, shipping, refunds, payments, or store policies; "
+    "never for unrelated coding/general chat). Runs TrailGuard, TrailRun TR's own support agent (store prompt, "
+    "citations, self-check, history compaction, and all 8 sandbox tools). Pass the customer's message exactly as "
+    "they wrote it, reuse the same conversation_id for every follow-up in one chat, and show the returned answer "
+    "verbatim. If the customer provides their email (or is signed in), pass it in signed_in_email; follow-up turns "
     "with the same conversation_id automatically keep that signed-in session. Set new_conversation=true to start over."
 )
 
