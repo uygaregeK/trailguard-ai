@@ -56,6 +56,15 @@ MAX_STEPS = 8
 MAX_TOKENS = 40_000
 MAX_TIME_S = 180.0
 KEEP_TURNS = 2
+CALL_TIMEOUT_MS = int(os.getenv("TRAILGUARD_CALL_TIMEOUT_MS", "30000"))   # W7: one model call's time limit
+
+
+def _is_transient(err) -> bool:
+    """A time-out or a dropped connection (not a bad request): worth sending again."""
+    names = {c.__name__ for c in type(err).__mro__}
+    return bool(names & {"TimeoutException", "ReadTimeout", "ConnectTimeout", "WriteTimeout", "PoolTimeout",
+                         "TimeoutError", "ServerTimeoutError", "RemoteProtocolError", "ConnectError",
+                         "ReadError", "ConnectionError"}) or "timed out" in str(err).lower()
 STEP_LIMIT_ANSWER = ("I could not finish this request automatically. I have passed it to a colleague, "
                      "who will get back to you.")
 STEP_LIMIT_ANSWER_TR = ("Bu talebi otomatik olarak tamamlayamadım. Konuyu bir ekip arkadaşıma ilettim; "
@@ -179,29 +188,42 @@ class Agent:
         kwargs = {"system_instruction": instruction, "temperature": 0.0,
                   "tools": [t.Tool(function_declarations=[t.FunctionDeclaration(**d) for d in DECLARATIONS])],
                   "automatic_function_calling": t.AutomaticFunctionCallingConfig(disable=True)}
+        if CALL_TIMEOUT_MS > 0:
+            kwargs["http_options"] = t.HttpOptions(timeout=CALL_TIMEOUT_MS)
         if "2.5" in model:
             kwargs["thinking_config"] = t.ThinkingConfig(thinking_budget=0)
         return t.GenerateContentConfig(**kwargs)
 
     def _generate(self, contents, turn_lang="en"):
+        """One model call. W7 (final run 21 Dec, UC2): a free-tier call can hang for minutes with no error, and the
+        turn then ran out of time and sent the hand-off answer. Each call now has a time limit
+        (TRAILGUARD_CALL_TIMEOUT_MS, default 30 s); a call that hits it is sent again like an overload error.
+        The returned time is the wall time of all attempts, so the turn's time budget counts the waiting too."""
         from google.genai.errors import APIError
         candidates = [self.model] + [m for m in FALLBACK_MODELS if m != self.model]
         last = None
+        t_start = time.perf_counter()
         for attempt in range(6):
             for model in candidates:
                 try:
-                    t0 = time.perf_counter()
                     response = self.client.models.generate_content(
                         model=model,
                         contents=contents,
                         config=self._config(model, turn_lang=turn_lang),
                     )
-                    return model, response, time.perf_counter() - t0
+                    return model, response, time.perf_counter() - t_start
                 except APIError as err:
                     last = err
-                    if err.code in (429, 500, 503, 504):
+                    if err.code in (408, 429, 500, 503, 504):
                         continue
                     raise
+                except Exception as err:   # httpx/aiohttp timeouts and dropped connections: try again
+                    if not _is_transient(err):
+                        raise
+                    last = err
+                    continue
+            if self.max_time_s and time.perf_counter() - t_start > self.max_time_s:
+                break
             time.sleep(5 * (attempt + 1))
         raise RuntimeError(f"Gemini call failed on all models: {last}")
 
