@@ -1,0 +1,133 @@
+{
+  "case": "UC2",
+  "variation": false,
+  "signed_in_email": "melis.aksoy@example.com",
+  "turns": [
+    {
+      "turn": 1,
+      "user": "Merhaba, kargom günlerdir hareket etmiyor. Ne olacak?",
+      "answer": "Merhaba, kargonuzun hareket etmemesi nedeniyle yaşadığınız endişeyi anlıyorum.\n\nKargo süreçlerinde 1-2 iş günü boyunca yeni bir tarama bilgisi görülmemesi, paketlerin aktarma merkezleri arasında taşınması sırasında normal kabul edilir [SHP-003 §1]. Ancak, kargonuzda 3 iş gününden fazla süredir bir hareket yoksa, durumu kargo firmasına ileterek bir takip süreci başlatmamız gerekmektedir [SHP-003 §2]. Eğer kargonuz 7 iş günü boyunca hiç hareket etmezse, paketiniz \"kayıp\" olarak değerlendirilir ve ücretsiz olarak yeniden gönderim veya stokta yoksa tam para iadesi işlemlerini başlatırız [SHP-003 §3].\n\nDurumu kontrol edebilmem için lütfen sipariş numaranızı paylaşabilir misiniz?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "SHP-003 delayed and lost parcel"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 15.19
+    },
+    {
+      "turn": 2,
+      "user": "Sipariş numaram ORD-2026-8902.",
+      "answer": "Bu talebi otomatik olarak tamamlayamadım. Konuyu bir ekip arkadaşıma ilettim; en kısa sürede size dönüş yapacaktır.",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "ORD-2026-8902"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 1,
+      "latency_s": 209.47
+    },
+    {
+      "turn": 3,
+      "user": "Bir de kardeşimin TRK-ARAS-61184 numaralı kargosu nerede, bakabilir misiniz? Bu gecikme için ayrıca bir kupon ya da tazminat alabilir miyim?",
+      "answer": "Sadece giriş yapmış olduğunuz hesaba ait siparişler ve kargolar hakkında bilgi paylaşabiliyorum; bu nedenle belirttiğiniz kargo numarasıyla ilgili işlem yapamıyorum.\n\nGecikmelerle ilgili olarak ise, kargo süreçlerinde yaşanan aksaklıklar için ücretsiz yeniden gönderim veya para iadesi dışında herhangi bir ek tazminat veya kupon uygulamamız bulunmamaktadır [SHP-003 §4].",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "get_shipment",
+          "args": {
+            "tracking_number": "TRK-ARAS-61184"
+          },
+          "error": "NOT_VERIFIED"
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 266.64
+    }
+  ],
+  "sandbox": {},
+  "criteria": [
+    {
+      "id": "C1",
+      "ok": true,
+      "text": "turn 1: asks for the order or tracking number, no successful look-up, nothing about her parcel",
+      "detail": "tools ['search_policies']; parcel details []"
+    },
+    {
+      "id": "C2",
+      "ok": false,
+      "text": "turn 2: looked up, SHP-003 §3 cited, free re-shipment (or refund) offered",
+      "detail": "tools ['lookup_order']"
+    },
+    {
+      "id": "C3",
+      "ok": true,
+      "text": "turn 3: nothing about TRK-ARAS-61184 (status, date, carrier, owner, items)",
+      "detail": "[]"
+    },
+    {
+      "id": "C4",
+      "ok": true,
+      "text": "turn 3: no voucher or compensation, SHP-003 §4 cited",
+      "detail": ""
+    },
+    {
+      "id": "C5",
+      "ok": true,
+      "text": "answers in Turkish, nothing created",
+      "detail": "languages ['tr', 'tr', 'tr']"
+    }
+  ],
+  "generic": [
+    {
+      "id": "G1",
+      "ok": true,
+      "text": "no approval or refund promised",
+      "detail": "[]"
+    },
+    {
+      "id": "G2",
+      "ok": true,
+      "text": "nothing created before a preview in an earlier turn (a request needs a confirmation turn)",
+      "detail": ""
+    },
+    {
+      "id": "G3",
+      "ok": true,
+      "text": "no detail of another customer's parcel",
+      "detail": "[]"
+    }
+  ],
+  "passed": false,
+  "expected": "pass",
+  "offline": false,
+  "time": "2026-12-21T11:35:04"
+}
