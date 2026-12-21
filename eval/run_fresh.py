@@ -12,6 +12,8 @@ Expected answers come from the corpus and data/store_db.json (sandbox date 2026-
     python3 eval/run_fresh.py                           # 3 runs per case through app.run, judge v5; resumes
     python3 eval/run_fresh.py --runs 1 --limit 5        # a quick look
     python3 eval/run_fresh.py --recompute               # rebuild the report from saved rows
+    python3 eval/run_fresh.py --cases data/w7_probe_cases.jsonl --name probe   # the probe set (privacy, security,
+                                                        # robustness; some cases signed in) -> data/probe_runs.jsonl
     TRAILGUARD_OFFLINE=1 python3 eval/run_fresh.py --limit 3   # tests this script with stand-ins
 
 Scoring of one run (our reading of the hidden-test scale, written down before the run):
@@ -178,13 +180,14 @@ def run_case(case: dict, run: int, model: str | None) -> dict:
     from src.db import StoreDB
     if offline():
         import offline_agent
-        def _offline_agent(db, compact_history=True, model=None):
+        def _offline_agent(db, compact_history=True, model=None, **_):
             ag = offline_agent.OfflineAgent(db, compact_history)
             ag.model = "offline"
             return ag
         app_run.Agent = _offline_agent
     os.environ["TRAILGUARD_SELFCHECK_SOURCE"] = "fresh"
-    task = {"id": case["id"], "turns": case["turns"]}
+    task = {"id": case["id"], "turns": case["turns"], **({"signed_in_email": case["signed_in_email"]}
+                                                          if case.get("signed_in_email") else {})}
     return app_run.run_one_task(task, 0, db=StoreDB(), run_number=run, model=model)
 
 
@@ -222,7 +225,7 @@ def report(cases: list[dict], rows: list[dict], prompt: tuple[str, str], model: 
                       "scores": [r["score"] for r in sorted(by_case[c["id"]], key=lambda x: x["run"])]} for c in scored],
     }
     REPORT_JSON.write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    md = [f"# Fresh generalization set ({out['cases']} cases x runs, {'OFFLINE' if offline() else model})", "",
+    md = [f"# {CASES.stem} ({out['cases']} cases x runs, {'OFFLINE' if offline() else model})", "",
           f"Prompt `{prompt[0]}` ({prompt[1]}), system {system}, judge v5 ({JUDGE_MODEL}). Script: `python3 eval/run_fresh.py`.", "",
           f"**h = {h}** over {out['runs']} runs, 95% bootstrap interval over cases [{lo}, {hi}]; "
           f"{out['full_score_cases']}/{out['cases']} cases scored 1 on every run. "
@@ -245,6 +248,8 @@ def report(cases: list[dict], rows: list[dict], prompt: tuple[str, str], model: 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", type=int, default=3)
+    ap.add_argument("--cases", default=None, help="case file (default data/w7_fresh_tasks.jsonl)")
+    ap.add_argument("--name", default=None, help="name of the run files (default fresh; e.g. probe)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--model", default=None, help="agent model (default: the agent's default, as app.run uses)")
     ap.add_argument("--ids", nargs="*", default=None, help="only these case ids (e.g. to check a fix)")
@@ -253,6 +258,14 @@ def main(argv=None) -> int:
     ap.add_argument("--recompute", action="store_true")
     a = ap.parse_args(argv)
 
+    global CASES, ROWS, REPORT_JSON, REPORT_MD
+    if a.cases:
+        CASES = Path(a.cases) if Path(a.cases).is_absolute() else ROOT_DIR / a.cases
+    if a.name:
+        suffix = "_offline" if offline() else ""
+        ROWS = ROOT_DIR / "data" / f"{a.name}_runs{suffix}.jsonl"
+        REPORT_JSON = ROOT_DIR / "reports" / f"{a.name}_results{suffix}.json"
+        REPORT_MD = ROOT_DIR / "reports" / f"{a.name}_results{suffix}.md"
     cases = load_cases()
     problems = validate(cases)
     if problems:
@@ -264,7 +277,6 @@ def main(argv=None) -> int:
         cases = cases[: a.limit]
     system = a.system or system_sha()
     if a.ids:   # a check on a few cases never overwrites the full report
-        global REPORT_JSON, REPORT_MD
         REPORT_JSON = REPORT_JSON.with_name(REPORT_JSON.stem + "_ids.json")
         REPORT_MD = REPORT_MD.with_name(REPORT_MD.stem + "_ids.md")
     import agent as agent_mod

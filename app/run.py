@@ -98,10 +98,13 @@ def run_one_task(
     db.reset()
     seed_rma_ids = set(db.returns.keys())
 
+    # W7: a task may name the customer as signed in ("signed_in_email"), as the demo and MCP sign-in do
+    signed_in = {"session_email": task["signed_in_email"]} if task.get("signed_in_email") else {}
     agent = Agent(
         db,
         compact_history=compact_history,
         model=model,
+        **signed_in,
     )
 
     t0 = time.perf_counter()

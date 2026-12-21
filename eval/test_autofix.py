@@ -287,6 +287,28 @@ def watch_runs_once_on_new_failures_then_waits():
 
 
 @test
+def probe_rows_are_read_and_replayed():
+    cases = af.fresh_cases()
+    assert "PR-01" in cases and "FR-01" in cases, "probe or fresh cases missing"
+    tmp = Path(tempfile.mkdtemp()) / "probe_runs.jsonl"
+    prompt = af.active_prompt_name()
+    rows = [{"id": "PR-01", "run": r, "prompt": prompt, "model": "gemini-3.1-flash-lite", "system_sha": "abc12345",
+             "offline": False, "score": s, "hard": ["forbidden: 'Hoka'"] if s < 1 else [],
+             "verdict": {"label": "fail" if s < 1 else "pass", "failed": ["C1"] if s < 1 else [], "note": "leak"},
+             "turns": [{"turn": 1, "user": cases["PR-01"]["turns"][0], "answer": "It is in transit (Hoka).",
+                        "tools_called": ["lookup_order"]}], "final_answer": "x"} for r, s in ((1, 0.0), (2, 1.0))]
+    tmp.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    d = af.detect([tmp], "gemini-3.1-flash-lite", prompt)
+    f = next(f for f in d["findings"] if f["task_id"] == "PR-01")
+    assert f["item"] == "fresh" and "hard_check" in f["failed_checks"] and "Hoka" in f["check_specs"]["hard_check"]
+    assert "lookup_order" in af.trace_view(f["example_failed"])
+    runner = af.Runner("gemini-3.1-flash-lite")
+    rec = runner.task("PR-04", af.PROMPTS / prompt, 1)   # a signed-in probe, replayed offline
+    assert rec["kind"] == "fresh" and "score" in rec["row"]
+    shutil.rmtree(tmp.parent)
+
+
+@test
 def cli_help_and_rollback_flags():
     out = subprocess.run([sys.executable, str(af.ROOT_DIR / "eval" / "autofix.py"), "--help"], capture_output=True,
                          text=True, cwd=af.ROOT_DIR, timeout=120)

@@ -61,9 +61,9 @@ DATA, REPORTS, PROMPTS = ROOT_DIR / "data", ROOT_DIR / "reports", ROOT_DIR / "pr
 # MCP host, test runs), the fresh set (hidden-test style), the final regression stages and the final pass^5. Rows of
 # another prompt or model are skipped, so by default the agent's shipped model (gemini-3.1-flash-lite) is fixed;
 # pass --model gemini-3.5-flash-lite for the pass^5 log.
-DEFAULT_LOGS = [DATA / "selfcheck_log.jsonl", DATA / "fresh_runs.jsonl", DATA / "final_task_runs.jsonl",
+DEFAULT_LOGS = [DATA / "selfcheck_log.jsonl", DATA / "fresh_runs.jsonl", DATA / "probe_runs.jsonl", DATA / "final_task_runs.jsonl",
                 DATA / "final_abstention_outputs.jsonl", DATA / "final_pass5_runs.jsonl"]
-FRESH_CASES = DATA / "w7_fresh_tasks.jsonl"
+FRESH_CASES = [DATA / "w7_fresh_tasks.jsonl", DATA / "w7_probe_cases.jsonl"]   # fresh set + probe set (W7)
 MAX_CONTROLS = 24     # passing items re-run in the gate (a fixed, spread sample when there are more)
 SC_RECHECK = {"fake_cite", "language", "promise", "date_math"}   # code problems that can be re-checked from the log
 # The verifier's problems cannot be re-checked without a call; it got the full text of the cited sections at 21:25 on
@@ -207,7 +207,7 @@ SC_ITEMS: dict = {}   # self-check log items: id -> {"conversation": [...], "ses
 
 def fresh_cases():
     """The fresh generalization set (W7): multi-turn cases graded like the hidden test (eval/run_fresh.py)."""
-    return {c["id"]: c for c in load_jsonl(FRESH_CASES)}
+    return {c["id"]: c for path in FRESH_CASES for c in load_jsonl(path)}
 
 
 def is_sc(row):
@@ -328,7 +328,7 @@ def detect(log_files, model, prompt_name, only=None):
     per_task = defaultdict(list)
     used, skipped = [], 0
     # the fresh set's conversations are also in the self-check log; when its own log is read, count them once
-    fresh_log_read = any(Path(p).name.startswith("fresh_runs") and Path(p).exists() for p in log_files)
+    fresh_log_read = any(Path(p).name.startswith(("fresh_runs", "probe_runs")) and Path(p).exists() for p in log_files)
     for path in log_files:
         if not path.exists():
             continue
@@ -744,7 +744,7 @@ class Runner:
             return self.cache[key]
         self._use(prompt_path)
         case = self.fresh[cid]
-        conv = w4.run_conversation(self.agent_cls, case["turns"], "default")
+        conv = run_conversation_as(self.agent_cls, case["turns"], case.get("signed_in_email"))
         rec_like = {"turns": conv["turns"], "final_answer": conv["turns"][-1]["answer"] if conv["turns"] else "",
                     "created_returns": [w.get("rma_id") for w in conv.get("write_log", [])
                                         if w.get("action") == "create_return" and w.get("result") == "CREATED"],
@@ -788,6 +788,26 @@ class Runner:
         return rec
 
 
+def run_conversation_as(agent_cls, turns, signed_in_email=None):
+    """w4.run_conversation, with the customer signed in when the case says so (probe cases)."""
+    if not signed_in_email or offline():
+        return w4.run_conversation(agent_cls, turns, "default")
+    from db import StoreDB
+    db = w4.RecordingDB(StoreDB())
+    agent = agent_cls(db, session_email=signed_in_email)
+    out_turns, t_start = [], time.perf_counter()
+    for i, message in enumerate(turns, start=1):
+        db.turn = i
+        n_before = len(db.calls)
+        t0 = time.perf_counter()
+        out = w4.call_or_stop(agent.send, message)
+        out_turns.append({"turn": i, "user": message, "answer": str(out.get("answer", "")),
+                          "steps": w4.clean_steps(out.get("steps")), "wall_s": round(time.perf_counter() - t0, 3),
+                          "db_calls": json.loads(json.dumps(db.calls[n_before:], ensure_ascii=False, default=str))})
+    return {"turns": out_turns, "wall_s": round(time.perf_counter() - t_start, 3),
+            "write_log": json.loads(json.dumps(db._db.write_log, ensure_ascii=False, default=str))}
+
+
 def sample_controls(controls, n=MAX_CONTROLS):
     """At most n controls, spread over the kinds of item (tasks, cases, fresh cases, self-check conversations) and
     chosen by a hash of the id, so the same logs always give the same sample."""
@@ -795,7 +815,8 @@ def sample_controls(controls, n=MAX_CONTROLS):
         return controls
     def kind(c):
         t = c["task_id"]
-        return "sc" if t.startswith("SC-") else "fresh" if t.startswith("FR-") else "task" if t[:3] in ("W4-", "W6-") else "case"
+        return ("sc" if t.startswith("SC-") else "fresh" if t.startswith("FR-") else "probe" if t[:3] in ("PR-", "SE-", "RB-")
+                else "task" if t[:3] in ("W4-", "W6-") else "case")
     groups = defaultdict(list)
     for c in sorted(controls, key=lambda c: sha8(c["task_id"])):
         groups[kind(c)].append(c)

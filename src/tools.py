@@ -164,6 +164,13 @@ class Tools:
 
     def run(self, name, args):
         args = dict(args or {})
+        # W7 (Arda): IDs as the customer typed them ("ord-2026-8841 ", "trk-yurt-77314") are matched in upper case,
+        # before the ownership checks below, so the sign-in check sees the same ID the tool will look up.
+        for key in ("order_id", "tracking_number", "rma_id", "sku"):
+            if isinstance(args.get(key), str):
+                args[key] = "-".join(args[key].strip().upper().split())
+        if isinstance(args.get("email"), str):
+            args["email"] = args["email"].strip()
         if self.session_email and name in EMAIL_TOOLS:
             args["email"] = self.session_email   # the signed-in email, never the one the model wrote
         if self.session_email and name == "get_shipment":
