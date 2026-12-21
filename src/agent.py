@@ -272,7 +272,8 @@ class Agent:
         for st in steps:
             if st.get("type") == "tool" and st.get("name") == "search_policies" and isinstance(st.get("result"), list):
                 self.seen_docs |= {p.get("doc_id") for p in st["result"] if isinstance(p, dict) and p.get("doc_id")}
-        problems = selfcheck.code_checks(message, answer, steps, self.seen_docs)
+        convo = [q for q, _ in self.summaries] + [message]
+        problems = selfcheck.code_checks(message, answer, steps, self.seen_docs, convo)
         evidence = selfcheck.evidence_text(self.history_steps + steps)
         found, vstep = selfcheck.verify(self.client, selfcheck.model(), self.summaries, message, answer, evidence)
         steps.append(vstep)
@@ -287,14 +288,25 @@ class Agent:
                 if st.get("type") == "tool" and st.get("name") == "search_policies" and isinstance(st.get("result"), list):
                     self.seen_docs |= {p.get("doc_id") for p in st["result"] if isinstance(p, dict) and p.get("doc_id")}
             if new:
-                remaining = selfcheck.code_checks(message, new, steps, self.seen_docs)
+                remaining = selfcheck.code_checks(message, new, steps, self.seen_docs, convo)
                 final, repaired = new, True
                 del current[note_i]                      # keep the repaired exchange, drop the note and the draft
                 if draft_i is not None:
                     del current[draft_i]
+                if any(p["type"] == "third_party" for p in remaining):
+                    # the rewrite still shares another person's order: send the fixed refusal, never the reply
+                    final = selfcheck.PRIVACY_REFUSAL["tr" if turn_lang == "tr" else "en"]
+                    last_model = next((i for i in range(len(current) - 1, -1, -1)
+                                       if getattr(current[i], "role", "") == "model" and not getattr(current[i].parts[0], "function_call", None)), None)
+                    if last_model is not None:
+                        current[last_model] = t.Content(role="model", parts=[t.Part(text=final)])
             else:
                 del current[note_i:]                     # repair stopped: back to the draft
-                if any(p["type"] in ("promise", "false_action") for p in problems):
+                if any(p["type"] == "third_party" for p in problems):
+                    final = selfcheck.PRIVACY_REFUSAL["tr" if turn_lang == "tr" else "en"]   # never send the leak
+                    if draft_i is not None:
+                        current[draft_i] = t.Content(role="model", parts=[t.Part(text=final)])
+                elif any(p["type"] in ("promise", "false_action") for p in problems):
                     final = limit_fallback               # never send a promise the repair could not remove
                     if draft_i is not None:
                         current[draft_i] = t.Content(role="model", parts=[t.Part(text=final)])
@@ -303,7 +315,8 @@ class Agent:
         selfcheck.log({"prompt": PROMPT_PATH.name, "model": self.model, "session_email": self.session_email,
                        "conversation": [q for q, _ in self.summaries] + [message], "turn": len(self.turns) + 1,
                        "problems": problems, "repaired": repaired, "draft": answer, "final": final,
-                       "remaining": remaining})
+                       "remaining": remaining,
+                       "security_event": any(p["type"] == "third_party" for p in problems)})
         self.history_steps.extend(st for st in steps if st.get("type") == "tool")
         return final
 
