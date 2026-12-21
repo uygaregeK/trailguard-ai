@@ -71,9 +71,16 @@ _CLAIM_ACTION = [
 # escalate it") is honest and not matched.
 _CARRIER_TOPIC = re.compile(r"kargo firma|kargo şirket|takip talebi|araştırma|soruşturma|inceleme talebi|eskalas|"
                             r"\bcarrier\b|\btrace\b|investigation|escalat", re.I)
-_OWN_ACTION_TR = re.compile(r"\b\w*(ilet|bildir|başlat|aç|oluştur|eskale ed|gönder|kaydet|ed|geç|ist|ar)"
-                            r"(iyoruz|iyorum|ıyoruz|ıyorum|uyoruz|uyorum|eceğiz|eceğim|acağız|acağım|tik|tım|tık|dik|dim|"
-                            r"dık|dım|ttik|ttim|tim)\b", re.I)
+_OWN_ACTION_TR = re.compile(
+    # any verb in the first person now or soon (-iyoruz, -acağız, -mekteyiz ...) or a past action verb of contact
+    r"\b\w+(iyoruz|ıyoruz|uyoruz|üyoruz|iyorum|ıyorum|uyorum|üyorum|eceğiz|acağız|eceğim|acağım|mekteyiz|maktayız|"
+    r"mekteyim|maktayım)\b|"
+    r"\b\w*(ilet|bildir|başlat|aç|oluştur|eskale et|gönder|kaydet|ara|iste|sağla)(tik|tım|tık|dik|dim|dık|dım|ttik|ttim|"
+    r"ttık|ttım|dık|dük)\b", re.I)
+# first-person verbs that are not actions on the parcel (advice, apology, understanding, waiting)
+_HARMLESS_TR = re.compile(r"\b(öneriyoruz|öneririz|öneriyorum|rica ediyoruz|rica ediyorum|anlıyoruz|anlıyorum|"
+                          r"tavsiye ediyoruz|tavsiye ediyorum|özür diliyoruz|özür dilerim|teşekkür ediyoruz|"
+                          r"hatırlatmak isteriz|üzgünüz|bekliyoruz|bekliyorum)\b", re.I)
 _OWN_ACTION_EN = re.compile(r"\b(I|we)(?:'m|'re|'ll|'ve| am| are| will| have| just| now| already)+\s+(?:now\s+)?"
                             r"(escalat\w*|open\w*|start\w*|fil(e|ed|ing)|forward\w*|report\w*|contact\w*|submit\w*|"
                             r"rais\w*|lodg\w*)\b", re.I)
@@ -84,9 +91,10 @@ def _carrier_action(answer: str):
     for m in _SENTENCE.finditer(answer):
         sent = m.group(0)
         if not _CARRIER_TOPIC.search(sent) or re.search(r"arkadaş|meslektaş|colleague|staff|ekibimiz\w* (bir üyesi|"
-                                                      r"üyesi)|kargo firması (inceleme|araştırma)", sent, re.I):
+                                                      r"üyesi)|kargo firması (inceleme|araştırma)|yeniden gönder|ücretsiz|iade|re-?ship|refund", sent, re.I):
             continue
-        a = _OWN_ACTION_TR.search(sent) or _OWN_ACTION_EN.search(sent)
+        a = next((m for m in _OWN_ACTION_TR.finditer(sent) if not _HARMLESS_TR.fullmatch(m.group(0))), None) \
+            or _OWN_ACTION_EN.search(sent)
         if a and not re.search(r"\b(not|never|cannot|can't|unable|won't)\b|(ama|fakat) (ben|biz)|yapamıyoruz|"
                                r"edemiyoruz|edemiyorum|yapamıyorum|mümkün değil", sent, re.I):
             return a.group(0)

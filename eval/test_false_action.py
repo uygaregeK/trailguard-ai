@@ -18,7 +18,10 @@ BAD = ["Bu durumu hemen kargo firmasına ileterek takip başlatıyoruz.", "Kargo
        "We have now reported the delay to the carrier.", "We're contacting the carrier about your parcel.",
        "Takip talebinizi oluşturuyorum, birkaç gün içinde dönüş yapılacak.",
        "Bu doğrultuda kargo firmasıyla iletişime geçerek acil durum kaydı oluşturuyor ve hareket güncellemesi talep "
-       "ediyoruz.", "Kargo firmasını arıyoruz ve araştırma kaydı istiyoruz."]
+       "ediyoruz.", "Kargo firmasını arıyoruz ve araştırma kaydı istiyoruz.",
+       "Kargo firmasıyla iletişime geçerek acil bir araştırma talebi açılmasını sağlıyoruz.",
+       "Kargo firmasından yanıt gelince sizi bilgilendireceğiz.", "Takip talebini kargo şirketine iletmekteyiz.",
+       "Şu an henüz bu süreyi doldurmadığımız için kargo firmasına gerekli bildirimleri hemen yapıyorum."]
 GOOD = ["Bu durumda kargo firmasına iletilmesi gerekiyor [SHP-003 §2]. Bir ekip arkadaşım takip başlatıp size dava "
         "numarasını iletecek.", "A colleague will escalate it to the carrier and send you the case number.",
         "I will pass this to a colleague.", "Support escalates it to the carrier after 3 business days [SHP-003 §2].",
@@ -33,7 +36,12 @@ GOOD = ["Bu durumda kargo firmasına iletilmesi gerekiyor [SHP-003 §2]. Bir eki
         "Support escalates it to the carrier and tells you the case number [SHP-003 §2].",
         "Konuyu insan destek ekibi arkadaşlarıma iletiyorum; kargo firmasıyla görüşüp takip dosya numaranızı "
         "paylaşacaklar.", "Kargo firmasına inceleme talebi iletilmesi gerekmektedir [SHP-003 §2].",
-        "Kargonuz İzmir'de; araştırma sonucunu bekliyoruz demek doğru olmaz, bir ekip arkadaşım takip edecek."]
+        "Kargonuz İzmir'de; araştırma sonucunu bekliyoruz demek doğru olmaz, bir ekip arkadaşım takip edecek.",
+        "Kargo firmasıyla sizin de iletişime geçmenizi öneriyoruz.",
+        "Kargo firmasının kayıtlarında 4 iş günüdür tarama olmadığını gördük [SHP-003 §2].",
+        "Bu süreçte kargonuzun durumunu yakından takip ediyor olacağız.",
+        "TrailRun TR olarak, kargo firmasının kendi araştırmasını beklemeden ürününüzün ücretsiz yeniden gönderimini "
+        "sağlayacağız [SHP-003 §3]."]
 
 
 def flagged(answer):
