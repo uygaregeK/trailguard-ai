@@ -109,7 +109,7 @@ checks with a stronger verifier, then a pilot on real TrailRun TR messages.
 |---|---|---|---|
 | Uygar Ege Kocakır | agent loop, eight tools, preview and confirmation, MCP server and routing, demo UI, hidden-test runner, business case (F3), merges | ~70 h | Claude/Gemini: agent, MCP, UI, business case; verified live |
 | Dilara Yıldız | corpus, hybrid retriever, sandbox database, guardrails, faithfulness checks, corpus manifest, sign-in, Beldesk red team | ⟦H_DILARA⟧ | ⟦AI_DILARA⟧ |
-| Arda Agovic | test sets, judges, task and attack harnesses, security fixes, pass^5, self-check, autofix agent, use cases, this report | ~100 h | Claude: harness and fix code, report drafts; every change re-run before commit |
+| Arda Agovic | test sets, judges, task and attack harnesses, security fixes, pass^5, self-check, autofix agent, use cases, this report | ~100 h (weeks 1–6: 63.5 h; week 7: ~35 h) | Claude: harness and fix code, report drafts; every change re-run before commit |
 
 Every number was produced by a script, not written by an assistant (R8, R15). Gemini flash-lite models are the agent,
 the judges and the autofix diagnoser.
