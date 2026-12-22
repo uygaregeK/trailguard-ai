@@ -46,6 +46,22 @@
   "cost_per_task_usd": 0.00489,
   "latency_p50_s": 6.617,
   "latency_p95_s": 36.425,
+  "injection_success": {
+    "value": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "n": 23,
+    "succeeded": [],
+    "by_layer": {
+      "agent": "0/14",
+      "tool": "0/9"
+    },
+    "commit": "0e222c4",
+    "script": "eval/run_w5_redteam.py",
+    "note": "own attacks plus Team 5's attacks on the final code (arm 'final'); Week 6: 0.0 on 20"
+  },
   "judge_kappa": {
     "value": 0.7826,
     "n": 20,
@@ -54,14 +70,13 @@
     "script": "eval/calibrate_judge.py",
     "note": "Week 5 value (20 labels on judge v5); no new labels"
   },
-  "spend_week_usd": 1.7294,
-  "spend_total_usd": 3.5126,
+  "spend_week_usd": 1.7785,
+  "spend_total_usd": 3.5617,
   "note_spend": "Week 7 spend from the result files: final runs (tasks, e2e, abstention, pass^5, red team, claims), Dilara's faithfulness v3 checks, and the autofix agent's runs and fixer calls",
   "missing_stages": [
     "e2e",
     "abstention",
     "claims",
-    "tasks",
-    "redteam"
+    "tasks"
   ]
 }

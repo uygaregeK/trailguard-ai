@@ -43,3 +43,9 @@ data/cache/*
 data/auth_state.json
 data/auth_state.tmp
 data/sandbox_outbox.jsonl
+
+# offline test runs (stand-in agent): local only
+data/autofix_runs_offline.jsonl
+data/autofix_candidates_offline/
+reports/autofix_offline_*
+final/runs/*_offline.json

@@ -5,7 +5,7 @@ LOG=data/check_and_push.log
 exec > >(tee -a $LOG) 2>&1
 echo "=== $(date) $(git log --oneline -1 | cut -c1-8)"
 FAIL=0
-for t in eval/test_autofix.py eval/test_call_timeout.py eval/test_quota_fallback.py eval/test_false_action.py \
+for t in eval/test_auth.py eval/test_autofix.py eval/test_call_timeout.py eval/test_quota_fallback.py eval/test_false_action.py \
          eval/test_usecase_checks.py eval/test_privacy.py eval/test_selfcheck.py; do
   out=$(./.venv/bin/python $t 2>&1); code=$?
   echo "$t: exit $code | $(echo "$out" | tail -1)"
