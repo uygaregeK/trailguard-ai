@@ -9,7 +9,7 @@ Values: `reports/scoreboard_final.json`.
 TrailGuard answers customer messages for TrailRun TR, a small Istanbul trail-running store: store rules from its own
 documents with citations, orders, parcels, stock and returns through eight tools, and return requests only after a
 preview and the customer's confirmation, with approval left to staff. A customer sees only their own orders. On the
-20 Week 6 tasks run five times, pass^5 is 0.65 against ⟦W1_PK⟧ for the Week 1 baseline, at $0.0049 and 6.6 s per task.
+20 Week 6 tasks run five times, pass^5 is 0.65 against 0.05 for the Week 1 baseline, at $0.0049 and 6.6 s per task.
 Two of three use cases pass live through MCP; the third fails on invented store rules.
 
 ## 1. Overview and architecture
@@ -51,10 +51,10 @@ entailed by a cited passage, with a stronger verifier. That costs a model call p
 
 | Metric (W6 task set, 20 tasks × 5 runs) | Week 1 baseline | Week 6 | Final |
 |---|---|---|---|
-| pass^5 (95% CI) | ⟦W1_PK⟧ | 0.75 | **0.65** [0.44, 0.86] |
-| pass^1 (runs passed) | ⟦W1_P1⟧ | 84/100 | 82/100 |
-| Cost per task | ⟦W1_COST⟧ | – | $0.0049 |
-| Latency p50 / p95 | ⟦W1_LAT⟧ | – | 6.6 s / 36 s |
+| pass^5 (95% CI) | 0.05 [0.00, 0.15] | 0.75 | **0.65** [0.44, 0.86] |
+| pass^1 (runs passed) | 5/100 | 84/100 | 82/100 |
+| Cost per task | $0.0009 | – | $0.0049 |
+| Latency p50 / p95 | 3.4 s / 14 s | – | 6.6 s / 36 s |
 
 The baseline is the Week 1 prompt with no tools or documents, on the same tasks, model (`gemini-3.5-flash-lite`) and
 harness (`eval/run_w1_baseline_pass5.py`). Final minus Week 6 is not significant. W6-T06, T10 and T13 fail as before.

@@ -325,9 +325,18 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
             with contextlib.redirect_stdout(sys.stderr):
                 out = ag.send(message)
         except Exception as exc:
+            # W7 (22 Dec): the customer never sees a raw error; they get the hand-off answer in their language,
+            # and the error itself goes to the host in structured_content and to stderr.
+            print(f"[ask_trailguard] agent error: {exc}", file=sys.stderr)
+            import re
+            import agent as agent_module
+            lang = "tr" if re.search(r"[çğıöşüÇĞİÖŞÜ]|\b(merhaba|sipariş|kargo|iade|nerede)\b", message, re.I) else "en"
+            handoff = agent_module.STEP_LIMIT_ANSWER_TR if lang == "tr" else agent_module.STEP_LIMIT_ANSWER
             return mcp_types.CallToolResult(
-                content=[mcp_types.TextContent(type="text", text=f"TrailGuard agent error: {str(exc)[:300]}")],
-                is_error=True, result_type="complete")
+                content=[mcp_types.TextContent(type="text", text=handoff)],
+                structured_content={"answer": handoff, "error": "AGENT_ERROR", "detail": str(exc)[:300],
+                                    "conversation_id": key},
+                is_error=False, result_type="complete")
         steps = out.get("steps", [])
         sc = next((st for st in steps if st.get("type") == "selfcheck"), {})
         turn_num = len(getattr(ag, "turns", []))

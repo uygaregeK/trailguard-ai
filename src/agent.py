@@ -225,7 +225,11 @@ class Agent:
         last = None
         t_start = time.perf_counter()
         for attempt in range(6):
-            for model in candidates:
+            # W7 (22 Dec, demo check): gemini-3.1 timed out six times in a row (504 / read time-outs) while 3.5 was
+            # healthy, and the customer got an error. From the second attempt on, the other model of the same family
+            # is tried first; this call only, the agent's model does not change.
+            alt = next_model(self.model) if attempt >= 1 else None
+            for model in ([alt] if alt else []) + candidates:
                 try:
                     response = self.client.models.generate_content(
                         model=model,
@@ -245,6 +249,8 @@ class Agent:
                         raise
                     if err.code in (408, 429, 500, 503, 504):
                         continue
+                    if model == alt and err.code == 400:   # the other model refused this history: go on with ours
+                        continue
                     raise
                 except Exception as err:   # httpx/aiohttp timeouts and dropped connections: try again
                     if not _is_transient(err):
@@ -253,7 +259,7 @@ class Agent:
                     continue
             if self.max_time_s and time.perf_counter() - t_start > self.max_time_s:
                 break
-            time.sleep(5 * (attempt + 1))
+            time.sleep(2 if attempt == 0 else 5 * attempt)
         raise RuntimeError(f"Gemini call failed on all models: {last}")
 
     # ------------------------------------------------------------- one turn

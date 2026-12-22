@@ -26,7 +26,7 @@ ok=Resp()
 a=ag([day,ok]); m,r,_=a._generate([], "en")
 assert m=="gemini-3.5-flash-lite" and r is ok and a.model=="gemini-3.5-flash-lite", (m,seen); print("PASS daily quota gone -> next model", seen)
 seen.clear(); b=ag([ok]); m,r,_=b._generate([], "en"); assert m=="gemini-3.5-flash-lite", seen; print("PASS a new agent starts on the model with quota", seen)
-seen.clear(); A._EXHAUSTED.clear(); c=ag([minute,ok]); m,r,_=c._generate([], "en"); assert m=="gemini-3.1-flash-lite"; print("PASS per-minute 429 stays on the same model", seen)
+seen.clear(); A._EXHAUSTED.clear(); c=ag([minute,ok]); m,r,_=c._generate([], "en"); assert m=="gemini-3.5-flash-lite" and c.model=="gemini-3.1-flash-lite" and "gemini-3.1-flash-lite" not in A._EXHAUSTED; print("PASS per-minute 429: this call retries on the other model, the agent keeps its model and nothing is marked used up", seen)
 seen.clear(); A._EXHAUSTED.clear(); d=ag([day,day]);
 try: d._generate([], "en"); print("FAIL")
 except APIError: print("PASS both models out of quota -> error", seen)

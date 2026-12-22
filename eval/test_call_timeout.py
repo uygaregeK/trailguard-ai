@@ -22,6 +22,9 @@ from google.genai import types  # noqa: E402
 from google.genai.errors import APIError  # noqa: E402
 
 
+MODELS_USED = []
+
+
 class Resp:
     function_calls = None
 
@@ -32,6 +35,7 @@ class Models:
 
     def generate_content(self, model, contents, config):
         self.seen.append(config.http_options.timeout if config.http_options else None)
+        MODELS_USED.append(model)
         x = self.plan.pop(0)
         if isinstance(x, BaseException):
             raise x
@@ -98,10 +102,23 @@ def main():
         check(True, "a non-transient error is raised, not retried")
 
     try:
-        make_agent([err] * 7, [])._generate([], "en")
+        make_agent([err] * 11, [])._generate([], "en")
         check(False, "gives up after 6 attempts")
     except RuntimeError:
-        check(True, "gives up after 6 attempts (the turn then sends the hand-off answer)")
+        check(True, "gives up after 6 attempts on both models (the turn then sends the hand-off answer)")
+
+    A._EXHAUSTED.clear()
+    MODELS_USED.clear()
+    ag = make_agent([err, ok], [])
+    m, r, _ = ag._generate([], "en")
+    check(r is ok and MODELS_USED == ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite"] and m == "gemini-3.5-flash-lite"
+          and ag.model == "gemini-3.1-flash-lite",
+          f"after a time-out the retry goes to the other model first, for this call only ({MODELS_USED})")
+    MODELS_USED.clear()
+    bad = APIError(400, {"error": {"message": "invalid thought signature", "status": "INVALID_ARGUMENT"}})
+    r = make_agent([err, bad, ok], [])._generate([], "en")[1]
+    check(r is ok and MODELS_USED == ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"],
+          f"if the other model refuses the history (400), the retry goes on with ours ({MODELS_USED})")
 
     print("ALL PASSED" if not fails else f"{fails} FAILED")
     return 1 if fails else 0
