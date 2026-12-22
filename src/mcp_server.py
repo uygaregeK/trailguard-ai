@@ -261,7 +261,9 @@ def create_mcp_server(db: StoreDB | None = None, retriever: Any = None) -> MCPSe
         res = auth.verify(email, code)
         if "error" in res:
             return _auth_error(res["error"], res["message"])
-        text = f"Signed in as {res['email']}. Pass session_token to ask_trailguard for this customer's turns."
+        # The token is in the text too: some hosts show the model only the text content, not structured_content.
+        text = (f"Signed in as {res['email']}. session_token: {res['session_token']} (pass it to ask_trailguard "
+                "for this customer's turns; valid 8 hours).")
         return mcp_types.CallToolResult(content=[mcp_types.TextContent(type="text", text=text)],
                                         structured_content=res, is_error=False, result_type="complete")
 

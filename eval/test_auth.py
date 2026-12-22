@@ -102,6 +102,7 @@ async def mcp():
             check(bad.is_error, "a wrong code over MCP is an error")
             ok = await c.call_tool("sign_in_verify", {"email": SELIN, "code": code})
             token = (ok.structured_content or {}).get("session_token")
+            check(bool(token) and token in ok.content[0].text, "the token is also in the text (hosts that show only text)")
             res = await c.call_tool("ask_trailguard", {**q, "session_token": token})
             check(not res.is_error and res.structured_content.get("signed_in_email") == SELIN,
                   "with the token the turn runs as the signed-in customer")
