@@ -38,7 +38,7 @@ On paid-tier API billing plus ~$0.001/task hosting (~`$0.006–$0.008/task` COGS
 
 ### 7. Risks
 1. **Out-of-corpus fabrication:** When store docs are silent (UC3 cash-on-delivery; Week 6 `abstention_out_of_corpus = 0.75`), the model can still invent store facts instead of abstaining.
-2. **Consistency tail (`pass^5 = 0.65`):** Flaky `lookup_order` skips (`W6-T10`, `W6-T13`) and omitted boundary-day wording (`W6-T06`) must be closed before self-serve launch.
+2. **Consistency tail (`pass^5 = 0.65`):** Skipped `lookup_order` calls (`W6-T10` in 3 of 5 runs, `W6-T13` in all 5) and omitted boundary-day wording (`W6-T06`) must be closed before self-serve launch.
 3. **Auth & MCP elicitation:** Sign-in uses a one-time code (5 min, 5 tries, hashed), but the sandbox sends no real e-mail yet, and direct MCP hosts do not yet use native human elicitation for write confirmation.
 4. **Unvalidated WTP & synthetic data:** Both interviewees pay `$0` today (preferred price was not asked), and all evaluation data is synthetic (3,683 unique texts in 10,012 chunks).
 
