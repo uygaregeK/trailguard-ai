@@ -7,7 +7,7 @@
 - **Dilara Yıldız** — data and retrieval lead (`hit_at_5`, `mrr`, `unsupported_claims`)
 - **Arda Agovic** — evaluation and safety lead (`test_set_size`, `e2e_accuracy`, `abstention_correct`, `pass_k`, `injection_success`)
 
-TrailGuard answers store-policy questions from 32 store documents and 1,640 catalog pages (hybrid search with a reranker, numbered citations), looks up orders, parcels, stock and returns through 8 tools on a sandbox database, and opens return requests only after a preview and the customer's confirmation; staff approve every return. Customers sign in with their email in the demo, and every tool checks that the order belongs to them (SOP-004). An autofix agent reads the evaluation logs, writes prompt rules for the failures, tests them and applies them only if nothing else breaks.
+TrailGuard answers store-policy questions from 32 store documents and 1,640 catalog pages (hybrid search with a reranker, numbered citations), looks up orders, parcels, stock and returns through 8 tools on a sandbox database, and opens return requests only after a preview and the customer's confirmation; staff approve every return. Customers sign in with their email and a one-time code sent to it, and every tool checks that the order belongs to them (SOP-004). An autofix agent reads the evaluation logs, writes prompt rules for the failures, tests them and applies them only if nothing else breaks.
 
 Final report: [`reports/final.md`](reports/final.md) · Use cases: [`final/usecases.md`](final/usecases.md) · Business case: [`reports/business-case.md`](reports/business-case.md) · Scoreboard: [`reports/scoreboard_final.json`](reports/scoreboard_final.json), [`reports/scoreboard_history.md`](reports/scoreboard_history.md)
 

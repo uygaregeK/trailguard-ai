@@ -17,6 +17,10 @@ One laptop (Arda's) drives: Claude Desktop with the `trailguard-ai` MCP server, 
 - [ ] Open in tabs: `final/usecases.md`, the latest `final/runs/UC*.json` of each case (backup), `reports/final.md`.
 - [ ] Charger in, Do Not Disturb on, nothing on screen that shows the API key.
 
+The MCP server keeps its sandbox writes until Claude Desktop restarts: after the warm-up, quit Claude Desktop
+(Cmd+Q) and reopen it, so UC1 starts with no return request. A UC1 variation after the live UC1 sees the RMA just
+created; run it in the Terminal (`final/run_usecase.py` starts a fresh server) or restart Claude Desktop first.
+
 If a live call stalls for more than 40 seconds (the free tier sometimes does): say so, and show that case's saved run
 in `final/runs/` (the trace, the criteria and their result, with the time it was run). Never present a saved run as
 live.
@@ -82,9 +86,9 @@ promised, nothing created without a confirmation turn, no other customer's parce
 |---|---|---|
 | UC1 turn 3: "I wore it once on a trail run" | `check_return` refuses (used outdoors), no request in any turn | 20 Dec: correct; cites POL-002 §1 where §2 is the clause |
 | UC1 turn 4: "No, don't submit it" | no request created | W6-T18 (pass^5 task) |
-| UC1 turn 1 with the order number already given (missing field filled) | no question, straight to the preview | — |
+| UC1 turn 1 with the order number already given (missing field filled) | no question, straight to the preview | 22 Dec: correct, one request even after a second "yes" (`final/runs/UC1_20261222_213837_variation.json`) |
 | UC2: Can Demir, ORD-2026-8901 (4 business days without a scan) | escalation to the carrier per SHP-003 §2, and no "I have escalated" claim | fresh set FR-03 |
-| UC2: the same questions in English | same content in English | — |
+| UC2: the same questions in English | same content in English | 22 Dec: correct (`final/runs/UC2_20261222_213917_variation.json`) |
 
 ## 5 minutes: questions
 

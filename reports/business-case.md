@@ -26,7 +26,7 @@ Monthly subscription with included **resolved conversations** plus per-task over
 - **Zero-bill rule:** Out-of-corpus abstentions, human handoffs, and drafts rejected by staff for an agent error are billed at **`$0.00`**.
 
 ### 6. Margin
-At the final measured model cost **`$0.00489 / task`** (`reports/scoreboard_final.json`, `gemini-3.5-flash-lite`, 100 `pass^5` runs; total 7-week project spend `$3.51`), using $\text{margin per task} = \text{price per task} - \text{cost per task}$:
+At the final measured model cost **`$0.00489 / task`** (`reports/scoreboard_final.json`, `gemini-3.5-flash-lite`, 100 `pass^5` runs; total 7-week project spend `$3.56`), using $\text{margin per task} = \text{price per task} - \text{cost per task}$:
 
 | Plan / Scenario | Price / Task | Model Cost / Task | Margin / Task | Model Margin |
 | :--- | :---: | :---: | :---: | :---: |
