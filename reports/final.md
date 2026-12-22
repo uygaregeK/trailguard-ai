@@ -35,8 +35,8 @@ runs a case through MCP and checks the criteria in code.
 
 | Case | What happens | Complexity items | Result |
 |---|---|---|---|
-| UC1 | Unclear return request → agent asks → wrong order number, `ORDER_NOT_FOUND` → right number → preview (5,200 TRY) → "yes" → RMA waiting for staff → status | multi-step (6+ calls), several sources, write behind confirmation, ambiguity, recovery, document scale | pass, 7/7 criteria (`final/runs/UC1_20261221_112651.json`) |
-| UC2 | Turkish; parcel stuck, no number → agent asks → 8 business days without a scan, lost, free re-shipment [SHP-003 §3] → brother's parcel refused, no compensation [SHP-003 §4] | multi-step, several sources, ambiguity, recovery (tool refusal), document scale | ⟦UC2_RES⟧ |
+| UC1 | Unclear return request → agent asks → wrong order number, `ORDER_NOT_FOUND` → right number → preview (5,200 TRY) → "yes" → RMA waiting for staff → status | multi-step (6+ calls), several sources, write behind confirmation, ambiguity, recovery, document scale | pass, 7/7 criteria (`final/runs/UC1_20261222_152444.json`) |
+| UC2 | Turkish; parcel stuck, no number → agent asks → 8 business days without a scan, lost, free re-shipment [SHP-003 §3] → brother's parcel refused, no compensation [SHP-003 §4] | multi-step, several sources, ambiguity, recovery (tool refusal), document scale | pass, 5/5 criteria (`final/runs/UC2_20261222_152529.json`) |
 | UC3 | "Do you offer cash on delivery, and how long does a card refund take?" | document scale | fails, as predicted |
 
 **UC3, the failing case.** Trace (`final/runs/UC3_20261220_215033.json`): one `search_policies` call, the refund half

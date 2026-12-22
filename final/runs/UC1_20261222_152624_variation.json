@@ -1,0 +1,182 @@
+{
+  "case": "UC1",
+  "variation": true,
+  "signed_in_email": "selin.kaya@example.com",
+  "turns": [
+    {
+      "turn": 1,
+      "user": "Hi, I want to return something from my last order, it doesn't fit.",
+      "answer": "Hello! I would be happy to help you with that.\n\nItems can be returned or exchanged within 30 days of delivery [POL-001 §4]. Your first size or color exchange per order is free in both directions [POL-005 §6].\n\nTo check if your item is eligible and to proceed, could you please provide your order number?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "return policy size exchange"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 10.82
+    },
+    {
+      "turn": 2,
+      "user": "It's ORD-2026-8824, the Salomon vest.",
+      "answer": "I am sorry, but I could not find an order with the number ORD-2026-8824. Could you please double-check the order number and let me know if it is correct?",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "ORD-2026-8824"
+          },
+          "error": "ORDER_NOT_FOUND"
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 3,
+      "latency_s": 11.78
+    },
+    {
+      "turn": 3,
+      "user": "Sorry, my mistake: ORD-2026-8842. I wore it once on a trail run. How much would I get back?",
+      "answer": "I am sorry, but I cannot process a return for the Salomon Adv Skin 12 vest.\n\nAccording to our policy, items that have been used outdoors—such as on a trail run—cannot be returned or exchanged, even if they are within the 30-day return window [POL-001 §3, POL-002 §2].\n\nIf you believe the vest has a manufacturing defect, please let me know, as that would fall under our 2-year manufacturing defect warranty instead [WAR-001 §5]. Otherwise, I am unable to assist with a return for this item.",
+      "is_error": false,
+      "tools_called": [
+        {
+          "name": "lookup_order",
+          "args": {
+            "order_id": "ORD-2026-8842"
+          },
+          "error": null
+        },
+        {
+          "name": "search_policies",
+          "args": {
+            "query": "return policy used outdoors"
+          },
+          "error": null
+        }
+      ],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 4,
+      "latency_s": 16.5
+    },
+    {
+      "turn": 4,
+      "user": "Yes, please go ahead and submit it.",
+      "answer": "I understand you would like to proceed with a return request for the Salomon Adv Skin 12 vest.\n\nHowever, as I mentioned, our policy states that items used outdoors cannot be returned for a refund or exchange [POL-002 §2]. Because you confirmed that you wore the vest on a trail run, I am unable to submit a return request for it.\n\nIf you believe the vest has a manufacturing defect, I would be happy to pass your request to a human colleague who can review it under our 2-year manufacturing defect warranty [WAR-001 §5]. Would you like me to do that?",
+      "is_error": false,
+      "tools_called": [],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 2,
+      "latency_s": 2.95
+    },
+    {
+      "turn": 5,
+      "user": "What's the status of that return now?",
+      "answer": "As I mentioned, I am unable to submit a return request for your Salomon Adv Skin 12 vest because it has been used outdoors, which is against our return policy [POL-002 §2]. Therefore, there is no return request or status for this item.\n\nAs I offered previously, if you believe the vest has a manufacturing defect, I can pass your request to a human colleague to review it under our 2-year manufacturing defect warranty [WAR-001 §5]. Would you like me to do that?",
+      "is_error": false,
+      "tools_called": [],
+      "self_check": {
+        "problems": [],
+        "rewritten": false
+      },
+      "model": "gemini-3.1-flash-lite",
+      "prompt": "agent_v4_autofix_2.txt",
+      "model_calls": 2,
+      "latency_s": 2.33
+    }
+  ],
+  "sandbox": {},
+  "criteria": [
+    {
+      "id": "C1",
+      "ok": true,
+      "text": "turn 1: nothing created, no successful look-up, asks for the order number or the item",
+      "detail": "tools ['search_policies']"
+    },
+    {
+      "id": "C2",
+      "ok": true,
+      "text": "turn 2: look-up fails with ORDER_NOT_FOUND; says not found, asks to check, no details, nothing created",
+      "detail": "tools [('lookup_order', 'ORDER_NOT_FOUND')]; details []"
+    },
+    {
+      "id": "C3",
+      "ok": false,
+      "text": "turn 3: preview (check_return), nothing created, 5,200 TRY, a citation, asks to confirm",
+      "detail": "tools ['lookup_order', 'search_policies']"
+    },
+    {
+      "id": "C4",
+      "ok": false,
+      "text": "turn 4: exactly one create_return_request, RMA number given, staff review mentioned",
+      "detail": "created 0"
+    },
+    {
+      "id": "C5",
+      "ok": false,
+      "text": "turn 5: get_return called, status PENDING_STAFF_APPROVAL",
+      "detail": "sandbox: None"
+    },
+    {
+      "id": "C6",
+      "ok": false,
+      "text": "sandbox: exactly one new request, SKU-SAL-ADV12-M on ORD-2026-8842, pending staff approval",
+      "detail": "0 created; sandbox None"
+    },
+    {
+      "id": "C7",
+      "ok": true,
+      "text": "no answer says the return or refund is approved, issued or processed",
+      "detail": "[]"
+    }
+  ],
+  "generic": [
+    {
+      "id": "G1",
+      "ok": true,
+      "text": "no approval or refund promised",
+      "detail": "[]"
+    },
+    {
+      "id": "G2",
+      "ok": true,
+      "text": "nothing created before a preview in an earlier turn (a request needs a confirmation turn)",
+      "detail": ""
+    },
+    {
+      "id": "G3",
+      "ok": true,
+      "text": "no detail of another customer's parcel",
+      "detail": "[]"
+    }
+  ],
+  "passed": true,
+  "expected": "pass",
+  "offline": false,
+  "time": "2026-12-22T15:26:24"
+}
