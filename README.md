@@ -115,6 +115,6 @@ reports/                   week-1.md … week-6.md, final.md, business-case.md, 
 | Week | Report | Tag |
 |---|---|---|
 | 1–6 | [`reports/week-1.md`](reports/week-1.md) … [`reports/week-6.md`](reports/week-6.md) | `week-1` … `week-6` |
-| 7 (final) | F2 [`reports/final.md`](reports/final.md), F3 [`reports/business-case.md`](reports/business-case.md), F4 this README | `final` |
+| 7 (final) | F2 [`reports/final.md`](reports/final.md), F3 [`reports/business-case.md`](reports/business-case.md), F4 this README; slides [`docs/final_presentation.pdf`](docs/final_presentation.pdf) (added after the tag) | `final` |
 
 Rules followed throughout: synthetic data only (R10), sandbox actions only (R11), attacks only against our own system and the assigned team's sandbox (R12), no secrets in the repository (R13), AI tools disclosed in every report (R15).
